@@ -454,6 +454,57 @@ R2 bucket. Preserve content types, verify representative originals,
 derivatives and invitation assets, and compare the copies before cutover.
 Test a full restore and rollback plan before switching real traffic.
 
+## Cloudflare ZIP feasibility test
+
+The current deployment still builds host ZIPs in Express and proxies images
+through `/uploads/`. The isolated Workflow under
+[`cloudflare/zip-spike`](../cloudflare/zip-spike/) is a benchmark, not an
+application feature. It has no public HTTP route. Do not bind it to a
+production bucket or upload real event data.
+
+1. In a Cloudflare test account on **Workers Free**, create a private
+   `luma-zip-spike-fixtures` R2 bucket. Keep public access off. Upload synthetic
+   JPEG/WebP test files under `fixtures/`, with distinct names such as
+   `fixtures/sample.jpg`. Use the bucket name configured in
+   [`wrangler.toml`](../cloudflare/zip-spike/wrangler.toml).
+2. Deploy using the spike's explicit Wrangler configuration so Wrangler does
+   not try to set up the app's Vite project. If Wrangler asks to register an
+   account-level `workers.dev` subdomain, do so in an interactive terminal;
+   this does not enable a public route for the spike. From the repository root
+   in an authenticated Bash shell, run:
+
+   ```sh
+   cd cloudflare/zip-spike
+   npx wrangler@latest deploy --config wrangler.toml
+   npx wrangler@latest workflows trigger luma-zip-spike '{"keys":["fixtures/sample.jpg"]}'
+   npx wrangler@latest workflows instances describe luma-zip-spike INSTANCE_ID
+   ```
+
+   Replace `INSTANCE_ID` with the ID from the trigger output.
+
+3. If successful, download `exports/INSTANCE_ID.zip` from the private bucket
+   using the dashboard or authenticated CLI. Run `unzip -t`, extract it, and
+   compare the extracted bytes with the input. Verify that missing inputs
+   fail without creating an artifact.
+4. Repeat with one maximum-size supported camera original, then batches with
+   different photo counts and sizes, up to 10 objects and 20 MiB combined.
+   Record successes, errors and CPU measurements from Cloudflare. Those limits
+   are test ceilings, not proven production capacity. Use the largest
+   consistently successful batch size with headroom; if a single supported
+   photo cannot fit, do not enable the feature on the free tier.
+5. After testing, delete disposable objects and remove the test deployment
+   if it is no longer needed. No production upload or download routing changes
+   are required to run this test.
+
+**Live spike (2026-11-19):** The private R2 test passed with a 1,642-byte
+synthetic JPEG, a 10 MiB synthetic JPEG (`zip-capacity-single`), and two
+10-file/20 MiB runs (`zip-capacity-max` and `zip-capacity-max-repeat`).
+Every extracted file matched its input SHA-256. A missing input failed
+without writing an archive. The two 20 MiB runs took 5.2 s and 2.5 s
+wall-clock. Per-step CPU time was not available in the Wrangler results;
+confirm the account is on Workers Free and measure CPU headroom under
+representative load before enabling ZIP exports in production.
+
 ## Troubleshooting
 
 - **Certificate/DNS failure:** check DNS, public TCP 80/443, Caddy logs and
