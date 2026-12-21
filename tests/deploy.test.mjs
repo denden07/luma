@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const remoteScript = fileURLToPath(new URL('../deploy/deploy-remote.sh', import.meta.url));
 const release = '0123456789ab-0123456789ab';
 
-function fixture(failure = '') {
+function fixture(failure = '', marker = '') {
   const root = mkdtempSync(join(tmpdir(), 'luma-deploy-test-'));
   const path = (...parts) => join(root, ...parts);
   const bin = path('bin');
@@ -20,6 +20,18 @@ function fixture(failure = '') {
   writeFileSync(path('srv/luma/uploads/photo.txt'), 'preserved upload');
   writeFileSync(path('source/new.txt'), 'new release');
   writeFileSync(path('etc/luma/luma.env'), 'DATABASE_URL=example\n');
+  mkdirSync(path('source/server/db'), { recursive: true });
+  writeFileSync(path('source/server/db/migrate.ts'), 'migration runner');
+  writeFileSync(path('source/server/db/schema.sql'), 'migration sql');
+  if (marker) {
+    const hash = spawnSync('bash', ['-c', 'sha256sum server/db/migrate.ts server/db/*.sql "$ENV_FILE" | sha256sum | cut -d " " -f 1'], {
+      cwd: path('source'), encoding: 'utf8', env: { ...process.env, ENV_FILE: path('etc/luma/luma.env') },
+    });
+    assert.equal(hash.status, 0, hash.stderr);
+    writeFileSync(path('var/lib/luma-deploy/migration-fingerprint'), hash.stdout);
+    if (marker === 'changed') writeFileSync(path('source/server/db/schema.sql'), 'changed migration sql');
+    if (marker === 'env-changed') writeFileSync(path('etc/luma/luma.env'), 'DATABASE_URL=another-example\n');
+  }
   writeFileSync(path('state'), 'active');
   const archive = path(`var/lib/luma-deploy/incoming/${release}.tar`);
   const tar = spawnSync('tar', ['-cf', archive, '-C', path('source'), '.'], { encoding: 'utf8' });
@@ -35,7 +47,7 @@ function fixture(failure = '') {
 case "$1" in
   is-active) [[ $(cat "$MOCK_STATE") == active ]] ;;
   stop) echo inactive > "$MOCK_STATE" ;;
-  start) echo active > "$MOCK_STATE" ;;
+  start) [[ "$FAILURE" != start ]] || exit 1; echo active > "$MOCK_STATE" ;;
   *) exit 1 ;;
 esac
 `,
@@ -46,7 +58,10 @@ if [[ "$2" == postgres ]]; then
   exit 0
 fi
 if [[ "$*" == *" npm run build" && "$FAILURE" == build ]]; then exit 1; fi
-if [[ "$4" == node && "$FAILURE" == migration ]]; then exit 1; fi
+if [[ "$4" == node ]]; then
+  echo migration >> "$MOCK_CALLS"
+  [[ "$FAILURE" != migration ]] || exit 1
+fi
 exit 0
 `,
   };
@@ -69,14 +84,14 @@ exit 0
   writeFileSync(scriptPath, script);
   const result = spawnSync('bash', [scriptPath, release], {
     encoding: 'utf8',
-    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, MOCK_STATE: path('state'), FAILURE: failure },
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, MOCK_STATE: path('state'), MOCK_CALLS: path('calls'), FAILURE: failure },
   });
   return { root, path, archive, result };
 }
 
 for (const failure of ['', 'build', 'backup', 'migration', 'health']) {
   test(`deployment ${failure || 'success'} preserves data and expected service state`, { skip: process.platform === 'win32' }, () => {
-    const f = fixture(failure);
+    const f = fixture(failure, failure === 'migration' ? 'changed' : '');
     try {
       const current = f.path('srv/luma');
       const previous = f.path(`srv/luma-previous-${release}`);
@@ -88,9 +103,35 @@ for (const failure of ['', 'build', 'backup', 'migration', 'health']) {
       assert.equal(existsSync(previous), ['', 'health'].includes(failure));
       assert.equal(existsSync(join(current, 'new.txt')), ['', 'health'].includes(failure));
       assert.equal(existsSync(f.archive), failure !== '');
+      assert.equal(existsSync(f.path('var/lib/luma-deploy/migration-fingerprint')), ['', 'health'].includes(failure));
       if (failure === 'migration') assert.match(f.result.stderr, /Do not blindly roll back/);
     } finally {
       rmSync(f.root, { recursive: true, force: true });
     }
   });
 }
+
+for (const marker of ['unchanged', 'changed', 'env-changed']) {
+  test(`deployment with ${marker} migration inputs`, { skip: process.platform === 'win32' }, () => {
+    const f = fixture('', marker);
+    try {
+      assert.equal(f.result.status, 0, f.result.stderr);
+      assert.equal(existsSync(f.path('calls')), marker !== 'unchanged');
+      assert.match(f.result.stdout, marker === 'unchanged' ? /skipping/i : /Deployment healthy/);
+      assert.ok(existsSync(f.path(`var/backups/luma/luma-${release}.dump`)));
+    } finally {
+      rmSync(f.root, { recursive: true, force: true });
+    }
+  });
+}
+
+test('cutover failure after a skipped migration reports recovery paths', { skip: process.platform === 'win32' }, () => {
+  const f = fixture('start', 'unchanged');
+  try {
+    assert.notEqual(f.result.status, 0);
+    assert.match(f.result.stderr, /Cutover was attempted/);
+    assert.equal(readFileSync(f.path('state'), 'utf8').trim(), 'inactive');
+  } finally {
+    rmSync(f.root, { recursive: true, force: true });
+  }
+});

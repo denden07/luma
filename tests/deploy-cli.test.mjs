@@ -75,7 +75,7 @@ test('deploy refuses uncommitted changes before connecting', { skip: process.pla
 test('deploy transfers the committed snapshot and script, excluding ignored environment files', { skip: process.platform === 'win32' }, () => {
   const f = fixture();
   try {
-    command(f.repo, 'node', ['deploy/deploy.mjs'], { env: f.env });
+    command(f.repo, 'node', ['deploy/deploy.mjs'], { env: f.env, input: 'yes\n' });
     const calls = readFileSync(join(f.captured, 'calls'), 'utf8').trim().split('\n');
     assert.deepEqual(calls, ['ssh', 'scp', 'scp', 'ssh']);
     const files = command(f.repo, 'tar', ['-tf', join(f.captured, 'release.tar')]);
@@ -91,8 +91,9 @@ test('deploy stops if SSH setup fails', { skip: process.platform === 'win32' }, 
   const f = fixture();
   try {
     const result = spawnSync('node', ['deploy/deploy.mjs'], {
-      cwd: f.repo, env: { ...f.env, FAIL_SSH: '1' }, encoding: 'utf8',
+      cwd: f.repo, env: { ...f.env, FAIL_SSH: '1' }, encoding: 'utf8', input: 'y\n',
     });
+
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /ssh failed/);
     assert.equal(readFileSync(join(f.captured, 'calls'), 'utf8').trim(), 'ssh');
@@ -100,3 +101,19 @@ test('deploy stops if SSH setup fails', { skip: process.platform === 'win32' }, 
     rmSync(f.root, { recursive: true, force: true });
   }
 });
+
+for (const input of ['n\n', '\n', '']) {
+  test(`deploy cancels without confirmation (${JSON.stringify(input)})`, { skip: process.platform === 'win32' }, () => {
+    const f = fixture();
+    try {
+      const result = spawnSync('node', ['deploy/deploy.mjs'], {
+        cwd: f.repo, env: f.env, encoding: 'utf8', input,
+      });
+      assert.equal(result.status, 0, result.stderr);
+      assert.match(result.stdout, /Deployment cancelled/);
+      assert.throws(() => readFileSync(join(f.captured, 'calls')));
+    } finally {
+      rmSync(f.root, { recursive: true, force: true });
+    }
+  });
+}

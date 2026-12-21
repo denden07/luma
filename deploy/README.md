@@ -439,11 +439,20 @@ git status
 npm run deploy
 ```
 
-The command refuses a dirty working tree, packages the committed snapshot,
+The command refuses a dirty working tree and asks for confirmation before
+connecting. Answer `y` or `yes` to continue; an empty answer cancels. It
+packages the committed snapshot,
 and builds it as the unprivileged `luma` user on the Droplet. It needs at least
 2 GB of free disk space and uses a larger Node heap to work with the 512 MB
-Droplet and its swap file. Before migrating, it stops the app and creates a
-root-only PostgreSQL dump under `/var/backups/luma/`. It preserves
+Droplet and its swap file. It stops the app and creates a root-only PostgreSQL
+dump under `/var/backups/luma/` on every deployment. Migration runs on the first
+deployment and whenever the migration runner, SQL files, or production
+environment file changes; otherwise it is skipped. A record of the last
+successful migration is kept on the Droplet. If the database is restored or
+changed outside this deployment workflow, remove
+`/var/lib/luma-deploy/migration-fingerprint` before deploying so migration
+runs again. New migrations must still be added to `server/db/migrate.ts`.
+It preserves
 `/etc/luma/luma.env` and `uploads/`, retains the previous code under
 `/srv/luma-previous-<release>`, starts the service, and checks its API through
 both the app and Caddy. Expect brief downtime.
@@ -454,8 +463,8 @@ deploying. Previous releases, database dumps, and files from failed deployments
 consume disk space; inspect and remove only known unneeded files after confirming
 your recovery plan. Do not remove the current uploads or configuration.
 
-On failure before migration, the command attempts to restart the old service.
-After migration begins it stops and reports the backup and release paths; do
+On failure before migration or cutover, the command attempts to restart the old
+service. After migration or cutover begins it reports the backup and release paths; do
 not blindly roll back because the old application may not support the new
 schema. Check `systemctl status luma`, the reported paths, and the database
 before deciding how to recover. If SSH disconnects, inspect the Droplet before

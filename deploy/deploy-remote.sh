@@ -13,18 +13,23 @@ cache="/tmp/luma-npm-$release"
 stage="/srv/luma-stage-$release"
 previous="/srv/luma-previous-$release"
 backup="/var/backups/luma/luma-$release.dump"
+migration_marker="/var/lib/luma-deploy/migration-fingerprint"
 stopped=0
 migration_started=0
+cutover_started=0
 
 on_error() {
   local status=$?
   trap - ERR
   echo "Deployment failed (exit $status). Release: $release" >&2
-  if (( stopped && ! migration_started )); then
+  if (( stopped && ! migration_started && ! cutover_started )); then
     echo "Migration has not started; attempting to restart the existing service." >&2
     systemctl start luma || echo "Could not restart luma; inspect systemctl status luma." >&2
   elif (( migration_started )); then
     echo "Migration was attempted. Do not blindly roll back; inspect the database and service." >&2
+    echo "Database backup: $backup; previous release: $previous; staging: $stage." >&2
+  elif (( cutover_started )); then
+    echo "Cutover was attempted; inspect the service and release paths before restarting." >&2
     echo "Database backup: $backup; previous release: $previous; staging: $stage." >&2
   fi
   exit "$status"
@@ -54,6 +59,7 @@ tar -xf "$archive" -C "$stage" --no-same-owner
 test ! -e "$stage/uploads"
 chown -R luma:luma "$stage"
 cd "$stage"
+migration_fingerprint=$(sha256sum server/db/migrate.ts server/db/*.sql /etc/luma/luma.env | sha256sum | cut -d ' ' -f 1)
 runuser -u luma -- npm ci --include=dev --no-audit --no-fund --cache "$cache"
 runuser -u luma -- env NODE_OPTIONS=--max-old-space-size=768 VITE_APP_MODE=production VITE_DATA_PROVIDER=local VITE_API_BASE_URL= npm run build
 runuser -u luma -- env NODE_OPTIONS=--max-old-space-size=768 npm run build:server
@@ -63,7 +69,7 @@ chown -R root:root "$stage"
 install -d -o root -g root -m 700 /var/backups/luma
 test ! -e "$backup"
 test ! -e "$backup.partial"
-echo "Stopping the app for database backup and migration."
+echo "Stopping the app for database backup and deployment."
 systemctl stop luma
 stopped=1
 umask 077
@@ -71,8 +77,16 @@ runuser -u postgres -- pg_dump -Fc luma > "$backup.partial"
 pg_restore --list "$backup.partial" > /dev/null
 mv "$backup.partial" "$backup"
 
-migration_started=1
-runuser -u luma -- node --env-file=/etc/luma/luma.env node_modules/tsx/dist/cli.mjs server/db/migrate.ts
+if [[ -f "$migration_marker" ]] && [[ $(<"$migration_marker") == "$migration_fingerprint" ]]; then
+  echo "Migration inputs are unchanged since the last successful migration; skipping."
+else
+  migration_started=1
+  rm -f -- "$migration_marker"
+  runuser -u luma -- node --env-file=/etc/luma/luma.env node_modules/tsx/dist/cli.mjs server/db/migrate.ts
+  printf '%s\n' "$migration_fingerprint" > "$migration_marker.partial"
+  mv -f -- "$migration_marker.partial" "$migration_marker"
+fi
+cutover_started=1
 mv -T /srv/luma "$previous"
 mv -T "$stage" /srv/luma
 mv -T "$previous/uploads" /srv/luma/uploads
