@@ -49,10 +49,14 @@ try {
     const script = run('git', ['show', `${commit}:deploy/deploy-remote.sh`], { encoding: 'utf8' });
     writeFileSync(remoteScript, script.replace(/\r\n/g, '\n'), { mode: 0o600 });
     console.log(`Deploying commit ${commit} as ${release}.`);
-    run('ssh', [...sshOptions, target, 'install -d -o root -g root -m 700 /var/lib/luma-deploy/incoming'], { stdio: 'inherit' });
-    run('scp', [...sshOptions, archive, `${target}:${remoteArchive}`], { stdio: 'inherit' });
-    run('scp', [...sshOptions, remoteScript, `${target}:${remoteScriptPath}`], { stdio: 'inherit' });
-    run('ssh', [...sshOptions, target, `bash ${remoteScriptPath} ${release}`], { stdio: 'inherit' });
+    const remoteOptions = { stdio: ['ignore', 'inherit', 'inherit'] };
+    console.log('Preparing the Droplet...');
+    run('ssh', [...sshOptions, target, 'install -d -o root -g root -m 700 /var/lib/luma-deploy/incoming'], remoteOptions);
+    console.log('Uploading the release...');
+    run('scp', [...sshOptions, archive, `${target}:${remoteArchive}`], remoteOptions);
+    run('scp', [...sshOptions, remoteScript, `${target}:${remoteScriptPath}`], remoteOptions);
+    console.log('Building and deploying on the Droplet...');
+    run('ssh', [...sshOptions, target, `bash ${remoteScriptPath} ${release}`], remoteOptions);
     console.log('Deployment finished. Verify the site and an image upload.');
   }
 } catch (error) {

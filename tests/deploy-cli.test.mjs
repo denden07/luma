@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -36,7 +36,14 @@ function fixture() {
     '-c', 'commit.gpgsign=false', 'commit', '-qm', 'Test snapshot',
     '-m', 'Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>',
   ]);
-  const ssh = '#!/bin/bash\nprintf "ssh\\n" >> "$MOCK_DIR/calls"\n[[ "$FAIL_SSH" != 1 ]]\n';
+  const ssh = `#!/bin/bash
+printf "ssh\\n" >> "$MOCK_DIR/calls"
+if [[ "$CHECK_STDIN" == 1 ]]; then
+  IFS= read -r -t 2 line
+  [[ $? == 1 ]] || exit 1
+fi
+[[ "$FAIL_SSH" != 1 ]]
+`;
   const scp = `#!/bin/bash
 printf 'scp\\n' >> "$MOCK_DIR/calls"
 args=("$@")
@@ -115,5 +122,28 @@ for (const input of ['n\n', '\n', '']) {
     } finally {
       rmSync(f.root, { recursive: true, force: true });
     }
+
   });
 }
+
+test('deploy does not pass its interactive input to SSH', { skip: process.platform === 'win32' }, async () => {
+  const f = fixture();
+  try {
+    const child = spawn('node', ['deploy/deploy.mjs'], {
+      cwd: f.repo, env: { ...f.env, CHECK_STDIN: '1' }, stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    let output = '';
+    child.stdout.on('data', chunk => { output += chunk; });
+    child.stderr.on('data', chunk => { output += chunk; });
+    const completion = new Promise((resolve, reject) => {
+      child.once('error', reject);
+      child.once('close', resolve);
+    });
+    child.stdin.write('y\n');
+    const code = await completion;
+    assert.equal(code, 0, output);
+    assert.match(output, /Deployment finished/);
+  } finally {
+    rmSync(f.root, { recursive: true, force: true });
+  }
+});
