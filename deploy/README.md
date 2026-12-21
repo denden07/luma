@@ -425,8 +425,47 @@ independently tested database and object backups. Before accepting data:
 
 ## 13. Updates, rollback and existing data
 
+### One-command updates for the current Droplet
+
+The `npm run deploy` command is configured for the current Droplet
+(`root@157.245.207.197`) and the Windows SSH key `~/.ssh/id_ed25519_do`. It
+requires Git, Node.js, `ssh`, `scp`, a previously verified SSH host key, and
+non-interactive key access. It does not push to GitHub or deploy uncommitted
+changes. From the project directory on Windows:
+
+```powershell
+git status
+# Commit all intended changes first, including the deployment files.
+npm run deploy
+```
+
+The command refuses a dirty working tree, packages the committed snapshot,
+and builds it as the unprivileged `luma` user on the Droplet. It needs at least
+2 GB of free disk space and uses a larger Node heap to work with the 512 MB
+Droplet and its swap file. Before migrating, it stops the app and creates a
+root-only PostgreSQL dump under `/var/backups/luma/`. It preserves
+`/etc/luma/luma.env` and `uploads/`, retains the previous code under
+`/srv/luma-previous-<release>`, starts the service, and checks its API through
+both the app and Caddy. Expect brief downtime.
+
+The local database dump is **not an off-server backup**, and R2 objects are not
+backed up by this command. Follow section 12 and verify those backups before
+deploying. Previous releases, database dumps, and files from failed deployments
+consume disk space; inspect and remove only known unneeded files after confirming
+your recovery plan. Do not remove the current uploads or configuration.
+
+On failure before migration, the command attempts to restart the old service.
+After migration begins it stops and reports the backup and release paths; do
+not blindly roll back because the old application may not support the new
+schema. Check `systemctl status luma`, the reported paths, and the database
+before deciding how to recover. If SSH disconnects, inspect the Droplet before
+retrying. The health checks do not verify R2 or the complete user workflow.
+
+### Git checkout deployments
+
 For a release, first verify backups and review schema changes. From
-`/srv/luma` on the **Droplet**, as the same administrator that cloned it:
+`/srv/luma` on a **Droplet deployed as a Git checkout**, as the same
+administrator that cloned it (not the current snapshot-based installation):
 
 ```sh
 git status --short --branch

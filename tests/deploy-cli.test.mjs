@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const source = fileURLToPath(new URL('../deploy/', import.meta.url));
+
+function command(cwd, executable, args, options = {}) {
+  const result = spawnSync(executable, args, { cwd, encoding: 'utf8', ...options });
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout;
+}
+
+function fixture() {
+  const root = mkdtempSync(join(tmpdir(), 'luma-deploy-cli-test-'));
+  const repo = join(root, 'repo');
+  const home = join(root, 'home');
+  const bin = join(root, 'bin');
+  const captured = join(root, 'captured');
+  for (const dir of [repo, join(repo, 'deploy'), join(home, '.ssh'), bin, captured]) {
+    mkdirSync(dir, { recursive: true });
+  }
+  writeFileSync(join(home, '.ssh', 'id_ed25519_do'), 'test key');
+  writeFileSync(join(repo, '.gitignore'), '.env\n');
+  writeFileSync(join(repo, '.env'), 'not for deployment');
+  writeFileSync(join(repo, 'content.txt'), 'committed');
+  copyFileSync(join(source, 'deploy.mjs'), join(repo, 'deploy', 'deploy.mjs'));
+  copyFileSync(join(source, 'deploy-remote.sh'), join(repo, 'deploy', 'deploy-remote.sh'));
+  command(repo, 'git', ['init', '-q']);
+  command(repo, 'git', ['add', '.']);
+  command(repo, 'git', [
+    '-c', 'user.name=Deployment Test', '-c', 'user.email=test@example.invalid',
+    '-c', 'commit.gpgsign=false', 'commit', '-qm', 'Test snapshot',
+    '-m', 'Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>',
+  ]);
+  const ssh = '#!/bin/bash\nprintf "ssh\\n" >> "$MOCK_DIR/calls"\n[[ "$FAIL_SSH" != 1 ]]\n';
+  const scp = `#!/bin/bash
+printf 'scp\\n' >> "$MOCK_DIR/calls"
+args=("$@")
+count=\${#args[@]}
+source=\${args[count-2]}
+destination=\${args[count-1]}
+case "$destination" in
+  *.tar) cp "$source" "$MOCK_DIR/release.tar" ;;
+  *.sh) cp "$source" "$MOCK_DIR/deploy.sh" ;;
+  *) exit 1 ;;
+esac
+`;
+  for (const [name, content] of Object.entries({ ssh, scp })) {
+    writeFileSync(join(bin, name), content);
+    chmodSync(join(bin, name), 0o755);
+  }
+  return {
+    root, repo, captured,
+    env: { ...process.env, HOME: home, USERPROFILE: home, PATH: `${bin}:${process.env.PATH}`, MOCK_DIR: captured },
+  };
+}
+
+test('deploy refuses uncommitted changes before connecting', { skip: process.platform === 'win32' }, () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.repo, 'content.txt'), 'uncommitted');
+    const result = spawnSync('node', ['deploy/deploy.mjs'], { cwd: f.repo, env: f.env, encoding: 'utf8' });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /Commit or remove all uncommitted changes/);
+    assert.throws(() => readFileSync(join(f.captured, 'calls')));
+  } finally {
+    rmSync(f.root, { recursive: true, force: true });
+  }
+});
+
+test('deploy transfers the committed snapshot and script, excluding ignored environment files', { skip: process.platform === 'win32' }, () => {
+  const f = fixture();
+  try {
+    command(f.repo, 'node', ['deploy/deploy.mjs'], { env: f.env });
+    const calls = readFileSync(join(f.captured, 'calls'), 'utf8').trim().split('\n');
+    assert.deepEqual(calls, ['ssh', 'scp', 'scp', 'ssh']);
+    const files = command(f.repo, 'tar', ['-tf', join(f.captured, 'release.tar')]);
+    assert.match(files, /content\.txt/);
+    assert.doesNotMatch(files, /(?:^|\n)\.env(?:\n|$)/);
+    assert.match(readFileSync(join(f.captured, 'deploy.sh'), 'utf8'), /Migration was attempted/);
+  } finally {
+    rmSync(f.root, { recursive: true, force: true });
+  }
+});
+
+test('deploy stops if SSH setup fails', { skip: process.platform === 'win32' }, () => {
+  const f = fixture();
+  try {
+    const result = spawnSync('node', ['deploy/deploy.mjs'], {
+      cwd: f.repo, env: { ...f.env, FAIL_SSH: '1' }, encoding: 'utf8',
+    });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /ssh failed/);
+    assert.equal(readFileSync(join(f.captured, 'calls'), 'utf8').trim(), 'ssh');
+  } finally {
+    rmSync(f.root, { recursive: true, force: true });
+  }
+});

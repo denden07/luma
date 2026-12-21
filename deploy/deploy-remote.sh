@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+release=${1:-}
+if [[ ! $release =~ ^[a-f0-9]{12}-[a-f0-9]{12}$ ]]; then
+  echo "Invalid release identifier." >&2
+  exit 1
+fi
+
+archive="/var/lib/luma-deploy/incoming/$release.tar"
+script="/var/lib/luma-deploy/incoming/$release.sh"
+cache="/tmp/luma-npm-$release"
+stage="/srv/luma-stage-$release"
+previous="/srv/luma-previous-$release"
+backup="/var/backups/luma/luma-$release.dump"
+stopped=0
+migration_started=0
+
+on_error() {
+  local status=$?
+  trap - ERR
+  echo "Deployment failed (exit $status). Release: $release" >&2
+  if (( stopped && ! migration_started )); then
+    echo "Migration has not started; attempting to restart the existing service." >&2
+    systemctl start luma || echo "Could not restart luma; inspect systemctl status luma." >&2
+  elif (( migration_started )); then
+    echo "Migration was attempted. Do not blindly roll back; inspect the database and service." >&2
+    echo "Database backup: $backup; previous release: $previous; staging: $stage." >&2
+  fi
+  exit "$status"
+}
+trap on_error ERR
+
+install -d -o root -g root -m 700 /run/luma-deploy
+exec 9>/run/luma-deploy/lock
+flock -n 9 || { echo "Another deployment is running." >&2; exit 1; }
+test -f "$archive"
+test -d /srv/luma/uploads
+test ! -L /srv/luma
+test ! -L /srv/luma/uploads
+test -r /etc/luma/luma.env
+test ! -e "$stage"
+test ! -e "$previous"
+test ! -e "$cache"
+systemctl is-active --quiet luma
+available=$(df -Pk /srv | awk 'NR == 2 { print $4 }')
+if [[ ! $available =~ ^[0-9]+$ ]] || (( available < 2097152 )); then
+  echo "At least 2 GB of free disk space is required for a deployment." >&2
+  exit 1
+fi
+
+install -d -o luma -g luma -m 755 "$stage"
+tar -xf "$archive" -C "$stage" --no-same-owner
+test ! -e "$stage/uploads"
+chown -R luma:luma "$stage"
+cd "$stage"
+runuser -u luma -- npm ci --include=dev --no-audit --no-fund --cache "$cache"
+runuser -u luma -- env NODE_OPTIONS=--max-old-space-size=768 VITE_APP_MODE=production VITE_DATA_PROVIDER=local VITE_API_BASE_URL= npm run build
+runuser -u luma -- env NODE_OPTIONS=--max-old-space-size=768 npm run build:server
+runuser -u luma -- npm cache clean --force --cache "$cache"
+chown -R root:root "$stage"
+
+install -d -o root -g root -m 700 /var/backups/luma
+test ! -e "$backup"
+test ! -e "$backup.partial"
+echo "Stopping the app for database backup and migration."
+systemctl stop luma
+stopped=1
+umask 077
+runuser -u postgres -- pg_dump -Fc luma > "$backup.partial"
+pg_restore --list "$backup.partial" > /dev/null
+mv "$backup.partial" "$backup"
+
+migration_started=1
+runuser -u luma -- node --env-file=/etc/luma/luma.env node_modules/tsx/dist/cli.mjs server/db/migrate.ts
+mv -T /srv/luma "$previous"
+mv -T "$stage" /srv/luma
+mv -T "$previous/uploads" /srv/luma/uploads
+systemctl start luma
+
+healthy=0
+for attempt in {1..20}; do
+  if systemctl is-active --quiet luma &&
+    curl -fsS --max-time 3 http://127.0.0.1:3000/api/health > /dev/null &&
+    curl -fsS --max-time 3 http://localhost:8080/api/health > /dev/null; then
+    healthy=1
+    break
+  fi
+  sleep 2
+done
+if (( ! healthy )); then
+  echo "The service did not become healthy." >&2
+  false
+fi
+
+rm -f -- "$archive" "$script"
+echo "Deployment healthy. Previous release: $previous"
+echo "Local database backup: $backup"
+echo "Backups on this Droplet do not protect against its loss; back up PostgreSQL and R2 separately."

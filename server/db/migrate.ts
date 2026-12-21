@@ -21,8 +21,9 @@ async function migrate() {
     console.log('🔄 Running database migrations...');
     
     const schemaSQL = readFileSync(join(__dirname, 'schema.sql'), 'utf-8');
-    
-    await pool.query(schemaSQL);
+    const hostCodeSQL = readFileSync(join(__dirname, 'migration-add-host-code.sql'), 'utf-8');
+
+    await pool.query(`${schemaSQL}\n${hostCodeSQL}`);
     
     console.log('✅ Database migrations completed successfully!');
   } catch (error) {

@@ -9,6 +9,7 @@
     "dev:all": "concurrently \"npm run dev\" \"npm run dev:server\"",
     "build": "tsc -b && vite build",
     "build:server": "tsc -p server/tsconfig.json",
+    "deploy": "node deploy/deploy.mjs",
     "db:migrate": "tsx server/db/migrate.ts",
     "lint": "eslint .",
     "preview": "vite preview"
