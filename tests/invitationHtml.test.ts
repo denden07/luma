@@ -5,7 +5,7 @@ import { invitationSlug, invitationSlugTitle } from '../src/utils/invitationSlug
 import type { WebsiteDocument } from '../server/types';
 
 const eventId = 'c737d8b8-8cb5-4636-8c69-a28ef4d5dab4';
-const template = '<html><head><meta name="description" content="generic" /><meta property="og:title" content="generic" /><meta property="og:description" content="generic" /><meta property="og:image" content="/og-image.png" /><meta property="og:type" content="website" /><title>generic</title></head><body><div id="root"></div><script src="/assets/app.js"></script></body></html>';
+const template = '<html><head><meta name="description" content="generic" /><meta property="og:title" content="generic" /><meta property="og:description" content="generic" /><meta property="og:image" content="/invitation-share-default.jpg" /><meta property="og:type" content="website" /><title>generic</title></head><body><div id="root"></div><script src="/assets/app.js"></script></body></html>';
 
 test('invitation URL prefixes the event identity and keeps title editable', () => {
   const slug = invitationSlug(eventId, 'Alex & Sam');
@@ -47,6 +47,12 @@ test('published share card uses the configured public image domain', () => {
   document.sections[0].content.cover_photo_path = `/events/${eventId}/cover/card.jpg`;
   const html = invitationHtml(template, document, 'Alex & Sam', eventId, 'https://example.com/invite', 'https://images.example.com');
   assert.match(html, new RegExp(`og:image" content="https://images.example.com/events/${eventId}/cover/card.jpg"`));
+});
+
+test('default share image uses the built public image URL', () => {
+  const builtTemplate = template.replace('/invitation-share-default.jpg', 'https://images.example.com/codebase/release/invitation-share-default.jpg');
+  const html = invitationHtml(builtTemplate, draft(), 'Alex & Sam', eventId, 'https://example.com/invite');
+  assert.match(html, /og:image" content="https:\/\/images\.example\.com\/codebase\/release\/invitation-share-default\.jpg"/);
 });
 
 function draft(): WebsiteDocument {

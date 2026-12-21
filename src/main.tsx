@@ -12,7 +12,9 @@ createRoot(document.getElementById('root')!).render(
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/service-worker.js').catch((error) => {
+    const staticBase = import.meta.env.VITE_R2_STATIC_BASE_URL;
+    const workerUrl = staticBase ? `/service-worker.js?static=${encodeURIComponent(staticBase)}` : '/service-worker.js';
+    navigator.serviceWorker.register(workerUrl).catch((error) => {
       console.error('Service worker registration failed:', error);
     });
   });

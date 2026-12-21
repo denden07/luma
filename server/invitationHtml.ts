@@ -11,9 +11,10 @@ export function invitationHtml(template: string, document: WebsiteDocument, even
   const title = text(hero?.share_title) || text(hero?.couple_names) || eventName;
   const description = text(hero?.share_description) || text(hero?.message) || `Join us to celebrate ${eventName}.`;
   const imagePath = text(hero?.share_image_path) || text(hero?.cover_photo_path);
+  const defaultImagePath = template.match(/<meta\s+property="og:image"\s+content="([^"]+)"\s*\/?>/i)?.[1] || '/invitation-share-default.jpg';
   const image = imagePath.startsWith(`/events/${eventId}/`) && /^\/events\/[a-f0-9-]+\/(?:cover|website-assets)\/[a-zA-Z0-9._-]+$/.test(imagePath)
     ? publicImageBaseUrl ? `${publicImageBaseUrl}${imagePath}` : new URL(`/uploads${imagePath}`, url).href
-    : new URL('/invitation-share-default.jpg', url).href;
+    : new URL(defaultImagePath, url).href;
   const tags = [
     `<meta name="description" content="${escapeHtml(description)}" />`,
     `<meta property="og:title" content="${escapeHtml(title)}" />`,

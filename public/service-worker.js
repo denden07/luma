@@ -1,7 +1,8 @@
-const CACHE_VERSION = 'madetogether-v19';
+const CACHE_VERSION = 'madetogether-v20';
 const APP_CACHE = `${CACHE_VERSION}-app`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const APP_SHELL = ['/', '/index.html', '/manifest.json'];
+const STATIC_BASE = new URL(self.location.href).searchParams.get('static');
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(APP_CACHE).then((cache) => cache.addAll(APP_SHELL)));
@@ -23,9 +24,13 @@ async function cacheFirst(request) {
   if (cached) return cached;
 
   const response = await fetch(request);
-  if (response.ok) {
+  if (response.ok || response.type === 'opaque') {
     const cache = await caches.open(RUNTIME_CACHE);
-    cache.put(request, response.clone());
+    try {
+      await cache.put(request, response.clone());
+    } catch (error) {
+      console.error('Could not cache the image or asset:', error);
+    }
   }
   return response;
 }
@@ -49,7 +54,14 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (request.method !== 'GET') return;
+
+  if (url.origin !== self.location.origin) {
+    if (STATIC_BASE && request.destination === 'image' && request.url.startsWith(`${STATIC_BASE}/`)) {
+      event.respondWith(cacheFirst(request));
+    }
+    return;
+  }
 
   if (request.mode === 'navigate') {
     event.respondWith(

@@ -461,10 +461,19 @@ For direct R2 image display, connect and verify a public R2 custom domain first.
 Add `R2_PUBLIC_BASE_URL=https://images.example.com` to `/etc/luma/luma.env`
 before deploying. The value must be an HTTPS origin with no path and must use
 `STORAGE_PROVIDER=r2`. The deploy command passes it to the frontend build; the
-server uses it for invitation link previews. Remove it and redeploy to return
-to the existing app image route. Public access exposes bucket objects to anyone
-with their URLs. Uploads and photo downloads still pass through the app; only
-displayed images and invitation link previews load directly from R2.
+server uses it for invitation link previews. The R2 CORS policy must allow GET
+from each HTTPS origin in `ALLOWED_ORIGINS`, including the website origin.
+
+Before stopping the app, deployment uploads the committed source images and
+the built image assets under a unique `codebase/<release>/` prefix. It verifies
+that each built image is publicly readable with the required CORS headers. A
+failed upload or verification aborts before cutover. Old releases and partial
+uploads remain in R2; review usage and keep objects needed by older clients or
+rollbacks. Git still retains the source images, and local builds continue to
+serve them locally. Public access exposes bucket objects to anyone with their
+URLs. Uploads and photo downloads still pass through the app; displayed images
+and invitation link previews load directly from R2. Remove
+`R2_PUBLIC_BASE_URL` and redeploy to return to the existing app image route.
 
 The local database dump is **not an off-server backup**, and R2 objects are not
 backed up by this command. Follow section 12 and verify those backups before

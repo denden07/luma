@@ -61,7 +61,10 @@ if [[ "$*" == *" npm run build" ]]; then
   printf '%s\\n' "$@" > "$MOCK_BUILD_ARGS"
   [[ "$FAILURE" != build ]] || exit 1
 fi
-if [[ "$4" == node ]]; then
+if [[ "$4" == node && "$*" == *"upload-r2-images.mjs"* ]]; then
+  echo upload >> "$MOCK_UPLOAD"
+  [[ "$FAILURE" != upload ]] || exit 1
+elif [[ "$4" == node ]]; then
   echo migration >> "$MOCK_CALLS"
   [[ "$FAILURE" != migration ]] || exit 1
 fi
@@ -87,7 +90,7 @@ exit 0
   writeFileSync(scriptPath, script);
   const result = spawnSync('bash', [scriptPath, release], {
     encoding: 'utf8',
-    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, MOCK_STATE: path('state'), MOCK_CALLS: path('calls'), MOCK_BUILD_ARGS: path('build-args'), FAILURE: failure },
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, MOCK_STATE: path('state'), MOCK_CALLS: path('calls'), MOCK_UPLOAD: path('upload'), MOCK_BUILD_ARGS: path('build-args'), FAILURE: failure },
   });
 
   return { root, path, archive, result };
@@ -98,6 +101,20 @@ test('deployment passes the configured R2 domain to the frontend build', { skip:
   try {
     assert.equal(f.result.status, 0, f.result.stderr);
     assert.match(readFileSync(f.path('build-args'), 'utf8'), /VITE_R2_PUBLIC_BASE_URL=https:\/\/images\.example\.com\n/);
+    assert.match(readFileSync(f.path('build-args'), 'utf8'), /VITE_R2_STATIC_BASE_URL=https:\/\/images\.example\.com\/codebase\/0123456789ab-0123456789ab\n/);
+    assert.equal(readFileSync(f.path('upload'), 'utf8').trim(), 'upload');
+  } finally {
+    rmSync(f.root, { recursive: true, force: true });
+  }
+});
+
+test('deployment leaves the running app untouched when static image upload fails', { skip: process.platform === 'win32' }, () => {
+  const f = fixture('upload', '', 'https://images.example.com');
+  try {
+    assert.notEqual(f.result.status, 0);
+    assert.equal(readFileSync(f.path('state'), 'utf8').trim(), 'active');
+    assert.ok(existsSync(f.path('srv/luma/old.txt')));
+    assert.equal(existsSync(f.path(`var/backups/luma/luma-${release}.dump`)), false);
   } finally {
     rmSync(f.root, { recursive: true, force: true });
   }
