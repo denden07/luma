@@ -6,13 +6,13 @@ const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, characte
 
 const text = (value: unknown): string => typeof value === 'string' ? value.trim() : '';
 
-export function invitationHtml(template: string, document: WebsiteDocument, eventName: string, eventId: string, url: string): string {
+export function invitationHtml(template: string, document: WebsiteDocument, eventName: string, eventId: string, url: string, publicImageBaseUrl?: string): string {
   const hero = document.sections.find(section => section.type === 'hero')?.content;
   const title = text(hero?.share_title) || text(hero?.couple_names) || eventName;
   const description = text(hero?.share_description) || text(hero?.message) || `Join us to celebrate ${eventName}.`;
   const imagePath = text(hero?.share_image_path) || text(hero?.cover_photo_path);
   const image = imagePath.startsWith(`/events/${eventId}/`) && /^\/events\/[a-f0-9-]+\/(?:cover|website-assets)\/[a-zA-Z0-9._-]+$/.test(imagePath)
-    ? new URL(`/uploads${imagePath}`, url).href
+    ? publicImageBaseUrl ? `${publicImageBaseUrl}${imagePath}` : new URL(`/uploads${imagePath}`, url).href
     : new URL('/invitation-share-default.jpg', url).href;
   const tags = [
     `<meta name="description" content="${escapeHtml(description)}" />`,

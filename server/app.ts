@@ -17,7 +17,7 @@ import websitesRouter, { publicWebsitesRouter } from './routes/websites.js';
 import guestsRouter from './routes/guests.js';
 import rsvpRouter, { publicRsvpRouter } from './routes/rsvp.js';
 import seatingRouter from './routes/seating.js';
-import { imageStream, isR2Storage } from './storage.js';
+import { imageStream, isR2Storage, publicR2BaseUrl } from './storage.js';
 
 dotenv.config();
 
@@ -98,7 +98,7 @@ app.use(async (req, res, next) => {
     if (!result.rows.length) return res.type('html').send(template);
     const url = `${req.protocol}://${req.get('host')}/${slug}`;
     res.set('Cache-Control', 'no-store');
-    return res.type('html').send(invitationHtml(template, result.rows[0].published_document, result.rows[0].event_name, result.rows[0].event_id, url));
+    return res.type('html').send(invitationHtml(template, result.rows[0].published_document, result.rows[0].event_name, result.rows[0].event_id, url, publicR2BaseUrl));
   } catch (error) {
     console.error('Error rendering invitation link preview:', error);
     return res.status(500).send('Could not load invitation');

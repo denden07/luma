@@ -3,8 +3,10 @@
 
 import { generateUUID } from '../utils/indexedDBStorage';
 import type { FilterId } from '../utils/filters';
+import { photoUrl } from '../utils/photoUrl';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
+const R2_PUBLIC_BASE_URL = import.meta.env.VITE_R2_PUBLIC_BASE_URL;
 
 export interface Event {
   id: string;
@@ -53,7 +55,11 @@ export interface Host {
 
 // Helper to get photo URL from storage path
 export function getPhotoUrl(storagePath: string): string {
-  return `${API_BASE_URL}/uploads${storagePath}`;
+  return photoUrl(storagePath, API_BASE_URL, R2_PUBLIC_BASE_URL);
+}
+
+export function getPhotoDownloadUrl(storagePath: string): string {
+  return photoUrl(storagePath, API_BASE_URL);
 }
 
 // Event Operations

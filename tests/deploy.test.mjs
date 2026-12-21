@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const remoteScript = fileURLToPath(new URL('../deploy/deploy-remote.sh', import.meta.url));
 const release = '0123456789ab-0123456789ab';
 
-function fixture(failure = '', marker = '') {
+function fixture(failure = '', marker = '', publicUrl = '') {
   const root = mkdtempSync(join(tmpdir(), 'luma-deploy-test-'));
   const path = (...parts) => join(root, ...parts);
   const bin = path('bin');
@@ -19,7 +19,7 @@ function fixture(failure = '', marker = '') {
   writeFileSync(path('srv/luma/old.txt'), 'old release');
   writeFileSync(path('srv/luma/uploads/photo.txt'), 'preserved upload');
   writeFileSync(path('source/new.txt'), 'new release');
-  writeFileSync(path('etc/luma/luma.env'), 'DATABASE_URL=example\n');
+  writeFileSync(path('etc/luma/luma.env'), `DATABASE_URL=example\nSTORAGE_PROVIDER=r2\nR2_PUBLIC_BASE_URL=${publicUrl}\n`);
   mkdirSync(path('source/server/db'), { recursive: true });
   writeFileSync(path('source/server/db/migrate.ts'), 'migration runner');
   writeFileSync(path('source/server/db/schema.sql'), 'migration sql');
@@ -57,7 +57,10 @@ if [[ "$2" == postgres ]]; then
   printf 'database backup'
   exit 0
 fi
-if [[ "$*" == *" npm run build" && "$FAILURE" == build ]]; then exit 1; fi
+if [[ "$*" == *" npm run build" ]]; then
+  printf '%s\\n' "$@" > "$MOCK_BUILD_ARGS"
+  [[ "$FAILURE" != build ]] || exit 1
+fi
 if [[ "$4" == node ]]; then
   echo migration >> "$MOCK_CALLS"
   [[ "$FAILURE" != migration ]] || exit 1
@@ -84,10 +87,32 @@ exit 0
   writeFileSync(scriptPath, script);
   const result = spawnSync('bash', [scriptPath, release], {
     encoding: 'utf8',
-    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, MOCK_STATE: path('state'), MOCK_CALLS: path('calls'), FAILURE: failure },
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, MOCK_STATE: path('state'), MOCK_CALLS: path('calls'), MOCK_BUILD_ARGS: path('build-args'), FAILURE: failure },
   });
+
   return { root, path, archive, result };
 }
+
+test('deployment passes the configured R2 domain to the frontend build', { skip: process.platform === 'win32' }, () => {
+  const f = fixture('', '', 'https://images.example.com/');
+  try {
+    assert.equal(f.result.status, 0, f.result.stderr);
+    assert.match(readFileSync(f.path('build-args'), 'utf8'), /VITE_R2_PUBLIC_BASE_URL=https:\/\/images\.example\.com\n/);
+  } finally {
+    rmSync(f.root, { recursive: true, force: true });
+  }
+});
+
+test('deployment rejects an invalid public image domain before stopping the app', { skip: process.platform === 'win32' }, () => {
+  const f = fixture('', '', 'http://images.example.com/path');
+  try {
+    assert.notEqual(f.result.status, 0);
+    assert.match(f.result.stderr, /R2_PUBLIC_BASE_URL must be an HTTPS origin/);
+    assert.equal(readFileSync(f.path('state'), 'utf8').trim(), 'active');
+  } finally {
+    rmSync(f.root, { recursive: true, force: true });
+  }
+});
 
 for (const failure of ['', 'build', 'backup', 'migration', 'health']) {
   test(`deployment ${failure || 'success'} preserves data and expected service state`, { skip: process.platform === 'win32' }, () => {

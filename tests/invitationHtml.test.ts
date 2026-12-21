@@ -42,6 +42,13 @@ test('missing custom share fields use the published hero and a safe default imag
   assert.match(html, /og:image" content="https:\/\/example.com\/invitation-share-default.jpg"/);
 });
 
+test('published share card uses the configured public image domain', () => {
+  const document = draft();
+  document.sections[0].content.cover_photo_path = `/events/${eventId}/cover/card.jpg`;
+  const html = invitationHtml(template, document, 'Alex & Sam', eventId, 'https://example.com/invite', 'https://images.example.com');
+  assert.match(html, new RegExp(`og:image" content="https://images.example.com/events/${eventId}/cover/card.jpg"`));
+});
+
 function draft(): WebsiteDocument {
   return {
     schema_version: 1,

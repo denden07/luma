@@ -7,6 +7,7 @@ export type { Event, Host, Participant, PhotoMetadata } from './apiService';
 const provider = isSupabaseMode() ? supabase : local;
 
 export const getPhotoUrl = provider.getPhotoUrl;
+export const getPhotoDownloadUrl = isSupabaseMode() ? supabase.getPhotoUrl : local.getPhotoDownloadUrl;
 export const createEvent = provider.createEvent;
 export const uploadEventCover = provider.uploadEventCover;
 export const deleteEventCover = provider.deleteEventCover;

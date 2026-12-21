@@ -29,6 +29,19 @@ const client = r2Config ? new S3Client({
 
 export const isR2Storage = provider === 'r2';
 
+function getPublicR2BaseUrl(): string | undefined {
+  const value = process.env.R2_PUBLIC_BASE_URL;
+  if (!value) return undefined;
+  if (!isR2Storage) throw new Error('R2_PUBLIC_BASE_URL requires STORAGE_PROVIDER=r2');
+  const url = new URL(value);
+  if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
+    throw new Error('R2_PUBLIC_BASE_URL must be an HTTPS origin without a path');
+  }
+  return url.origin;
+}
+
+export const publicR2BaseUrl = getPublicR2BaseUrl();
+
 function keyFor(path: string): string {
   const key = path.replace(/^\/+/, '');
   if (!key.startsWith('events/') || key.split('/').some(part => !part || part === '.' || part === '..' || part.includes('\\'))) {

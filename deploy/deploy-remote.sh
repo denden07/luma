@@ -60,8 +60,19 @@ test ! -e "$stage/uploads"
 chown -R luma:luma "$stage"
 cd "$stage"
 migration_fingerprint=$(sha256sum server/db/migrate.ts server/db/*.sql /etc/luma/luma.env | sha256sum | cut -d ' ' -f 1)
+r2_public_base_url=$(env -u STORAGE_PROVIDER -u R2_PUBLIC_BASE_URL node --env-file=/etc/luma/luma.env -e '
+  const value = process.env.R2_PUBLIC_BASE_URL;
+  if (value) {
+    if (process.env.STORAGE_PROVIDER !== "r2") throw new Error("R2_PUBLIC_BASE_URL requires STORAGE_PROVIDER=r2");
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
+      throw new Error("R2_PUBLIC_BASE_URL must be an HTTPS origin without a path");
+    }
+    process.stdout.write(url.origin);
+  }
+')
 runuser -u luma -- npm ci --include=dev --no-audit --no-fund --cache "$cache"
-runuser -u luma -- env NODE_OPTIONS=--max-old-space-size=768 VITE_APP_MODE=production VITE_DATA_PROVIDER=local VITE_API_BASE_URL= npm run build
+runuser -u luma -- env NODE_OPTIONS=--max-old-space-size=768 VITE_APP_MODE=production VITE_DATA_PROVIDER=local VITE_API_BASE_URL= VITE_R2_PUBLIC_BASE_URL="$r2_public_base_url" npm run build
 runuser -u luma -- env NODE_OPTIONS=--max-old-space-size=768 npm run build:server
 runuser -u luma -- npm cache clean --force --cache "$cache"
 chown -R root:root "$stage"

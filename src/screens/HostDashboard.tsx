@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import QRCode from 'qrcode';
-import { downloadEventPhotosZip, getEvent, getEventPhotos, getPhotoUrl } from '../services/dataService';
+import { downloadEventPhotosZip, getEvent, getEventPhotos, getPhotoDownloadUrl, getPhotoUrl } from '../services/dataService';
 import type { Event, PhotoMetadata } from '../services/dataService';
 import { getFilter } from '../utils/filters';
 import { copyTextToClipboard } from '../utils/clipboard';
@@ -214,7 +214,7 @@ const HostDashboard: React.FC = () => {
 
   const downloadPhotoFromServer = (photo: PhotoMetadata) => {
     const link = document.createElement('a');
-    link.href = getPhotoUrl(photo.storage_path);
+    link.href = getPhotoDownloadUrl(photo.storage_path);
     link.download = `${photo.participant_name || 'photo'}-${photo.id}.jpg`;
     document.body.appendChild(link);
     link.click();

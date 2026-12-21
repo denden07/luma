@@ -457,6 +457,15 @@ It preserves
 `/srv/luma-previous-<release>`, starts the service, and checks its API through
 both the app and Caddy. Expect brief downtime.
 
+For direct R2 image display, connect and verify a public R2 custom domain first.
+Add `R2_PUBLIC_BASE_URL=https://images.example.com` to `/etc/luma/luma.env`
+before deploying. The value must be an HTTPS origin with no path and must use
+`STORAGE_PROVIDER=r2`. The deploy command passes it to the frontend build; the
+server uses it for invitation link previews. Remove it and redeploy to return
+to the existing app image route. Public access exposes bucket objects to anyone
+with their URLs. Uploads and photo downloads still pass through the app; only
+displayed images and invitation link previews load directly from R2.
+
 The local database dump is **not an off-server backup**, and R2 objects are not
 backed up by this command. Follow section 12 and verify those backups before
 deploying. Previous releases, database dumps, and files from failed deployments
