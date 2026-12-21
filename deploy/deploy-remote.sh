@@ -73,13 +73,13 @@ r2_public_base_url=$(env -u STORAGE_PROVIDER -u R2_PUBLIC_BASE_URL node --env-fi
 ')
 r2_static_base_url=
 if [[ -n "$r2_public_base_url" ]]; then
-  r2_static_base_url="$r2_public_base_url/codebase/$release"
+  r2_static_base_url="$r2_public_base_url/codebase"
 fi
 runuser -u luma -- npm ci --include=dev --no-audit --no-fund --cache "$cache"
 runuser -u luma -- env NODE_OPTIONS=--max-old-space-size=768 VITE_APP_MODE=production VITE_DATA_PROVIDER=local VITE_API_BASE_URL= VITE_R2_PUBLIC_BASE_URL="$r2_public_base_url" VITE_R2_STATIC_BASE_URL="$r2_static_base_url" npm run build
 runuser -u luma -- env NODE_OPTIONS=--max-old-space-size=768 npm run build:server
 if [[ -n "$r2_static_base_url" ]]; then
-  runuser -u luma -- node --env-file=/etc/luma/luma.env deploy/upload-r2-images.mjs "$release"
+  runuser -u luma -- node --env-file=/etc/luma/luma.env deploy/upload-r2-images.mjs
 fi
 runuser -u luma -- npm cache clean --force --cache "$cache"
 chown -R root:root "$stage"

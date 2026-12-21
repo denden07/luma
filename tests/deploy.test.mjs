@@ -101,7 +101,7 @@ test('deployment passes the configured R2 domain to the frontend build', { skip:
   try {
     assert.equal(f.result.status, 0, f.result.stderr);
     assert.match(readFileSync(f.path('build-args'), 'utf8'), /VITE_R2_PUBLIC_BASE_URL=https:\/\/images\.example\.com\n/);
-    assert.match(readFileSync(f.path('build-args'), 'utf8'), /VITE_R2_STATIC_BASE_URL=https:\/\/images\.example\.com\/codebase\/0123456789ab-0123456789ab\n/);
+    assert.match(readFileSync(f.path('build-args'), 'utf8'), /VITE_R2_STATIC_BASE_URL=https:\/\/images\.example\.com\/codebase\n/);
     assert.equal(readFileSync(f.path('upload'), 'utf8').trim(), 'upload');
   } finally {
     rmSync(f.root, { recursive: true, force: true });

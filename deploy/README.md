@@ -464,15 +464,20 @@ before deploying. The value must be an HTTPS origin with no path and must use
 server uses it for invitation link previews. The R2 CORS policy must allow GET
 from each HTTPS origin in `ALLOWED_ORIGINS`, including the website origin.
 
-Before stopping the app, deployment uploads the committed source images and
-the built image assets under a unique `codebase/<release>/` prefix. It verifies
-that each built image is publicly readable with the required CORS headers. A
-failed upload or verification aborts before cutover. Old releases and partial
-uploads remain in R2; review usage and keep objects needed by older clients or
-rollbacks. Git still retains the source images, and local builds continue to
-serve them locally. Public access exposes bucket objects to anyone with their
-URLs. Uploads and photo downloads still pass through the app; displayed images
-and invitation link previews load directly from R2. Remove
+Before stopping the app, deployment checks the committed source images and
+built image assets in R2. It uploads new or changed files under stable
+content-versioned keys and reuses matching existing objects. The first
+deployment after switching from the older release-specific scheme uploads the
+images once to the new keys. Checks and public verification still make R2 read
+requests. Deployment verifies that each built image is publicly readable with
+the required CORS headers; a failure aborts before cutover.
+
+Old image versions, earlier release-specific objects, and partial uploads remain
+in R2; review usage and keep objects needed by older clients or rollbacks. Git
+still retains the source images, and local builds continue to serve them locally.
+Public access exposes bucket objects to anyone with their URLs. Uploads and
+photo downloads still pass through the app; displayed images and invitation
+link previews load directly from R2. Remove
 `R2_PUBLIC_BASE_URL` and redeploy to return to the existing app image route.
 
 The local database dump is **not an off-server backup**, and R2 objects are not

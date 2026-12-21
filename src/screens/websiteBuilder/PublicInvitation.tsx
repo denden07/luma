@@ -106,9 +106,7 @@ const PublicInvitation = () => {
     const title = text(heroContent?.share_title) || text(heroContent?.couple_names) || website.event_name;
     const description = text(heroContent?.share_description) || text(heroContent?.message) || `Join us to celebrate ${website.event_name}.`;
     const imagePath = text(heroContent?.share_image_path) || text(heroContent?.cover_photo_path);
-    const defaultImage = import.meta.env.VITE_R2_STATIC_BASE_URL
-      ? `${import.meta.env.VITE_R2_STATIC_BASE_URL}/invitation-share-default.jpg`
-      : '/invitation-share-default.jpg';
+    const defaultImage = import.meta.env.VITE_R2_DEFAULT_SHARE_IMAGE_URL || '/invitation-share-default.jpg';
     const image = imagePath ? new URL(getPhotoUrl(imagePath), window.location.origin).href : new URL(defaultImage, window.location.origin).href;
     const previousTitle = document.title;
     const updates: Array<[string, string, string]> = [
