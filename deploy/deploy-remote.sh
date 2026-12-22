@@ -12,7 +12,6 @@ script="/var/lib/luma-deploy/incoming/$release.sh"
 cache="/tmp/luma-npm-$release"
 stage="/srv/luma-stage-$release"
 previous="/srv/luma-previous-$release"
-backup="/var/backups/luma/luma-$release.dump"
 migration_marker="/var/lib/luma-deploy/migration-fingerprint"
 stopped=0
 migration_started=0
@@ -20,21 +19,22 @@ cutover_started=0
 
 on_error() {
   local status=$?
-  trap - ERR
+  if (( status == 0 )); then status=1; fi
+  trap - ERR HUP TERM
   echo "Deployment failed (exit $status). Release: $release" >&2
   if (( stopped && ! migration_started && ! cutover_started )); then
     echo "Migration has not started; attempting to restart the existing service." >&2
     systemctl start luma || echo "Could not restart luma; inspect systemctl status luma." >&2
   elif (( migration_started )); then
     echo "Migration was attempted. Do not blindly roll back; inspect the database and service." >&2
-    echo "Database backup: $backup; previous release: $previous; staging: $stage." >&2
+    echo "Check the local database backup; previous release: $previous; staging: $stage." >&2
   elif (( cutover_started )); then
     echo "Cutover was attempted; inspect the service and release paths before restarting." >&2
-    echo "Database backup: $backup; previous release: $previous; staging: $stage." >&2
+    echo "Check the local database backup; previous release: $previous; staging: $stage." >&2
   fi
   exit "$status"
 }
-trap on_error ERR
+trap on_error ERR HUP TERM
 
 install -d -o root -g root -m 700 /run/luma-deploy
 exec 9>/run/luma-deploy/lock
@@ -84,16 +84,15 @@ fi
 runuser -u luma -- npm cache clean --force --cache "$cache"
 chown -R root:root "$stage"
 
-install -d -o root -g root -m 700 /var/backups/luma
-test ! -e "$backup"
-test ! -e "$backup.partial"
 echo "Stopping the app for database backup and deployment."
 systemctl stop luma
 stopped=1
-umask 077
-runuser -u postgres -- pg_dump -Fc luma > "$backup.partial"
-pg_restore --list "$backup.partial" > /dev/null
-mv "$backup.partial" "$backup"
+echo "LUMA_LOCAL_BACKUP_REQUIRED"
+IFS= read -r backup_status
+if [[ $backup_status != BACKUP_OK ]]; then
+  echo "Local database backup failed; stopping deployment." >&2
+  false
+fi
 
 if [[ -f "$migration_marker" ]] && [[ $(<"$migration_marker") == "$migration_fingerprint" ]]; then
   echo "Migration inputs are unchanged since the last successful migration; skipping."
@@ -127,5 +126,5 @@ fi
 
 rm -f -- "$archive" "$script"
 echo "Deployment healthy. Previous release: $previous"
-echo "Local database backup: $backup"
-echo "Backups on this Droplet do not protect against its loss; back up PostgreSQL and R2 separately."
+echo "Database backup was saved on the deploying computer."
+echo "Keep independent backups of PostgreSQL and R2."

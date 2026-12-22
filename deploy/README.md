@@ -433,8 +433,11 @@ independently tested database and object backups. Before accepting data:
 The `npm run deploy` command is configured for the current Droplet
 (`root@157.245.207.197`) and the Windows SSH key `~/.ssh/id_ed25519_do`. It
 requires Git, Node.js, `ssh`, `scp`, a previously verified SSH host key, and
-non-interactive key access. It does not push to GitHub or deploy uncommitted
-changes. From the project directory on Windows:
+non-interactive key access. PostgreSQL's `pg_restore` must also be installed on
+the deploying computer. On Windows the command looks in
+`C:\Program Files\PostgreSQL`; alternatively set `LUMA_PG_RESTORE` to the
+executable path. It does not push to GitHub or deploy uncommitted changes. From
+the project directory on Windows:
 
 ```powershell
 git status
@@ -447,8 +450,12 @@ connecting. Answer `y` or `yes` to continue; an empty answer cancels. It
 packages the committed snapshot,
 and builds it as the unprivileged `luma` user on the Droplet. It needs at least
 2 GB of free disk space and uses a larger Node heap to work with the 512 MB
-Droplet and its swap file. It stops the app and creates a root-only PostgreSQL
-dump under `/var/backups/luma/` on every deployment. Migration runs on the first
+Droplet and its swap file. It stops the app, streams a PostgreSQL dump directly
+to the `backups` folder next to the `luma` project, and checks that
+`pg_restore` can read the entire dump before migration. No database dump is
+written to the Droplet. If the backup fails, deployment stops and attempts to
+restart the existing app. Protect the local backup folder with appropriate
+access controls and maintain an independent copy. Migration runs on the first
 deployment and whenever the migration runner, SQL files, or production
 environment file changes; otherwise it is skipped. A record of the last
 successful migration is kept on the Droplet. If the database is restored or
@@ -483,10 +490,10 @@ photo downloads still pass through the app; displayed images and invitation
 link previews load directly from R2. Remove
 `R2_PUBLIC_BASE_URL` and redeploy to return to the existing app image route.
 
-The local database dump is **not an off-server backup**, and R2 objects are not
-backed up by this command. Follow section 12 and verify those backups before
-deploying. Previous releases, database dumps, and files from failed deployments
-consume disk space; inspect and remove only known unneeded files after confirming
+The database dump is stored only on the deploying computer, and R2 objects are
+not backed up by this command. Follow section 12 and verify independent backups
+before deploying. Previous releases and files from failed deployments consume
+Droplet disk space; inspect and remove only known unneeded files after confirming
 your recovery plan. Do not remove the current uploads or configuration.
 
 On failure before migration or cutover, the command attempts to restart the old

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { deployWithLocalBackup } from '../deploy/deploy.mjs';
 
 const source = fileURLToPath(new URL('../deploy/', import.meta.url));
 
@@ -29,6 +30,7 @@ function fixture() {
   writeFileSync(join(repo, 'content.txt'), 'committed');
   copyFileSync(join(source, 'deploy.mjs'), join(repo, 'deploy', 'deploy.mjs'));
   copyFileSync(join(source, 'deploy-remote.sh'), join(repo, 'deploy', 'deploy-remote.sh'));
+  copyFileSync(join(source, 'backup-local.mjs'), join(repo, 'deploy', 'backup-local.mjs'));
   command(repo, 'git', ['init', '-q']);
   command(repo, 'git', ['add', '.']);
   command(repo, 'git', [
@@ -38,6 +40,16 @@ function fixture() {
   ]);
   const ssh = `#!/bin/bash
 printf "ssh\\n" >> "$MOCK_DIR/calls"
+if [[ "\${@: -1}" == "runuser -u postgres -- pg_dump -Fc luma" ]]; then
+  printf 'database backup'
+  exit 0
+fi
+if [[ "\${@: -1}" == "bash "* ]]; then
+  echo LUMA_LOCAL_BACKUP_REQUIRED
+  IFS= read -r line
+  [[ "$line" == BACKUP_OK ]]
+  exit $?
+fi
 if [[ "$CHECK_STDIN" == 1 ]]; then
   IFS= read -r -t 2 line
   [[ $? == 1 ]] || exit 1
@@ -56,7 +68,8 @@ case "$destination" in
   *) exit 1 ;;
 esac
 `;
-  for (const [name, content] of Object.entries({ ssh, scp })) {
+  const pg_restore = '#!/bin/bash\nexit 0\n';
+  for (const [name, content] of Object.entries({ ssh, scp, pg_restore })) {
     writeFileSync(join(bin, name), content);
     chmodSync(join(bin, name), 0o755);
   }
@@ -84,7 +97,10 @@ test('deploy transfers the committed snapshot and script, excluding ignored envi
   try {
     command(f.repo, 'node', ['deploy/deploy.mjs'], { env: f.env, input: 'yes\n' });
     const calls = readFileSync(join(f.captured, 'calls'), 'utf8').trim().split('\n');
-    assert.deepEqual(calls, ['ssh', 'scp', 'scp', 'ssh']);
+    assert.deepEqual(calls, ['ssh', 'scp', 'scp', 'ssh', 'ssh']);
+    const backups = readdirSync(join(f.root, 'backups'));
+    assert.equal(backups.length, 1);
+    assert.equal(readFileSync(join(f.root, 'backups', backups[0]), 'utf8'), 'database backup');
     const files = command(f.repo, 'tar', ['-tf', join(f.captured, 'release.tar')]);
     assert.match(files, /content\.txt/);
     assert.doesNotMatch(files, /(?:^|\n)\.env(?:\n|$)/);
@@ -92,6 +108,36 @@ test('deploy transfers the committed snapshot and script, excluding ignored envi
   } finally {
     rmSync(f.root, { recursive: true, force: true });
   }
+});
+
+test('deployment waits for a successful local backup before acknowledging it', async () => {
+  const script = `
+    console.log('LUMA_LOCAL_BACKUP_REQUIRED');
+    process.stdin.once('data', data => process.exit(data.toString().trim() === 'BACKUP_OK' ? 0 : 1));
+  `;
+  let saved = false;
+  await deployWithLocalBackup('script', 'release', {
+    ssh: process.execPath, options: ['-e', script, '--'], host: 'test',
+    backup: async () => { await new Promise(resolve => setTimeout(resolve, 20)); saved = true; return 'local backup'; },
+  });
+  assert.equal(saved, true);
+});
+
+test('deployment rejects a failed local backup and signals failure to the remote script', async () => {
+  const script = `
+    console.log('LUMA_LOCAL_BACKUP_REQUIRED');
+    process.stdin.once('data', data => process.exit(data.toString().trim() === 'BACKUP_FAILED' ? 0 : 2));
+  `;
+  await assert.rejects(deployWithLocalBackup('script', 'release', {
+    ssh: process.execPath, options: ['-e', script, '--'], host: 'test',
+    backup: async () => { throw new Error('disk full'); },
+  }), /disk full/);
+});
+
+test('deployment fails if the remote script never requests a backup', async () => {
+  await assert.rejects(deployWithLocalBackup('script', 'release', {
+    ssh: process.execPath, options: ['-e', 'process.exit(0)', '--'], host: 'test',
+  }), /did not request a local database backup/);
 });
 
 test('deploy stops if SSH setup fails', { skip: process.platform === 'win32' }, () => {

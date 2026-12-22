@@ -8,6 +8,9 @@ import { fileURLToPath } from 'node:url';
 
 const remoteScript = fileURLToPath(new URL('../deploy/deploy-remote.sh', import.meta.url));
 const release = '0123456789ab-0123456789ab';
+const bash = process.platform === 'win32' ? join(process.env.ProgramFiles || 'C:\\Program Files', 'Git', 'bin', 'bash.exe') : 'bash';
+const skip = process.platform === 'win32' && !existsSync(bash);
+const shellPath = value => value.replaceAll('\\', '/').replace(/^([a-zA-Z]):\//, (_, drive) => `/${drive.toLowerCase()}/`);
 
 function fixture(failure = '', marker = '', publicUrl = '') {
   const root = mkdtempSync(join(tmpdir(), 'luma-deploy-test-'));
@@ -24,8 +27,8 @@ function fixture(failure = '', marker = '', publicUrl = '') {
   writeFileSync(path('source/server/db/migrate.ts'), 'migration runner');
   writeFileSync(path('source/server/db/schema.sql'), 'migration sql');
   if (marker) {
-    const hash = spawnSync('bash', ['-c', 'sha256sum server/db/migrate.ts server/db/*.sql "$ENV_FILE" | sha256sum | cut -d " " -f 1'], {
-      cwd: path('source'), encoding: 'utf8', env: { ...process.env, ENV_FILE: path('etc/luma/luma.env') },
+    const hash = spawnSync(bash, ['-c', 'sha256sum server/db/migrate.ts server/db/*.sql "$ENV_FILE" | sha256sum | cut -d " " -f 1'], {
+      cwd: path('source'), encoding: 'utf8', env: { ...process.env, ENV_FILE: shellPath(path('etc/luma/luma.env')) },
     });
     assert.equal(hash.status, 0, hash.stderr);
     writeFileSync(path('var/lib/luma-deploy/migration-fingerprint'), hash.stdout);
@@ -39,6 +42,7 @@ function fixture(failure = '', marker = '', publicUrl = '') {
 
   const scripts = {
     install: '#!/bin/bash\nmkdir -p "${@: -1}"\n',
+    flock: '#!/bin/bash\nexit 0\n',
     chown: '#!/bin/bash\nexit 0\n',
     pg_restore: '#!/bin/bash\nexit 0\n',
     sleep: '#!/bin/bash\nexit 0\n',
@@ -77,26 +81,28 @@ exit 0
   }
 
   const script = readFileSync(remoteScript, 'utf8')
-    .replaceAll('/srv/luma', path('srv/luma'))
-    .replaceAll('/etc/luma/luma.env', path('etc/luma/luma.env'))
-    .replaceAll('/var/lib/luma-deploy', path('var/lib/luma-deploy'))
-    .replaceAll('/var/backups/luma', path('var/backups/luma'))
-    .replaceAll('/run/luma-deploy', path('run/luma-deploy'))
-    .replaceAll('/tmp/luma-npm-', path('tmp/luma-npm-'))
-    .replace('df -Pk /srv', `df -Pk ${path('srv')}`)
+    .replace('#!/usr/bin/env bash', `#!/usr/bin/env bash\nexport PATH="${process.platform === 'win32' ? `$(cygpath -u "${shellPath(bin)}")` : shellPath(bin)}:$PATH"`)
+    .replaceAll('/srv/luma', shellPath(path('srv/luma')))
+    .replaceAll('/etc/luma/luma.env', shellPath(path('etc/luma/luma.env')))
+    .replaceAll('/var/lib/luma-deploy', shellPath(path('var/lib/luma-deploy')))
+    .replaceAll('/var/backups/luma', shellPath(path('var/backups/luma')))
+    .replaceAll('/run/luma-deploy', shellPath(path('run/luma-deploy')))
+    .replaceAll('/tmp/luma-npm-', shellPath(path('tmp/luma-npm-')))
+    .replace('df -Pk /srv', `df -Pk ${shellPath(path('srv'))}`)
     .replace(/\r\n/g, '\n');
   mkdirSync(path('tmp'), { recursive: true });
   const scriptPath = path('deploy.sh');
   writeFileSync(scriptPath, script);
-  const result = spawnSync('bash', [scriptPath, release], {
+  const result = spawnSync(bash, [shellPath(scriptPath), release], {
     encoding: 'utf8',
-    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, MOCK_STATE: path('state'), MOCK_CALLS: path('calls'), MOCK_UPLOAD: path('upload'), MOCK_BUILD_ARGS: path('build-args'), FAILURE: failure },
+    input: failure === 'backup' ? 'BACKUP_FAILED\n' : failure === 'backup-disconnect' ? '' : 'BACKUP_OK\n',
+    env: { ...process.env, PATH: `${bin}${process.platform === 'win32' ? ';' : ':'}${process.env.PATH}`, MOCK_STATE: shellPath(path('state')), MOCK_CALLS: shellPath(path('calls')), MOCK_UPLOAD: shellPath(path('upload')), MOCK_BUILD_ARGS: shellPath(path('build-args')), FAILURE: failure },
   });
 
   return { root, path, archive, result };
 }
 
-test('deployment passes the configured R2 domain to the frontend build', { skip: process.platform === 'win32' }, () => {
+test('deployment passes the configured R2 domain to the frontend build', { skip }, () => {
   const f = fixture('', '', 'https://images.example.com/');
   try {
     assert.equal(f.result.status, 0, f.result.stderr);
@@ -108,19 +114,19 @@ test('deployment passes the configured R2 domain to the frontend build', { skip:
   }
 });
 
-test('deployment leaves the running app untouched when static image upload fails', { skip: process.platform === 'win32' }, () => {
+test('deployment leaves the running app untouched when static image upload fails', { skip }, () => {
   const f = fixture('upload', '', 'https://images.example.com');
   try {
     assert.notEqual(f.result.status, 0);
     assert.equal(readFileSync(f.path('state'), 'utf8').trim(), 'active');
     assert.ok(existsSync(f.path('srv/luma/old.txt')));
-    assert.equal(existsSync(f.path(`var/backups/luma/luma-${release}.dump`)), false);
+    assert.doesNotMatch(f.result.stdout, /LUMA_LOCAL_BACKUP_REQUIRED/);
   } finally {
     rmSync(f.root, { recursive: true, force: true });
   }
 });
 
-test('deployment rejects an invalid public image domain before stopping the app', { skip: process.platform === 'win32' }, () => {
+test('deployment rejects an invalid public image domain before stopping the app', { skip }, () => {
   const f = fixture('', '', 'http://images.example.com/path');
   try {
     assert.notEqual(f.result.status, 0);
@@ -131,17 +137,16 @@ test('deployment rejects an invalid public image domain before stopping the app'
   }
 });
 
-for (const failure of ['', 'build', 'backup', 'migration', 'health']) {
-  test(`deployment ${failure || 'success'} preserves data and expected service state`, { skip: process.platform === 'win32' }, () => {
+for (const failure of ['', 'build', 'backup', 'backup-disconnect', 'migration', 'health']) {
+  test(`deployment ${failure || 'success'} preserves data and expected service state`, { skip }, () => {
     const f = fixture(failure, failure === 'migration' ? 'changed' : '');
     try {
       const current = f.path('srv/luma');
       const previous = f.path(`srv/luma-previous-${release}`);
-      const backup = f.path(`var/backups/luma/luma-${release}.dump`);
       assert.equal(readFileSync(join(current, 'uploads/photo.txt'), 'utf8'), 'preserved upload');
       assert.equal(readFileSync(f.path('state'), 'utf8').trim(), failure === 'migration' ? 'inactive' : 'active');
       assert.equal(f.result.status === 0, failure === '', f.result.stderr);
-      assert.equal(existsSync(backup), ['', 'migration', 'health'].includes(failure));
+      assert.equal(existsSync(f.path('var/backups/luma')), false);
       assert.equal(existsSync(previous), ['', 'health'].includes(failure));
       assert.equal(existsSync(join(current, 'new.txt')), ['', 'health'].includes(failure));
       assert.equal(existsSync(f.archive), failure !== '');
@@ -154,20 +159,20 @@ for (const failure of ['', 'build', 'backup', 'migration', 'health']) {
 }
 
 for (const marker of ['unchanged', 'changed', 'env-changed']) {
-  test(`deployment with ${marker} migration inputs`, { skip: process.platform === 'win32' }, () => {
+  test(`deployment with ${marker} migration inputs`, { skip }, () => {
     const f = fixture('', marker);
     try {
       assert.equal(f.result.status, 0, f.result.stderr);
       assert.equal(existsSync(f.path('calls')), marker !== 'unchanged');
       assert.match(f.result.stdout, marker === 'unchanged' ? /skipping/i : /Deployment healthy/);
-      assert.ok(existsSync(f.path(`var/backups/luma/luma-${release}.dump`)));
+      assert.match(f.result.stdout, /LUMA_LOCAL_BACKUP_REQUIRED/);
     } finally {
       rmSync(f.root, { recursive: true, force: true });
     }
   });
 }
 
-test('cutover failure after a skipped migration reports recovery paths', { skip: process.platform === 'win32' }, () => {
+test('cutover failure after a skipped migration reports recovery paths', { skip }, () => {
   const f = fixture('start', 'unchanged');
   try {
     assert.notEqual(f.result.status, 0);
