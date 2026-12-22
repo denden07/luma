@@ -993,7 +993,7 @@ const Camera: React.FC<CameraProps> = ({ shotsLeft, onCapture, filterId }) => {
         )}
 
         {/* Debug: Show active camera name (especially for Android troubleshooting) */}
-        {activeCameraLabel && (device.isAndroid || device.isIOS) && (
+        {import.meta.env.DEV && activeCameraLabel && (device.isAndroid || device.isIOS) && (
           <div className="camera-debug-info">
             📷 {activeCameraLabel}
             {activeCameraLabel.toLowerCase().match(/camera\s*[3-9]|camera\s*\d{2,}|telephoto|tele|zoom|\d+x/) && (

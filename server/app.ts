@@ -24,6 +24,7 @@ dotenv.config();
 const app = express();
 const UPLOAD_DIR = process.env.UPLOAD_DIR || './uploads';
 const allowedOrigins = new Set((process.env.ALLOWED_ORIGINS ?? '').split(',').map(origin => origin.trim()).filter(Boolean));
+const reservedInvitationPaths = new Set(['admin', 'api', 'assets', 'dashboard', 'e', 'host', 'login', 'uploads']);
 
 app.set('trust proxy', 1);
 
@@ -84,7 +85,10 @@ app.use((req, _res, next) => {
 });
 
 app.use(async (req, res, next) => {
-  const slug = req.query.invitation_slug;
+  const pathSlug = req.path.match(/^\/([a-z0-9-]{3,120})$/)?.[1];
+  const slug = typeof req.query.invitation_slug === 'string'
+    ? req.query.invitation_slug
+    : pathSlug && !reservedInvitationPaths.has(pathSlug) ? pathSlug : undefined;
   if ((req.method !== 'GET' && req.method !== 'HEAD') || typeof slug !== 'string') return next();
   try {
     const template = await readFile(resolve(process.cwd(), 'dist', 'index.html'), 'utf8');

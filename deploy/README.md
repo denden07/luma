@@ -326,7 +326,10 @@ sudo journalctl -u caddy -n 100 --no-pager
 
 Open `https://app.example.com` and check for a valid browser certificate.
 Caddy serves `dist`, forwards `/api/*` and `/uploads/*`, and forwards
-`invitation_slug` requests for sharing metadata.
+single-segment invitation URLs to Express for sharing metadata. Existing
+installations must update their installed Caddy configuration with the
+invitation handler from `deploy/Caddyfile`, validate it, and reload Caddy;
+deploying the app alone does not update `/etc/caddy/Caddyfile`.
 
 ## 10. Create the first administrator
 
@@ -590,5 +593,6 @@ representative load before enabling ZIP exports in production.
   including any `www` if that is the actual domain, and restart `luma` after
   changing the environment.
 - **Missing social preview:** publish the invitation, request the generated
-  share URL, verify Caddy's `invitation_slug` forwarding, and allow for social
-  platforms' preview caches.
+  share URL and inspect its HTML for the invitation's `og:title` and
+  `og:description`. Verify Caddy forwards that path to Express, then allow for
+  social platforms' preview caches.

@@ -1,7 +1,10 @@
 example.com {
 	encode zstd gzip
 
-	@invitation query invitation_slug=*
+	@invitation {
+		path_regexp ^/[a-z0-9-]{3,120}$
+		not path /admin /api /assets /dashboard /e /host /login /uploads
+	}
 	handle @invitation {
 		reverse_proxy 127.0.0.1:3000
 	}
