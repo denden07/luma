@@ -51,7 +51,11 @@ function fixture(failure = '', marker = '', publicUrl = '') {
 case "$1" in
   is-active) [[ $(cat "$MOCK_STATE") == active ]] ;;
   stop) echo inactive > "$MOCK_STATE" ;;
-  start) [[ "$FAILURE" != start ]] || exit 1; echo active > "$MOCK_STATE" ;;
+  start)
+    [[ "$FAILURE" != start ]] || exit 1
+    echo active > "$MOCK_STATE"
+    if [[ "$FAILURE" == cleanup-uploads ]]; then mkdir -p "$MOCK_PREVIOUS/uploads"; fi
+    ;;
   *) exit 1 ;;
 esac
 `,
@@ -96,7 +100,7 @@ exit 0
   const result = spawnSync(bash, [shellPath(scriptPath), release], {
     encoding: 'utf8',
     input: failure === 'backup' ? 'BACKUP_FAILED\n' : failure === 'backup-disconnect' ? '' : 'BACKUP_OK\n',
-    env: { ...process.env, PATH: `${bin}${process.platform === 'win32' ? ';' : ':'}${process.env.PATH}`, MOCK_STATE: shellPath(path('state')), MOCK_CALLS: shellPath(path('calls')), MOCK_UPLOAD: shellPath(path('upload')), MOCK_BUILD_ARGS: shellPath(path('build-args')), FAILURE: failure },
+    env: { ...process.env, PATH: `${bin}${process.platform === 'win32' ? ';' : ':'}${process.env.PATH}`, MOCK_STATE: shellPath(path('state')), MOCK_CALLS: shellPath(path('calls')), MOCK_UPLOAD: shellPath(path('upload')), MOCK_BUILD_ARGS: shellPath(path('build-args')), MOCK_PREVIOUS: shellPath(path(`srv/luma-previous-${release}`)), FAILURE: failure },
   });
 
   return { root, path, archive, result };
@@ -147,7 +151,7 @@ for (const failure of ['', 'build', 'backup', 'backup-disconnect', 'migration', 
       assert.equal(readFileSync(f.path('state'), 'utf8').trim(), failure === 'migration' ? 'inactive' : 'active');
       assert.equal(f.result.status === 0, failure === '', f.result.stderr);
       assert.equal(existsSync(f.path('var/backups/luma')), false);
-      assert.equal(existsSync(previous), ['', 'health'].includes(failure));
+      assert.equal(existsSync(previous), failure === 'health');
       assert.equal(existsSync(join(current, 'new.txt')), ['', 'health'].includes(failure));
       assert.equal(existsSync(f.archive), failure !== '');
       assert.equal(existsSync(f.path('var/lib/luma-deploy/migration-fingerprint')), ['', 'health'].includes(failure));
@@ -156,7 +160,21 @@ for (const failure of ['', 'build', 'backup', 'backup-disconnect', 'migration', 
       rmSync(f.root, { recursive: true, force: true });
     }
   });
+
 }
+
+test('deployment keeps the previous release if its uploads path is present after cutover', { skip }, () => {
+  const f = fixture('cleanup-uploads');
+  try {
+    assert.notEqual(f.result.status, 0);
+    assert.match(f.result.stderr, /Refusing to remove the previous release/);
+    assert.equal(readFileSync(f.path(`srv/luma-previous-${release}/old.txt`), 'utf8'), 'old release');
+    assert.equal(readFileSync(f.path('srv/luma/uploads/photo.txt'), 'utf8'), 'preserved upload');
+    assert.equal(readFileSync(f.path('state'), 'utf8').trim(), 'active');
+  } finally {
+    rmSync(f.root, { recursive: true, force: true });
+  }
+});
 
 for (const marker of ['unchanged', 'changed', 'env-changed']) {
   test(`deployment with ${marker} migration inputs`, { skip }, () => {

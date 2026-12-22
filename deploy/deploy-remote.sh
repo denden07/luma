@@ -124,7 +124,13 @@ if (( ! healthy )); then
   false
 fi
 
+if [[ ! -d "$previous" || -L "$previous" || -e "$previous/uploads" || -L "$previous/uploads" ||
+      ! -d /srv/luma/uploads || -L /srv/luma/uploads || $(realpath -e -- "$previous") != "$previous" ]]; then
+  echo "Refusing to remove the previous release: its path or uploads are not in the expected state." >&2
+  false
+fi
+rm -rf --one-file-system -- "$previous"
 rm -f -- "$archive" "$script"
-echo "Deployment healthy. Previous release: $previous"
+echo "Deployment healthy. Previous release removed."
 echo "Database backup was saved on the deploying computer."
 echo "Keep independent backups of PostgreSQL and R2."

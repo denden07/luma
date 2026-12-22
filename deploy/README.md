@@ -462,10 +462,11 @@ successful migration is kept on the Droplet. If the database is restored or
 changed outside this deployment workflow, remove
 `/var/lib/luma-deploy/migration-fingerprint` before deploying so migration
 runs again. New migrations must still be added to `server/db/migrate.ts`.
-It preserves
-`/etc/luma/luma.env` and `uploads/`, retains the previous code under
-`/srv/luma-previous-<release>`, starts the service, and checks its API through
-both the app and Caddy. Expect brief downtime.
+It preserves `/etc/luma/luma.env` and `uploads/`, starts the service, and checks
+its API through both the app and Caddy. After both checks succeed, it removes
+the previous release for that deployment. On failure it keeps the previous
+release for recovery. Older retained releases are not removed automatically.
+Expect brief downtime.
 
 For direct R2 image display, connect and verify a public R2 custom domain first.
 Add `R2_PUBLIC_BASE_URL=https://images.example.com` to `/etc/luma/luma.env`
