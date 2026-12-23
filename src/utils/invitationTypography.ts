@@ -5,6 +5,7 @@ export const INVITATION_FONT_OPTIONS = [
   { id: 'editorial', name: 'Editorial' },
   { id: 'classic', name: 'Classic' },
   { id: 'cursive', name: 'Cursive' },
+  { id: 'elegant-script', name: 'Elegant script' },
 ] as const;
 
 export type InvitationFont = typeof INVITATION_FONT_OPTIONS[number]['id'];

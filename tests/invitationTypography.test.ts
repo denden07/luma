@@ -12,6 +12,12 @@ test('section typography starts with global choices and retains custom settings'
   assert.deepEqual(sectionTypography(section, theme), { custom: false, heading_font: 'cursive', detail_font: 'classic', heading_size: 130, detail_size: 90 });
   const custom = { custom: false, heading_font: 'editorial', detail_font: 'default', heading_size: 80, detail_size: 150 };
   assert.deepEqual(sectionTypography({ ...section, content: { typography: custom } }, { ...theme, heading_size: 160 }), custom);
+  const elegantTheme = { ...theme, section_font_id: 'elegant-script', detail_font_id: 'elegant-script' };
+  assert.equal(sectionTypography(section, elegantTheme).heading_font, 'elegant-script');
+  assert.equal(sectionTypography(section, elegantTheme).detail_font, 'elegant-script');
+  const override = sectionTypography({ ...section, content: { typography: { custom: true, heading_font: 'elegant-script', detail_font: 'elegant-script' } } }, theme);
+  assert.equal(override.heading_font, 'elegant-script');
+  assert.equal(override.detail_font, 'elegant-script');
   assert.equal(invitationFontSize(-1), 100);
   assert.equal(invitationFontSize(161), 100);
   assert.equal(invitationFontSize(1.5), 100);
@@ -41,6 +47,12 @@ test('preview and published sections independently inherit or override global ty
         : section) };
       const largeHtml = renderToStaticMarkup(createElement(InvitationDocument, { document: large, eventName: 'A & B', preview }));
       assert.match(largeHtml, /id="invitation-countdown"[^>]*data-countdown-large="true"/);
+      const elegant = { ...draft, theme: { ...draft.theme, font_pair_id: 'elegant-script', section_font_id: 'elegant-script', detail_font_id: 'elegant-script' }, sections: draft.sections.map(section => section.type === 'story'
+        ? { ...section, content: { ...section.content, typography: { custom: true, heading_font: 'elegant-script', detail_font: 'elegant-script' } } }
+        : section) };
+      const elegantHtml = renderToStaticMarkup(createElement(InvitationDocument, { document: elegant, eventName: 'A & B', preview }));
+      assert.match(elegantHtml, /font-elegant-script section-font-elegant-script detail-font-elegant-script/);
+      assert.match(elegantHtml, /id="invitation-story"[^>]*data-heading-font="elegant-script"[^>]*data-detail-font="elegant-script"/);
     }
   } finally {
     await server.close();

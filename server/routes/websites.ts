@@ -11,7 +11,7 @@ export const publicWebsitesRouter = Router();
 const templateIds = new Set(['garden', 'modern', 'classic']);
 const sectionTypes = new Set<WebsiteSectionType>(['hero', 'countdown', 'story', 'details', 'timeline', 'attire', 'gifts', 'gallery', 'entourage', 'rsvp', 'closing']);
 const paletteIds = new Set(['garden', 'modern', 'classic']);
-const fontPairIds = new Set(['modern', 'editorial', 'classic', 'cursive']);
+const fontPairIds = new Set(['modern', 'editorial', 'classic', 'cursive', 'elegant-script']);
 const websiteAssetUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 8 * 1024 * 1024, files: 1 },

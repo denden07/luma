@@ -888,21 +888,13 @@ const WebsiteBuilder = () => {
             </div>
             <span className="website-theme-label">Cover heading style</span>
             <div className="website-font-options" role="radiogroup" aria-label="Invitation heading style">
-              {[
-                { id: 'modern', name: 'Clean' },
-                { id: 'editorial', name: 'Editorial' },
-                { id: 'classic', name: 'Classic' },
-                { id: 'cursive', name: 'Cursive' },
-              ].map(option => <button key={option.id} type="button" className={`font-option font-${option.id} ${document?.theme.font_pair_id === option.id ? 'selected' : ''}`} onClick={() => updateTheme('font_pair_id', option.id)} role="radio" aria-checked={document?.theme.font_pair_id === option.id}>{option.name}</button>)}
+              {INVITATION_FONT_OPTIONS.map(option => <button key={option.id} type="button" className={`font-option font-${option.id} ${document?.theme.font_pair_id === option.id ? 'selected' : ''}`} onClick={() => updateTheme('font_pair_id', option.id)} role="radio" aria-checked={document?.theme.font_pair_id === option.id}>{option.name}</button>)}
             </div>
             <span className="website-theme-label">Section heading style</span>
             <div className="website-font-options" role="radiogroup" aria-label="Section heading style">
               {[
                 { id: 'inherit', name: 'Match heading' },
-                { id: 'modern', name: 'Clean' },
-                { id: 'editorial', name: 'Editorial' },
-                { id: 'classic', name: 'Classic' },
-                { id: 'cursive', name: 'Cursive' },
+                ...INVITATION_FONT_OPTIONS,
               ].map(option => <button key={option.id} type="button" className={`font-option font-${option.id} ${(document?.theme.section_font_id || 'inherit') === option.id ? 'selected' : ''}`} onClick={() => updateTheme('section_font_id', option.id)} role="radio" aria-checked={(document?.theme.section_font_id || 'inherit') === option.id}>{option.name}</button>)}
             </div>
             <FontSizeControl label="Global heading size" value={invitationFontSize(document?.theme.heading_size)} onChange={value => updateFontSize('heading_size', value)} />
@@ -911,10 +903,7 @@ const WebsiteBuilder = () => {
             <div className="website-font-options" role="radiogroup" aria-label="Section detail font">
               {[
                 { id: 'default', name: 'Template default' },
-                { id: 'modern', name: 'Clean' },
-                { id: 'editorial', name: 'Editorial' },
-                { id: 'classic', name: 'Classic' },
-                { id: 'cursive', name: 'Cursive' },
+                ...INVITATION_FONT_OPTIONS,
               ].map(option => <button key={option.id} type="button" className={`font-option font-${option.id} ${(document?.theme.detail_font_id || 'default') === option.id ? 'selected' : ''}`} onClick={() => updateTheme('detail_font_id', option.id)} role="radio" aria-checked={(document?.theme.detail_font_id || 'default') === option.id}>{option.name}</button>)}
             </div>
             <FontSizeControl label="Global detail / subsection size" value={invitationFontSize(document?.theme.detail_size)} onChange={value => updateFontSize('detail_size', value)} />

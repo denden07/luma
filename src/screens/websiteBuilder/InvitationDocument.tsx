@@ -102,6 +102,34 @@ const InvitationCountdown = ({ targetAt, title, id, waveDivider, typography }: {
   </section>;
 };
 
+const StoryCollage = ({ photos }: { photos: string[] }) => {
+  const collageRef = useRef<HTMLDivElement>(null);
+  const firstPhoto = photos[0];
+  const secondPhoto = photos[1];
+
+  useEffect(() => {
+    const collage = collageRef.current;
+    if (!collage || !('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const observer = new IntersectionObserver(items => {
+      for (const item of items) {
+        if (!item.isIntersecting) continue;
+        item.target.classList.add('is-visible');
+        observer.unobserve(item.target);
+      }
+    }, { rootMargin: '0px 0px -10% 0px' });
+    collage.classList.add('story-reveal-ready');
+    for (const photo of collage.children) observer.observe(photo);
+    return () => {
+      observer.disconnect();
+      collage.classList.remove('story-reveal-ready');
+    };
+  }, [firstPhoto, secondPhoto]);
+
+  return <div ref={collageRef} className={`public-story-collage ${photos.length === 1 ? 'single' : ''}`} aria-label="Our Story photos">
+    {photos.map((path, index) => <div className="public-story-photo" key={`${path}-${index}`}><img src={getPhotoUrl(path)} alt={`Our Story photo ${index + 1}`} loading="lazy" /></div>)}
+  </div>;
+};
+
 const InvitationTimeline = ({ entries, title, id, waveDivider, typography }: { entries: TimelineEntry[]; title: string; id: string; waveDivider: boolean; typography: TypographyAttributes }) => {
   const listRef = useRef<HTMLOListElement>(null);
 
@@ -109,14 +137,29 @@ const InvitationTimeline = ({ entries, title, id, waveDivider, typography }: { e
     const list = listRef.current;
     if (!list || !('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const observer = new IntersectionObserver(items => {
-      for (const item of items) {
-        if (!item.isIntersecting) continue;
-        item.target.classList.add('is-visible');
-        observer.unobserve(item.target);
+      const visible = new Set(items.filter(item => item.isIntersecting).map(item => item.target));
+      const children = Array.from(list.children);
+      let lastVisible = -1;
+      children.forEach((item, index) => { if (visible.has(item)) lastVisible = index; });
+      let revealed = 0;
+      for (const item of children.slice(0, lastVisible + 1)) {
+        if (item.classList.contains('is-visible')) continue;
+        const delay = `${Math.min(revealed++ * 120, 600)}ms`;
+        if (item instanceof HTMLElement) item.style.setProperty('--timeline-reveal-delay', delay);
+        const previous = item.previousElementSibling;
+        if (previous instanceof HTMLElement) {
+          previous.style.setProperty('--timeline-line-delay', delay);
+          previous.classList.add('line-visible');
+        }
+        item.classList.add('is-visible');
+        observer.unobserve(item);
       }
     }, { rootMargin: '0px 0px -12% 0px' });
     list.classList.add('timeline-reveal-ready');
-    for (const item of list.children) observer.observe(item);
+    for (const item of list.children) {
+      item.classList.toggle('line-visible', Boolean(item.nextElementSibling?.classList.contains('is-visible')));
+      observer.observe(item);
+    }
     return () => {
       observer.disconnect();
       list.classList.remove('timeline-reveal-ready');
@@ -558,9 +601,7 @@ const InvitationDocument = ({ document, eventName, eventId, dietaryEnabled = tru
           return <section className={`public-invitation-section public-invitation-story${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id} {...typography}>
             <p className="public-invitation-section-kicker">{contentText(section.content, 'title')}</p>
             <p>{contentText(section.content, 'body')}</p>
-            {photos.length > 0 && <div className={`public-story-collage ${photos.length === 1 ? 'single' : ''}`} aria-label="Our Story photos">
-              {photos.map((path, index) => <div className="public-story-photo" key={`${path}-${index}`}><img src={getPhotoUrl(path)} alt={`Our Story photo ${index + 1}`} loading="lazy" /></div>)}
-            </div>}
+            {photos.length > 0 && <StoryCollage photos={photos} />}
           </section>;
         }
         if (section.type === 'details') {

@@ -1,7 +1,7 @@
 /* Luma Global Styles */
 
 /* Import Fonts */
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Caveat:wght@400..700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Caveat:wght@400..700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&family=Great+Vibes&display=swap');
 
 /* Design Tokens */
 :root {
@@ -21,6 +21,7 @@
   /* Fonts */
   --font-primary: "DM Sans", sans-serif;
   --font-handwritten: "Caveat", cursive;
+  --font-elegant-script: "Great Vibes", cursive;
   --font-editorial: "Cormorant Garamond", serif;
 
   /* Font Sizes */

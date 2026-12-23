@@ -62,7 +62,7 @@ and classic). Selection cards show each look; the live preview uses the same
 layout as the published invitation. Cover photos, palette, and heading style
 remain editable after choosing a look. Section headings can match the heading
 style or use a separate style; section text and subheadings have their own font
-control. All three controls offer cursive. Global heading and detail sizes range
+control. All three controls offer cursive and an elegant script. Global heading and detail sizes range
 from 70% to 160% of each template's responsive defaults. Each section can follow
 the global typography or use its own fonts and sizes; switching back to global
 keeps its custom choices for later. Each template includes entrance and
@@ -79,8 +79,8 @@ Separate attire can also have male and female palettes; the shared color
 guidance and palette remain available in either mode.
 Empty optional sections stay hidden until filled in, and
 each section can be reordered or hidden from **Section order**.
-Timeline events and their center-line dots reveal one at a time as visitors
-scroll, with motion disabled when reduced motion is requested.
+Timeline events, dots, and their connecting line reveal as visitors scroll,
+with motion disabled when reduced motion is requested.
 The invitation alternates light and muted section backgrounds in the visible
 order, while RSVP and Closing retain their accent colors. Each non-cover row
 in **Section order** has a Wave switch for the divider above it (on by
@@ -92,7 +92,8 @@ can be adjusted in the editor; visitors see a live countdown in their local
 time zone. The cover remains first, and the countdown can be hidden or moved
 among the other sections.
 In **Our Story**, upload or select up to two photos to show a layered collage
-below the story text; they appear in selection order. Story and gallery uploads
+below the story text; they fall into place in selection order as guests scroll.
+Story and gallery uploads
 have separate image libraries. Images already used
 in older invitations remain available in their respective sections. After
 upgrading an existing installation, run `npm run db:migrate` to add the image
