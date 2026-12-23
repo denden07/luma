@@ -120,7 +120,7 @@ router.post('/:eventId/website/assets', websiteAssetUpload.single('asset'), asyn
   const file = req.file;
   if (!file) return res.status(400).json({ error: 'A JPEG, PNG, or WebP image is required' });
   const assetUsage = req.body.asset_usage;
-  if (assetUsage !== 'story' && assetUsage !== 'gallery' && assetUsage !== 'share') return res.status(400).json({ error: 'Choose a destination for this invitation image' });
+  if (assetUsage !== 'story' && assetUsage !== 'gallery' && assetUsage !== 'share' && assetUsage !== 'seal') return res.status(400).json({ error: 'Choose a destination for this invitation image' });
 
   try {
     if (!await hostOwnsEvent(eventId, hostCode)) return res.status(404).json({ error: 'Event not found' });

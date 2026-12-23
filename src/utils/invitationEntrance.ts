@@ -1,0 +1,58 @@
+import type { WebsiteDocument } from '../services/websiteService';
+import { invitationGalleryLayout, invitationGalleryPhotoLimit } from './invitationGallery';
+
+const text = (value: unknown) => typeof value === 'string' ? value.trim() : '';
+
+export const invitationEnvelopeContent = (document: WebsiteDocument, eventName: string) => {
+  const hero = document.sections.find(section => section.type === 'hero');
+  if (!hero?.visible) return { names: '', date: '', message: '' };
+  return {
+    names: text(hero.content.couple_names) || eventName.trim(),
+    date: text(hero.content.date),
+    message: text(hero.content.message),
+  };
+};
+
+export const invitationSeal = (document: WebsiteDocument, eventName: string) => {
+  const hero = document.sections.find(section => section.type === 'hero');
+  const content = hero?.content;
+  const names = text(content?.couple_names) || eventName.trim();
+  const parts = names.split(/\s*(?:&|\+|\band\b)\s*/i).filter(Boolean);
+  const words = names.split(/\s+/).filter(Boolean);
+  const initials = (parts.length > 1 ? parts : words.length > 1 ? [words[0], words[words.length - 1]] : words)
+    .map(part => Array.from(part.trim())[0] || '').join(' & ').toLocaleUpperCase();
+  return {
+    text: text(content?.seal_text) || initials || '♥',
+    imagePath: content?.seal_mode === 'image' ? text(content.seal_image_path) : '',
+  };
+};
+
+export const invitationEntranceAssetPaths = (document: WebsiteDocument, eventName: string): string[] => {
+  const paths = [invitationSeal(document, eventName).imagePath];
+  for (const section of document.sections) {
+    if (!section.visible) continue;
+    if (section.type === 'hero') paths.push(text(section.content.cover_photo_path));
+    if (section.type === 'story' || section.type === 'gallery') {
+      const selected = Array.isArray(section.content.photo_paths)
+        ? section.content.photo_paths.map(text).filter(Boolean)
+        : [];
+      const limit = section.type === 'story' ? 2 : invitationGalleryPhotoLimit(invitationGalleryLayout(section.content.layout));
+      paths.push(...selected.slice(0, limit));
+    }
+  }
+  return [...new Set(paths.filter(Boolean))];
+};
+
+export const invitationEntranceFontRequests = (document: WebsiteDocument): string[] => {
+  const selected: unknown[] = [document.theme.font_pair_id, document.theme.section_font_id, document.theme.detail_font_id];
+  for (const section of document.sections) {
+    const typography = section.content.typography;
+    if (!section.visible || !typography || typeof typography !== 'object' || Array.isArray(typography)) continue;
+    const values = typography as Record<string, unknown>;
+    if (values.custom === true) selected.push(values.heading_font, values.detail_font);
+  }
+  const fonts = ['400 16px "DM Sans"', '700 16px "DM Sans"', '400 24px "Cormorant Garamond"', 'italic 500 24px "Cormorant Garamond"'];
+  if (selected.includes('cursive')) fonts.push('400 24px "Caveat"');
+  if (selected.includes('elegant-script')) fonts.push('400 24px "Great Vibes"');
+  return fonts;
+};

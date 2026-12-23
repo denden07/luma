@@ -13,6 +13,7 @@ import { INVITATION_FONT_OPTIONS, MAX_FONT_SIZE, MIN_FONT_SIZE, invitationFontSi
 import type { SectionTypography } from '../../utils/invitationTypography';
 import type { TimelineEntry } from '../../utils/invitationTimeline';
 import { invitationColors } from '../../utils/invitationColors';
+import { invitationEnvelopeContent, invitationSeal } from '../../utils/invitationEntrance';
 import { countdownInputValue, countdownTarget } from '../../utils/invitationCountdown';
 import { assetsForInvitationSection } from '../../utils/websiteAssets';
 import type { InvitationColor } from '../../utils/invitationColors';
@@ -23,6 +24,7 @@ import { copyTextToClipboard } from '../../utils/clipboard';
 import { useInvitationNotice } from '../../components/useInvitationNotice';
 import templateSampleImage from '../../assets/images/pwa_camera_assets/example-filter-photo.jpg';
 import InvitationDocument from './InvitationDocument';
+import { InvitationEntrance, InvitationSeal } from './InvitationEntrance';
 import Modal from '../../components/Modal';
 import './WebsiteBuilder.css';
 
@@ -138,6 +140,7 @@ const WebsiteBuilder = () => {
   const [deletingAssetId, setDeletingAssetId] = useState<string | null>(null);
   const [previewedGalleryAsset, setPreviewedGalleryAsset] = useState<WebsiteAsset | null>(null);
   const [isCoverPreviewOpen, setIsCoverPreviewOpen] = useState(false);
+  const [isEnvelopePreviewOpen, setIsEnvelopePreviewOpen] = useState(false);
   const revision = useRef(0);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const pendingSave = useRef<{ revision: number; promise: Promise<void> } | null>(null);
@@ -195,6 +198,7 @@ const WebsiteBuilder = () => {
     setWebsiteAssets([]);
     setPreviewedGalleryAsset(null);
     setIsCoverPreviewOpen(false);
+    setIsEnvelopePreviewOpen(false);
 
     if (!eventId || !hostCode) {
       setError('This event is unavailable.');
@@ -301,6 +305,9 @@ const WebsiteBuilder = () => {
   const galleryPhotoPaths = Array.isArray(gallery?.content.photo_paths) ? gallery.content.photo_paths.filter((path): path is string => typeof path === 'string') : [];
   const storyAssets = assetsForInvitationSection(websiteAssets, 'story', storyPhotoPaths, galleryPhotoPaths, shareImagePath);
   const galleryAssets = assetsForInvitationSection(websiteAssets, 'gallery', storyPhotoPaths, galleryPhotoPaths, shareImagePath);
+  const sealAssets = websiteAssets.filter(asset => asset.asset_usage === 'seal');
+  const seal = document ? invitationSeal(document, event.name) : { text: '', imagePath: '' };
+  const sealMode = heroContent.seal_mode === 'image' ? 'image' : 'text';
   const galleryLayout = invitationGalleryLayout(gallery?.content.layout);
   const galleryLimit = invitationGalleryPhotoLimit(galleryLayout);
   const currentEntourageGroups = entourageGroups(entourage?.content);
@@ -309,7 +316,7 @@ const WebsiteBuilder = () => {
   const timeline = invitationTimeline(timelineSection?.content);
   const attireColors = invitationColors(attire?.content);
 
-  const updateHero = (field: 'couple_names' | 'date' | 'message' | 'cover_photo_path' | 'cover_position', value: string) => {
+  const updateHero = (field: 'couple_names' | 'date' | 'message' | 'cover_photo_path' | 'cover_position' | 'seal_mode' | 'seal_text' | 'seal_image_path', value: string) => {
     if (!document) return;
     setDocument(current => current ? {
       ...current,
@@ -431,6 +438,7 @@ const WebsiteBuilder = () => {
       const asset = await uploadWebsiteAsset(event.id, hostCode, file, destination);
       setWebsiteAssets(current => [asset, ...current]);
       setDocument(current => current ? { ...current, sections: current.sections.map(section => {
+        if (destination === 'seal' && section.type === 'hero') return { ...section, content: { ...section.content, seal_mode: 'image', seal_image_path: asset.storage_path } };
         if (section.type === destination) {
           const paths = Array.isArray(section.content.photo_paths) ? section.content.photo_paths.filter((path): path is string => typeof path === 'string') : [];
           return { ...section, content: { ...section.content, photo_paths: [...paths, asset.storage_path] } };
@@ -438,7 +446,7 @@ const WebsiteBuilder = () => {
         return section;
       }) } : current);
       markDirty();
-      const location = destination === 'story' ? 'Story photo' : 'Gallery photo';
+      const location = destination === 'story' ? 'Story photo' : destination === 'seal' ? 'Seal image' : 'Gallery photo';
       notifySuccess(`${location} uploaded. Save Draft to keep your selection.`);
     } catch {
       notifyError('Could not upload the invitation image. Please try again.');
@@ -684,6 +692,34 @@ const WebsiteBuilder = () => {
             </select>
           </label>}
           <SectionTypographyControls section={hero} theme={document?.theme} label="Cover" onChange={updateTypography} />
+          </div>
+          </EditorGroup>
+          <EditorGroup title="Envelope &amp; seal">
+          <div className="website-section-fields">
+            <p>Guests open a themed envelope before viewing your invitation.</p>
+            <div className={`invitation-entrance-theme-${document?.template_id || 'garden'} website-seal-preview`} aria-label="Seal preview">
+              <InvitationSeal text={seal.text} imagePath={seal.imagePath} />
+            </div>
+            <button type="button" className="add-entourage-group" onClick={() => setIsEnvelopePreviewOpen(true)}><Eye size={16} aria-hidden="true" /> Preview opening</button>
+            <label htmlFor="invitation-seal-mode">Seal design
+              <select id="invitation-seal-mode" value={sealMode} onChange={input => updateHero('seal_mode', input.target.value)}>
+                <option value="text">Letters or monogram</option>
+                <option value="image">Uploaded image</option>
+              </select>
+            </label>
+            <label htmlFor="invitation-seal-text">Seal letters
+              <input id="invitation-seal-text" value={typeof heroContent.seal_text === 'string' ? heroContent.seal_text : ''} onChange={input => updateHero('seal_text', input.target.value)} maxLength={12} placeholder={seal.text} />
+            </label>
+            {sealMode === 'image' && <>
+              <p>Choose an image for the seal, or use your letters until one is selected.</p>
+              <label className="website-gallery-upload" htmlFor="invitation-seal-upload"><PhotoUploadLabel uploading={uploadingAssetUsage === 'seal'} label="Upload seal image" /><input id="invitation-seal-upload" type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingAssetUsage !== null} onChange={input => { void uploadInvitationImage(input.target.files?.[0] ?? null, 'seal'); input.target.value = ''; }} /></label>
+              {sealAssets.length > 0 && <div className="website-gallery-picker" aria-label="Select a seal image">
+                {sealAssets.map(asset => <div className={`website-gallery-asset ${seal.imagePath === asset.storage_path ? 'selected' : ''}`} key={asset.id}>
+                  <button type="button" className="gallery-asset-select" onClick={() => updateHero('seal_image_path', asset.storage_path)} aria-pressed={seal.imagePath === asset.storage_path} aria-label={`Use ${asset.original_filename} for the seal`}><img src={getPhotoUrl(asset.storage_path)} alt="" /><span>{asset.original_filename}</span></button>
+                </div>)}
+              </div>}
+              {seal.imagePath && <button type="button" className="add-entourage-group" onClick={() => updateHero('seal_image_path', '')}>Remove seal image</button>}
+            </>}
           </div>
           </EditorGroup>
           <EditorGroup title="Countdown">
@@ -952,6 +988,10 @@ const WebsiteBuilder = () => {
       </Modal>
       <Modal isOpen={isCoverPreviewOpen} onClose={() => setIsCoverPreviewOpen(false)} className="website-image-preview-modal">
         {coverPhotoUrl && <div className="website-image-preview"><img src={coverPhotoUrl} alt="Invitation cover preview" /><div><p>Cover photo</p><button type="button" onClick={() => setIsCoverPreviewOpen(false)}><X size={16} aria-hidden="true" /> Close preview</button><button type="button" className="delete-preview-image" disabled={isUploadingCover || isRemovingCover} onClick={removeCover}>{isRemovingCover ? <span className="website-photo-progress" role="status"><LoaderCircle size={16} aria-hidden="true" /> Removing cover...</span> : <><Trash2 size={16} aria-hidden="true" /> Remove cover</>}</button></div></div>}
+      </Modal>
+      <Modal isOpen={isEnvelopePreviewOpen} onClose={() => setIsEnvelopePreviewOpen(false)} className="website-envelope-preview-modal" ariaLabel="Preview envelope opening">
+        {document && <InvitationEntrance theme={document.template_id} text={seal.text} imagePath={seal.imagePath} card={invitationEnvelopeContent(document, event.name)} assetWarning={false} onOpen={() => setIsEnvelopePreviewOpen(false)} preview />}
+        <button type="button" className="website-envelope-preview-close" onClick={() => setIsEnvelopePreviewOpen(false)}>Close preview</button>
       </Modal>
       <Modal isOpen={blocker.state === 'blocked'} onClose={() => { if (blocker.state === 'blocked') blocker.reset(); }} className="website-unsaved-modal" ariaLabel="Unsaved invitation changes">
         <h2>Leave without saving?</h2>

@@ -5,7 +5,10 @@ import { getPublishedWebsite } from '../../services/websiteService';
 import { getPhotoUrl } from '../../services/dataService';
 import type { PublishedWebsite, WebsiteDocument } from '../../services/websiteService';
 import { invitationSectionId, invitationSectionLabel, visibleInvitationSections, withLegacyInvitationSections } from '../../utils/invitationSections';
+import { invitationEntranceAssetPaths, invitationEntranceFontRequests, invitationEnvelopeContent, invitationSeal } from '../../utils/invitationEntrance';
+import { preloadInvitationAssets } from '../../utils/preloadInvitationAssets';
 import InvitationDocument from './InvitationDocument';
+import { InvitationEntrance, InvitationLoading } from './InvitationEntrance';
 
 const PublishedSectionMenu = ({ publishedDocument }: { publishedDocument: WebsiteDocument }) => {
   const [visible, setVisible] = useState(false);
@@ -86,10 +89,13 @@ const PublishedSectionMenu = ({ publishedDocument }: { publishedDocument: Websit
   </div>;
 };
 
-const PublicInvitation = () => {
-  const { slug } = useParams<{ slug: string }>();
+const PublishedInvitationPage = ({ slug }: { slug: string | undefined }) => {
   const [website, setWebsite] = useState<PublishedWebsite | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [assetsReady, setAssetsReady] = useState(false);
+  const [assetWarning, setAssetWarning] = useState(false);
+  const [opened, setOpened] = useState(false);
+  const invitationRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (!slug) return;
@@ -98,6 +104,33 @@ const PublicInvitation = () => {
       .catch(() => setWebsite(null))
       .finally(() => setIsLoading(false));
   }, [slug]);
+
+  useEffect(() => {
+    if (!website) return;
+    const controller = new AbortController();
+    const urls = invitationEntranceAssetPaths(website.published_document, website.event_name).map(getPhotoUrl);
+    void preloadInvitationAssets(urls, invitationEntranceFontRequests(website.published_document), controller.signal).then(status => {
+      if (status === 'cancelled') return;
+      setAssetWarning(status === 'incomplete');
+      setAssetsReady(true);
+    });
+    return () => controller.abort();
+  }, [website]);
+
+  useEffect(() => {
+    if (!opened) return;
+    const hash = window.location.hash;
+    let target: HTMLElement | null = null;
+    if (hash) {
+      try {
+        target = document.getElementById(decodeURIComponent(hash.slice(1)));
+      } catch {
+        console.warn('Invalid invitation section link:', hash);
+      }
+    }
+    if (target) target.scrollIntoView();
+    else invitationRef.current?.focus({ preventScroll: true });
+  }, [opened]);
 
   const heroContent = website?.published_document.sections.find(section => section.type === 'hero')?.content;
   useEffect(() => {
@@ -141,15 +174,25 @@ const PublicInvitation = () => {
     };
   }, [website, heroContent]);
 
-  if (isLoading) return <main className="public-invitation-state">Loading invitation...</main>;
+  if (isLoading) return <InvitationLoading />;
   if (!website) return <main className="public-invitation-state"><h1>Invitation not found</h1><p>This invitation is unavailable or has not been published yet.</p></main>;
+  if (!assetsReady) return <InvitationLoading theme={website.published_document.template_id} />;
+  if (!opened) {
+    const seal = invitationSeal(website.published_document, website.event_name);
+    return <InvitationEntrance theme={website.published_document.template_id} text={seal.text} imagePath={seal.imagePath} card={invitationEnvelopeContent(website.published_document, website.event_name)} assetWarning={assetWarning} onOpen={() => setOpened(true)} />;
+  }
 
   return (
-    <main id="published-invitation" tabIndex={-1} aria-label="Published invitation">
+    <main ref={invitationRef} id="published-invitation" tabIndex={-1} aria-label="Published invitation">
       <InvitationDocument document={website.published_document} eventName={website.event_name} eventId={website.event_id} dietaryEnabled={website.rsvp_dietary_notes_enabled} />
       <PublishedSectionMenu publishedDocument={website.published_document} />
     </main>
   );
+};
+
+const PublicInvitation = () => {
+  const { slug } = useParams<{ slug: string }>();
+  return <PublishedInvitationPage key={slug} slug={slug} />;
 };
 
 export default PublicInvitation;

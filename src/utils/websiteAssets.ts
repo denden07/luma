@@ -14,5 +14,6 @@ export const assetsForInvitationSection = (
   const inShare = sharePath === path;
   if (usage === 'story') return inStory;
   if (usage === 'share') return inShare;
+  if (usage === 'seal') return false;
   return inGallery || (!inStory && !inShare);
 });

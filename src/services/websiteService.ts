@@ -172,7 +172,7 @@ export function ensureWebsiteSections(document: WebsiteDocument, eventDate?: str
   return { ...document, sections };
 }
 
-export type WebsiteAssetUsage = 'story' | 'gallery' | 'share';
+export type WebsiteAssetUsage = 'story' | 'gallery' | 'share' | 'seal';
 
 export interface WebsiteAsset {
   id: string;

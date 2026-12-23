@@ -12,8 +12,8 @@ const asset = (id: string, asset_usage: WebsiteAsset['asset_usage']): WebsiteAss
 });
 
 test('new invitation uploads appear only in their chosen image picker', () => {
-  const assets = [asset('story', 'story'), asset('gallery', 'gallery'), asset('share', 'share')];
-  for (const usage of ['story', 'gallery', 'share'] as const) {
+  const assets = [asset('story', 'story'), asset('gallery', 'gallery'), asset('share', 'share'), asset('seal', 'seal')];
+  for (const usage of ['story', 'gallery', 'share', 'seal'] as const) {
     assert.deepEqual(assetsForInvitationSection(assets, usage, [], [], '').map(item => item.id), [usage]);
   }
 });
@@ -26,4 +26,5 @@ test('existing shared image references remain editable without exposing legacy u
   assert.deepEqual(assetsForInvitationSection(assets, 'story', story, gallery, share).map(item => item.id), ['old-story', 'old-shared']);
   assert.deepEqual(assetsForInvitationSection(assets, 'gallery', story, gallery, share).map(item => item.id), ['old-gallery', 'old-unused', 'old-shared']);
   assert.deepEqual(assetsForInvitationSection(assets, 'share', story, gallery, share).map(item => item.id), ['old-share']);
+  assert.deepEqual(assetsForInvitationSection(assets, 'seal', story, gallery, share), []);
 });

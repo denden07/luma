@@ -10,7 +10,7 @@ test('invitation photo uploads send the selected story, gallery, or share destin
   try {
     const { uploadWebsiteAsset } = await server.ssrLoadModule('/src/services/websiteService.ts');
     const file = new File(['image'], 'photo.png', { type: 'image/png' });
-    for (const usage of ['story', 'gallery', 'share']) {
+    for (const usage of ['story', 'gallery', 'share', 'seal']) {
       globalThis.fetch = async (input, init) => {
         assert.equal(input, '/api/events/event/website/assets');
         assert.equal(init?.method, 'POST');

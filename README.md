@@ -53,6 +53,11 @@ can appear in the preview. Uploads and deletions show progress and a success or
 error notification; save the draft to keep photo selections and removals.
 In Step 2, expand or collapse each section, style, or section-order group to
 focus on the options you need; save and publish controls remain available.
+Under **Envelope & seal**, preview the opening and use initials, custom letters,
+or an uploaded image for the seal. Guests see a themed loading screen followed
+by a textured envelope that opens to reveal a glimpse of the visible cover
+details on every visit. If assets fail or take too long, guests can
+still open the invitation; embedded maps load separately.
 Saving and publishing show a dismissible confirmation
 banner; failures show an error banner while keeping unsaved edits available.
 
@@ -96,8 +101,8 @@ below the story text; they fall into place in selection order as guests scroll.
 Story and gallery uploads
 have separate image libraries. Images already used
 in older invitations remain available in their respective sections. After
-upgrading an existing installation, run `npm run db:migrate` to add the image
-destination column before starting the API.
+upgrading an existing installation, run `npm run db:migrate` before starting
+the API to add the image destination column and allow envelope seal uploads.
 The photo gallery offers an interactive collage, a heart collage, the standard
 grid, and an automatic carousel. The heart has 18 overlapping photo prints;
 use 18 different photos for the fullest variety, or fewer photos will repeat. Other layouts show
