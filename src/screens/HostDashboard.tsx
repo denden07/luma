@@ -385,6 +385,10 @@ const HostDashboard: React.FC = () => {
               </button>
             </div>
             {eventDetails && <div className="event-health"><span>{participants.length} / {eventDetails.guest_limit} guests</span><span>{photos.length} photos</span><span>{eventDetails.start_time ? 'Scheduled' : 'Open'}</span></div>}
+            <button className="dashboard-games-link" type="button" onClick={() => navigate(`/host/dashboard/${eventId}/games`)}>
+              <span><strong>Games &amp; name picker</strong><small>Spin a wheel or pick a name at random</small></span>
+              <span aria-hidden="true">→</span>
+            </button>
           </>
         )}
       </div>

@@ -9,6 +9,7 @@ import Uploading from './screens/Uploading';
 import Complete from './screens/Complete';
 import Message from './screens/Message';
 import HostDashboard from './screens/HostDashboard';
+import HostGames from './screens/HostGames';
 import EventCreation from './screens/EventCreation';
 import HostEventsList from './screens/HostEventsList';
 import HostLogin from './screens/HostLogin';
@@ -318,6 +319,9 @@ function AppRoutes() {
                 <HostDashboard />
               </ErrorBoundary>
             </ProtectedHostRoute>
+          } />
+          <Route path="/host/dashboard/:eventId/games" element={
+            <ProtectedHostRoute><HostGames /></ProtectedHostRoute>
           } />
           <Route path="/host/events/:eventId" element={<ProtectedHostRoute><InvitationWorkspace /></ProtectedHostRoute>}>
             <Route path="website" element={<WebsiteBuilder />} />

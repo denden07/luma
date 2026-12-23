@@ -509,6 +509,11 @@
 .share-link-button .share-title, .share-link-button .share-link { display: block; }
 .share-link-button .share-link { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .host-dashboard .event-health { background: transparent; border-color: var(--color-border); }
+.dashboard-games-link { align-items: center; background: #242320; border: 1px solid var(--color-border); border-radius: 6px; color: var(--color-off-white); display: flex; justify-content: space-between; margin: 16px auto 0; max-width: 600px; padding: 16px; text-align: left; width: 100%; }
+.dashboard-games-link:hover { border-color: var(--color-film-yellow); }
+.dashboard-games-link strong, .dashboard-games-link small { display: block; }
+.dashboard-games-link small { color: var(--color-warm-gray); margin-top: 4px; }
+.dashboard-games-link > span:last-child { color: var(--color-film-yellow); font-size: 24px; }
 .host-dashboard .dashboard-icon-button:disabled { opacity: 0.35; cursor: not-allowed; }
 .modal-content.qr-modal { width: min(280px, calc(100vw - 32px)); max-width: none; max-height: none; overflow: visible; }
 .qr-modal-content { display: grid; width: 100%; justify-items: center; gap: 16px; padding: 18px; background: var(--color-soft-black); color: var(--color-off-white); }
