@@ -6,16 +6,38 @@ export const observeInvitationScroll = (onCelebrate: () => void, onReducedMotion
   const inputTarget: EventTarget = scrollContainer ?? window;
   let lastPosition = scrollPosition();
   let lastInput = -Infinity;
+  let lastTouchActivity = -Infinity;
   let lastBurst = -Infinity;
   let pointerScrolling = false;
-  const noteInput = () => { lastInput = performance.now(); };
+  let touchMoved = false;
+  const noteInput = () => {
+    lastInput = performance.now();
+    lastTouchActivity = -Infinity;
+    touchMoved = false;
+  };
+  const onTouchStart = () => {
+    lastInput = -Infinity;
+    lastTouchActivity = -Infinity;
+    touchMoved = false;
+    pointerScrolling = false;
+  };
+  const onTouchMove = () => {
+    touchMoved = true;
+    lastTouchActivity = performance.now();
+  };
+  const onTouchEnd = () => {
+    if (touchMoved) lastTouchActivity = performance.now();
+    touchMoved = false;
+  };
   const onPointerDown = (event: Event) => {
+    if ('pointerType' in event && event.pointerType === 'touch') return;
     pointerScrolling = scrollContainer
       ? event.target === scrollContainer
       : event.target === document.body || event.target === document.documentElement;
     if (pointerScrolling) noteInput();
   };
   const onPointerMove = (event: Event) => {
+    if ('pointerType' in event && event.pointerType === 'touch') return;
     if (pointerScrolling && 'buttons' in event && event.buttons) noteInput();
   };
   const onPointerEnd = () => { pointerScrolling = false; };
@@ -28,7 +50,10 @@ export const observeInvitationScroll = (onCelebrate: () => void, onReducedMotion
     if (position === lastPosition) return;
     lastPosition = position;
     const now = performance.now();
-    if (preference.matches || document.visibilityState === 'hidden' || now - lastInput > 700 || now - lastBurst < 900) return;
+    // Keep recognizing touch momentum until scrolling pauses, even after touchmove stops.
+    const touchMomentum = now - lastTouchActivity <= 2500;
+    if (touchMomentum) lastTouchActivity = now;
+    if (preference.matches || document.visibilityState === 'hidden' || (!touchMomentum && now - lastInput > 700) || now - lastBurst < 900) return;
     lastBurst = now;
     onCelebrate();
   };
@@ -36,7 +61,10 @@ export const observeInvitationScroll = (onCelebrate: () => void, onReducedMotion
     if (preference.matches) onReducedMotion();
   };
   inputTarget.addEventListener('wheel', noteInput, { passive: true });
-  inputTarget.addEventListener('touchmove', noteInput, { passive: true });
+  inputTarget.addEventListener('touchstart', onTouchStart, { passive: true });
+  inputTarget.addEventListener('touchmove', onTouchMove, { passive: true });
+  inputTarget.addEventListener('touchend', onTouchEnd, { passive: true });
+  inputTarget.addEventListener('touchcancel', onTouchEnd, { passive: true });
   inputTarget.addEventListener('pointerdown', onPointerDown, { passive: true });
   inputTarget.addEventListener('pointermove', onPointerMove, { passive: true });
   window.addEventListener('pointerup', onPointerEnd);
@@ -51,7 +79,10 @@ export const observeInvitationScroll = (onCelebrate: () => void, onReducedMotion
   const stopObservingPreference = observeMediaQuery(preference, onPreferenceChange);
   return () => {
     inputTarget.removeEventListener('wheel', noteInput);
-    inputTarget.removeEventListener('touchmove', noteInput);
+    inputTarget.removeEventListener('touchstart', onTouchStart);
+    inputTarget.removeEventListener('touchmove', onTouchMove);
+    inputTarget.removeEventListener('touchend', onTouchEnd);
+    inputTarget.removeEventListener('touchcancel', onTouchEnd);
     inputTarget.removeEventListener('pointerdown', onPointerDown);
     inputTarget.removeEventListener('pointermove', onPointerMove);
     window.removeEventListener('pointerup', onPointerEnd);
