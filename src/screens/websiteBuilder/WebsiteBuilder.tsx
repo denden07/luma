@@ -83,7 +83,7 @@ const WebsiteBuilder = () => {
   const [isUploadingCover, setIsUploadingCover] = useState(false);
   const [isRemovingCover, setIsRemovingCover] = useState(false);
   const [websiteAssets, setWebsiteAssets] = useState<WebsiteAsset[]>([]);
-  const [uploadingAssetUsage, setUploadingAssetUsage] = useState<WebsiteAssetUsage | null>(null);
+  const [uploadingAssetUsage, setUploadingAssetUsage] = useState<Exclude<WebsiteAssetUsage, 'share'> | null>(null);
   const [deletingAssetId, setDeletingAssetId] = useState<string | null>(null);
   const [previewedGalleryAsset, setPreviewedGalleryAsset] = useState<WebsiteAsset | null>(null);
   const [isCoverPreviewOpen, setIsCoverPreviewOpen] = useState(false);
@@ -231,8 +231,6 @@ const WebsiteBuilder = () => {
   const heroNames = typeof heroContent.couple_names === 'string' ? heroContent.couple_names : event.name;
   const heroDate = typeof heroContent.date === 'string' ? heroContent.date : '';
   const heroMessage = typeof heroContent.message === 'string' ? heroContent.message : '';
-  const shareTitle = typeof heroContent.share_title === 'string' ? heroContent.share_title : '';
-  const shareDescription = typeof heroContent.share_description === 'string' ? heroContent.share_description : '';
   const shareImagePath = typeof heroContent.share_image_path === 'string' ? heroContent.share_image_path : '';
   const coverPhotoPath = typeof heroContent.cover_photo_path === 'string' ? heroContent.cover_photo_path : event.cover_photo_path;
   const coverPhotoUrl = coverPhotoPath ? getPhotoUrl(coverPhotoPath) : undefined;
@@ -252,7 +250,6 @@ const WebsiteBuilder = () => {
   const galleryPhotoPaths = Array.isArray(gallery?.content.photo_paths) ? gallery.content.photo_paths.filter((path): path is string => typeof path === 'string') : [];
   const storyAssets = assetsForInvitationSection(websiteAssets, 'story', storyPhotoPaths, galleryPhotoPaths, shareImagePath);
   const galleryAssets = assetsForInvitationSection(websiteAssets, 'gallery', storyPhotoPaths, galleryPhotoPaths, shareImagePath);
-  const shareAssets = assetsForInvitationSection(websiteAssets, 'share', storyPhotoPaths, galleryPhotoPaths, shareImagePath);
   const galleryLayout = contentText(gallery?.content, 'layout') || 'grid';
   const galleryLimit = galleryLayout === 'strip' || galleryLayout === 'carousel' ? 5 : 6;
   const currentEntourageGroups = entourageGroups(entourage?.content);
@@ -261,7 +258,7 @@ const WebsiteBuilder = () => {
   const timeline = invitationTimeline(timelineSection?.content);
   const attireColors = invitationColors(attire?.content);
 
-  const updateHero = (field: 'couple_names' | 'date' | 'message' | 'cover_photo_path' | 'cover_position' | 'share_title' | 'share_description' | 'share_image_path', value: string) => {
+  const updateHero = (field: 'couple_names' | 'date' | 'message' | 'cover_photo_path' | 'cover_position', value: string) => {
     if (!document) return;
     setDocument(current => current ? {
       ...current,
@@ -349,7 +346,7 @@ const WebsiteBuilder = () => {
     markDirty();
   };
 
-  const uploadInvitationImage = async (file: File | null, destination: WebsiteAssetUsage) => {
+  const uploadInvitationImage = async (file: File | null, destination: Exclude<WebsiteAssetUsage, 'share'>) => {
     const hostCode = getHostCode();
     if (!file) return;
     if (!hostCode) {
@@ -369,15 +366,14 @@ const WebsiteBuilder = () => {
       const asset = await uploadWebsiteAsset(event.id, hostCode, file, destination);
       setWebsiteAssets(current => [asset, ...current]);
       setDocument(current => current ? { ...current, sections: current.sections.map(section => {
-        if (destination === 'share' && section.type === 'hero') return { ...section, content: { ...section.content, share_image_path: asset.storage_path } };
-        if (destination !== 'share' && section.type === destination) {
+        if (section.type === destination) {
           const paths = Array.isArray(section.content.photo_paths) ? section.content.photo_paths.filter((path): path is string => typeof path === 'string') : [];
           return { ...section, content: { ...section.content, photo_paths: [...paths, asset.storage_path] } };
         }
         return section;
       }) } : current);
       markDirty();
-      const location = destination === 'story' ? 'Story photo' : destination === 'gallery' ? 'Gallery photo' : 'Link preview image';
+      const location = destination === 'story' ? 'Story photo' : 'Gallery photo';
       notifySuccess(`${location} uploaded. Save Draft to keep your selection.`);
     } catch {
       notifyError('Could not upload the invitation image. Please try again.');
@@ -607,6 +603,7 @@ const WebsiteBuilder = () => {
           <label htmlFor="invitation-message">Invitation message
             <textarea id="invitation-message" value={heroMessage} onChange={(input) => updateHero('message', input.target.value)} maxLength={280} rows={4} />
           </label>
+          <p className="website-share-hint">Shared links use your published names, invitation message, and cover photo.</p>
           <label className="website-cover-picker" htmlFor="invitation-cover">Cover photo
             <PhotoUploadLabel uploading={isUploadingCover} label="Choose photo" />
             <input id="invitation-cover" type="file" accept="image/jpeg,image/png,image/webp" disabled={isUploadingCover || isRemovingCover} onChange={(input) => { void uploadCover(input.target.files?.[0] ?? null); input.target.value = ''; }} />
@@ -619,27 +616,6 @@ const WebsiteBuilder = () => {
               <option value="right center">Right</option>
             </select>
           </label>}
-          <fieldset className="website-section-fields">
-            <legend>Shared link preview</legend>
-            <p>Set the card shown when guests share the published invitation. Blank text uses your invitation names and message.</p>
-            <label htmlFor="invitation-share-title">Preview title
-              <input id="invitation-share-title" value={shareTitle} onChange={input => updateHero('share_title', input.target.value)} maxLength={120} placeholder={heroNames} />
-            </label>
-            <label htmlFor="invitation-share-description">Preview description
-              <textarea id="invitation-share-description" value={shareDescription} onChange={input => updateHero('share_description', input.target.value)} maxLength={280} rows={3} placeholder={heroMessage} />
-            </label>
-            <label htmlFor="invitation-share-image">Preview image
-              <select id="invitation-share-image" value={shareImagePath} onChange={input => { const value = input.target.value; updateHero('share_image_path', value); if (shareImagePath && !value) notifySuccess('Link preview image removed from the draft. Save Draft to keep this change.'); }}>
-                <option value="">Use cover photo</option>
-                {shareAssets.map(asset => <option key={asset.id} value={asset.storage_path}>{asset.original_filename}</option>)}
-              </select>
-            </label>
-            <label className="website-gallery-upload" htmlFor="invitation-share-upload">
-              <PhotoUploadLabel uploading={uploadingAssetUsage === 'share'} label="Upload link preview image" />
-              <input id="invitation-share-upload" type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingAssetUsage !== null} onChange={input => { void uploadInvitationImage(input.target.files?.[0] ?? null, 'share'); input.target.value = ''; }} />
-            </label>
-            {(shareImagePath || coverPhotoUrl) && <img className="website-share-image" src={getPhotoUrl(shareImagePath || coverPhotoPath || '')} alt="Selected link preview" />}
-          </fieldset>
           <fieldset className="website-section-fields">
             <legend>Countdown</legend>
             <p>Counts down to the event start, or the event date if no start time was set. Set the exact date and time for guests here.</p>

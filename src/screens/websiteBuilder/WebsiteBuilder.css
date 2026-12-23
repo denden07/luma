@@ -380,7 +380,7 @@
 .website-editor-panel, .website-live-preview, .template-option { min-width: 0; }
 .website-slug-input input { flex: 1; }
 .website-slug-input > span { max-width: 45%; overflow: hidden; text-overflow: ellipsis; }
-.website-share-image { display: block; max-height: 180px; max-width: 100%; object-fit: cover; }
+.website-share-hint { color: #60665c; font-size: 13px; line-height: 1.45; margin: -4px 0 0; }
 
 @media (min-width: 761px) and (max-width: 1160px) {
   .template-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -15,33 +15,50 @@ test('invitation URL prefixes the event identity and keeps title editable', () =
   assert.equal(invitationSlugTitle(eventId, 'legacy-url'), 'legacy-url');
 });
 
-test('published share card uses custom fields, escapes HTML, and keeps the app shell', () => {
+test('published share card uses the cover and invitation text, ignoring old custom fields', () => {
   const document = draft();
   document.sections[0].content = {
     ...document.sections[0].content,
-    share_title: 'Alex "and" <Sam>',
-    share_description: 'Come & celebrate',
+    couple_names: 'Alex "and" <Sam>',
+    message: 'Come & celebrate',
+    cover_photo_path: `/events/${eventId}/cover/card.jpg`,
+    share_title: 'Old custom title',
+    share_description: 'Old custom description',
     share_image_path: `/events/${eventId}/website-assets/card.jpg`,
   };
   const url = `https://example.com/${invitationSlug(eventId, 'Alex & Sam')}`;
   const html = invitationHtml(template, document, 'Alex & Sam', eventId, url);
   assert.match(html, /og:title" content="Alex &quot;and&quot; &lt;Sam&gt;"/);
   assert.match(html, /og:description" content="Come &amp; celebrate"/);
-  assert.match(html, new RegExp(`og:image" content="https://example.com/uploads/events/${eventId}/website-assets/card.jpg"`));
+  assert.match(html, new RegExp(`og:image" content="https://example.com/uploads/events/${eventId}/cover/card.jpg"`));
+  assert.match(html, /twitter:title" content="Alex &quot;and&quot; &lt;Sam&gt;"/);
+  assert.match(html, /twitter:description" content="Come &amp; celebrate"/);
+  assert.doesNotMatch(html, /Old custom|website-assets\/card\.jpg/);
   assert.match(html, /name="twitter:card" content="summary_large_image"/);
   assert.match(html, /id="root"/);
   assert.match(html, /src="\/assets\/app.js"/);
   assert.doesNotMatch(html, /content="generic"/);
 });
 
-test('missing custom share fields use the published hero and a safe default image', () => {
+test('missing or unsafe cover uses the default image instead of an old share image', () => {
   const document = draft();
-  document.sections[0].content.share_image_path = 'https://other.example/image.jpg';
-  const html = invitationHtml(template, document, 'Alex & Sam', eventId, 'https://example.com/invite');
-  assert.match(html, /og:title" content="Alex &amp; Sam"/);
-  assert.match(html, /og:image" content="https:\/\/example.com\/invitation-share-default.jpg"/);
+  document.sections[0].content.share_image_path = `/events/${eventId}/website-assets/card.jpg`;
+  for (const cover of ['', 'https://other.example/image.jpg', '/events/other/cover/card.jpg']) {
+    document.sections[0].content.cover_photo_path = cover;
+    const html = invitationHtml(template, document, 'Alex & Sam', eventId, 'https://example.com/invite');
+    assert.match(html, /og:title" content="Alex &amp; Sam"/);
+    assert.match(html, /og:image" content="https:\/\/example.com\/invitation-share-default.jpg"/);
+  }
 });
 
+test('blank invitation text falls back to the event name', () => {
+  const document = draft();
+  document.sections[0].content = { couple_names: ' ', message: '', share_title: 'Old title', share_description: 'Old description' };
+  const html = invitationHtml(template, document, 'Alex & Sam', eventId, 'https://example.com/invite');
+  assert.match(html, /og:title" content="Alex &amp; Sam"/);
+  assert.match(html, /og:description" content="Join us to celebrate Alex &amp; Sam\."/);
+  assert.doesNotMatch(html, /Old title|Old description/);
+});
 test('published share card uses the configured public image domain', () => {
   const document = draft();
   document.sections[0].content.cover_photo_path = `/events/${eventId}/cover/card.jpg`;

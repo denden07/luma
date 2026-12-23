@@ -87,8 +87,8 @@ can be adjusted in the editor; visitors see a live countdown in their local
 time zone. The cover remains first, and the countdown can be hidden or moved
 among the other sections.
 In **Our Story**, upload or select up to two photos to show a layered collage
-below the story text; they appear in selection order. Story, gallery, and
-shared-link-preview uploads have separate image libraries. Images already used
+below the story text; they appear in selection order. Story and gallery uploads
+have separate image libraries. Images already used
 in older invitations remain available in their respective sections. After
 upgrading an existing installation, run `npm run db:migrate` to add the image
 destination column before starting the API.
@@ -112,11 +112,11 @@ menu.
 
 Invitation URLs begin with the event's unique ID, followed by an editable title;
 republishing an older invitation changes its previous URL, so share the new link.
-The **Shared link preview** fields in the website editor set a separate title,
-description, and image for the card shown when the published URL is shared.
-Blank fields use the invitation names, message, and cover photo. Changes to the
-shared card go live only after publishing again. Messaging apps may cache a
-previous card and need time or their link debugger to refresh it.
+Shared links use the published invitation names, message, and cover photo;
+when no cover is set, they use the default invitation image. Previous custom
+share-card settings are ignored. Publish edits to update the shared card.
+Messaging apps may cache a previous card and need time or their link debugger
+to refresh it.
 
 In **Seating plan**, create tables with a seat
 count, search the unassigned guest roster, and choose a table for each guest.

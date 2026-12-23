@@ -21,7 +21,9 @@ test('clean invitation paths return published preview metadata without affecting
     rows: values?.[0] === 'alex-and-sam' ? [{
       event_id: 'c737d8b8-8cb5-4636-8c69-a28ef4d5dab4',
       event_name: 'Alex and Sam',
-      published_document: { sections: [{ type: 'hero', content: { couple_names: 'Alex & Sam', message: 'Join our celebration' } }] },
+      published_document: { sections: [{ type: 'hero', content: {
+        couple_names: 'Alex & Sam', message: 'Join our celebration', share_title: 'Old title', share_description: 'Old description',
+      } }] },
     }] : [],
   }));
   const server = app.listen(0, '127.0.0.1');
@@ -36,6 +38,7 @@ test('clean invitation paths return published preview metadata without affecting
   assert.equal(response.status, 200);
   assert.match(html, /og:title" content="Alex &amp; Sam"/);
   assert.match(html, /og:description" content="Join our celebration"/);
+  assert.doesNotMatch(html, /Old title|Old description/);
   assert.match(html, /og:url" content="https:\/\/127\.0\.0\.1:\d+\/alex-and-sam"/);
   assert.equal(response.headers.get('cache-control'), 'no-store');
 
