@@ -192,7 +192,7 @@
 .public-invitation .public-invitation-hero.has-cover { background-color: var(--invitation-strong); background-blend-mode: multiply; }
 .public-invitation-garden .public-invitation-cover-media { filter: saturate(.72) brightness(.62); }.public-invitation-garden .public-invitation-hero.has-cover::after { background: linear-gradient(160deg, rgba(255, 253, 247, .14), rgba(10, 24, 19, .52)), repeating-linear-gradient(135deg, rgba(255, 253, 247, .13) 0 1px, transparent 1px 16px); }
 .public-invitation-modern .public-invitation-cover-media { filter: grayscale(1) contrast(1.25) brightness(.38); }.public-invitation-modern .public-invitation-hero.has-cover::after { background: rgba(0, 0, 0, .2); }
-.public-invitation-classic .public-invitation-cover-media { filter: sepia(.45) brightness(1.1); }.public-invitation-classic .public-invitation-hero.has-cover::after { background: rgba(241, 223, 199, .1); }
+.public-invitation-classic .public-invitation-cover-media { filter: sepia(.45) brightness(1.1); }.public-invitation-classic .public-invitation-hero.has-cover::after { background: linear-gradient(180deg, rgba(35, 21, 14, .65), rgba(35, 21, 14, .72)); }
 .public-invitation .public-invitation-hero.has-cover::before { display: none; }
 
 /* Gallery layouts are grids at every viewport; no content rail overflows the invitation. */
@@ -427,6 +427,7 @@
   border: 1px solid rgba(107, 72, 48, .75);
   inset: clamp(16px, 3cqw, 34px);
 }
+.public-invitation-classic .public-invitation-hero:not(.has-cover) { color: #3b2a20; }
 .public-invitation-classic .public-invitation-ornament {
   border: 1px solid currentColor;
   border-radius: 50%;
