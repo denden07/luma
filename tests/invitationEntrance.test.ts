@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
-import { invitationCoverGeometry, invitationEntranceAssetPaths, invitationEntranceFontRequests, invitationEntranceHeading, invitationSeal } from '../src/utils/invitationEntrance';
+import { invitationCoverGeometry, invitationEntranceAssetPaths, invitationEntranceEffect, invitationEntranceFontRequests, invitationEntranceHeading, invitationSeal, invitationSealFont } from '../src/utils/invitationEntrance';
 import { preloadInvitationAssets } from '../src/utils/preloadInvitationAssets';
 import type { WebsiteDocument } from '../src/services/websiteService';
 
@@ -37,6 +37,19 @@ test('envelope heading uses its default or the host customization', () => {
   assert.equal(invitationEntranceHeading(document), 'Come celebrate with us');
   document.sections[0].content.entrance_heading = '   ';
   assert.equal(invitationEntranceHeading(document), 'You are invited');
+});
+
+test('envelope celebration defaults to confetti and respects the selected effect', () => {
+  const document = draft();
+  assert.equal(invitationEntranceEffect(document), 'confetti');
+  document.sections[0].content.entrance_effect = 'flowers';
+  assert.equal(invitationEntranceEffect(document), 'flowers');
+  document.sections[0].content.entrance_effect = 'both';
+  assert.equal(invitationEntranceEffect(document), 'both');
+  document.sections[0].content.entrance_effect = 'none';
+  assert.equal(invitationEntranceEffect(document), 'none');
+  document.sections[0].content.entrance_effect = 'invalid';
+  assert.equal(invitationEntranceEffect(document), 'confetti');
 });
 
 test('cover fills the envelope without distortion or showing below it', () => {
@@ -77,6 +90,38 @@ test('envelope renders the same visible cover and typography as the invitation',
   } finally {
     await server.close();
   }
+});
+
+test('opening celebration renders the selected dense effect or nothing', async () => {
+  const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
+  try {
+    const { InvitationCelebration, InvitationSeal } = await server.ssrLoadModule('/src/screens/websiteBuilder/InvitationEntrance.tsx');
+    const render = (effect: string) => renderToStaticMarkup(createElement(InvitationCelebration, { effect }));
+    assert.equal(render('none'), '');
+    const flowers = render('flowers');
+    assert.match(flowers, /is-flowers/);
+    assert.equal((flowers.match(/✿/g) ?? []).length, 72);
+    const confetti = render('confetti');
+    assert.doesNotMatch(confetti, /is-flowers|✿/);
+    assert.equal((confetti.match(/--confetti-x:/g) ?? []).length, 72);
+    const both = render('both');
+    assert.equal((both.match(/✿/g) ?? []).length, 36);
+    assert.equal((both.match(/--confetti-x:/g) ?? []).length, 72);
+    const seal = renderToStaticMarkup(createElement(InvitationSeal, { text: 'A & J', imagePath: '', font: 'elegant-script' }));
+    assert.match(seal, /data-font="elegant-script"/);
+  } finally {
+    await server.close();
+  }
+});
+
+test('monogram font defaults to editorial and preloads selected scripts', () => {
+  const document = draft();
+  assert.equal(invitationSealFont(document), 'editorial');
+  document.sections[0].content.seal_font = 'elegant-script';
+  assert.equal(invitationSealFont(document), 'elegant-script');
+  assert.ok(invitationEntranceFontRequests(document).some(font => font.includes('Great Vibes')));
+  document.sections[0].content.seal_font = 'invalid';
+  assert.equal(invitationSealFont(document), 'editorial');
 });
 
 test('preloads only selected, visible invitation photos and the active seal', () => {

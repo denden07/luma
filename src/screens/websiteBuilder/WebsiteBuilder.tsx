@@ -13,7 +13,7 @@ import { INVITATION_FONT_OPTIONS, MAX_FONT_SIZE, MIN_FONT_SIZE, invitationFontSi
 import type { SectionTypography } from '../../utils/invitationTypography';
 import type { TimelineEntry } from '../../utils/invitationTimeline';
 import { invitationColors } from '../../utils/invitationColors';
-import { DEFAULT_ENTRANCE_HEADING, invitationSeal } from '../../utils/invitationEntrance';
+import { DEFAULT_ENTRANCE_HEADING, invitationEntranceEffect, invitationSeal, invitationSealFont } from '../../utils/invitationEntrance';
 import { countdownInputValue, countdownTarget } from '../../utils/invitationCountdown';
 import { assetsForInvitationSection, removeInvitationAssetReferences } from '../../utils/websiteAssets';
 import type { InvitationColor } from '../../utils/invitationColors';
@@ -321,7 +321,7 @@ const WebsiteBuilder = () => {
   const timeline = invitationTimeline(timelineSection?.content);
   const attireColors = invitationColors(attire?.content);
 
-  const updateHero = (field: 'couple_names' | 'date' | 'message' | 'cover_photo_path' | 'cover_position' | 'entrance_heading' | 'seal_mode' | 'seal_text' | 'seal_image_path', value: string) => {
+  const updateHero = (field: 'couple_names' | 'date' | 'message' | 'cover_photo_path' | 'cover_position' | 'entrance_heading' | 'entrance_effect' | 'seal_mode' | 'seal_text' | 'seal_font' | 'seal_image_path', value: string) => {
     if (!document) return;
     setDocument(current => current ? {
       ...current,
@@ -734,9 +734,17 @@ const WebsiteBuilder = () => {
           <div className="website-section-fields">
             <p>Guests open a themed envelope before viewing your invitation.</p>
             <div className={`invitation-entrance-theme-${document?.template_id || 'garden'} website-seal-preview`} aria-label="Seal preview">
-              <InvitationSeal text={seal.text} imagePath={seal.imagePath} />
+              <InvitationSeal text={seal.text} imagePath={seal.imagePath} font={document ? invitationSealFont(document) : 'editorial'} />
             </div>
             <button type="button" className="add-entourage-group" onClick={() => setIsEnvelopePreviewOpen(true)}><Eye size={16} aria-hidden="true" /> Preview opening</button>
+            <label htmlFor="invitation-entrance-effect">Opening celebration
+              <select id="invitation-entrance-effect" value={document ? invitationEntranceEffect(document) : 'confetti'} onChange={input => updateHero('entrance_effect', input.target.value)}>
+                <option value="confetti">Confetti</option>
+                <option value="flowers">Flowers</option>
+                <option value="both">Confetti and flowers</option>
+                <option value="none">None</option>
+              </select>
+            </label>
             <label htmlFor="invitation-entrance-heading">Envelope heading
               <input id="invitation-entrance-heading" value={typeof heroContent.entrance_heading === 'string' ? heroContent.entrance_heading : ''} onChange={input => updateHero('entrance_heading', input.target.value)} maxLength={60} placeholder={DEFAULT_ENTRANCE_HEADING} />
             </label>
@@ -748,6 +756,11 @@ const WebsiteBuilder = () => {
             </label>
             <label htmlFor="invitation-seal-text">Seal letters
               <input id="invitation-seal-text" value={typeof heroContent.seal_text === 'string' ? heroContent.seal_text : ''} onChange={input => updateHero('seal_text', input.target.value)} maxLength={12} placeholder={seal.text} />
+            </label>
+            <label htmlFor="invitation-seal-font">Monogram font
+              <select id="invitation-seal-font" value={document ? invitationSealFont(document) : 'editorial'} onChange={input => updateHero('seal_font', input.target.value)}>
+                {INVITATION_FONT_OPTIONS.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}
+              </select>
             </label>
             {sealMode === 'image' && <>
               <p>Choose an image for the seal, or use your letters until one is selected.</p>

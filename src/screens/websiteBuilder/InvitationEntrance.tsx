@@ -2,11 +2,13 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { getPhotoUrl } from '../../services/dataService';
 import type { WebsiteDocument, WebsiteTemplateId } from '../../services/websiteService';
-import { invitationCoverGeometry, invitationEntranceHeading } from '../../utils/invitationEntrance';
+import { invitationCoverGeometry, invitationEntranceEffect, invitationEntranceHeading, invitationSealFont } from '../../utils/invitationEntrance';
+import type { InvitationEntranceEffect } from '../../utils/invitationEntrance';
+import type { InvitationFont } from '../../utils/invitationTypography';
 import { InvitationCoverPreview } from './InvitationDocument';
 import './InvitationEntrance.css';
 
-export const InvitationSeal = ({ text, imagePath }: { text: string; imagePath: string }) => {
+export const InvitationSeal = ({ text, imagePath, font }: { text: string; imagePath: string; font: InvitationFont }) => {
   const [failedPath, setFailedPath] = useState('');
   const sealRef = useRef<HTMLSpanElement>(null);
   const textRef = useRef<HTMLSpanElement>(null);
@@ -28,9 +30,9 @@ export const InvitationSeal = ({ text, imagePath }: { text: string; imagePath: s
     window.addEventListener('resize', fit);
     document.fonts?.addEventListener('loadingdone', fit);
     return () => { observer?.disconnect(); window.removeEventListener('resize', fit); document.fonts?.removeEventListener('loadingdone', fit); };
-  }, [text, showImage]);
+  }, [text, showImage, font]);
   return <span ref={sealRef} className="invitation-seal">
-    {showImage ? <img src={getPhotoUrl(imagePath)} alt="" onError={() => setFailedPath(imagePath)} /> : <span className="invitation-seal-copy"><span ref={textRef} className="invitation-seal-text">{text}</span>{imagePath && <small>Image unavailable</small>}</span>}
+    {showImage ? <img src={getPhotoUrl(imagePath)} alt="" onError={() => setFailedPath(imagePath)} /> : <span className="invitation-seal-copy"><span ref={textRef} className="invitation-seal-text" data-font={font}>{text}</span>{imagePath && <small>Image unavailable</small>}</span>}
   </span>;
 };
 
@@ -43,6 +45,22 @@ export const InvitationLoading = ({ theme }: { theme?: WebsiteTemplateId }) => (
 );
 
 type ConfettiStyle = CSSProperties & { '--confetti-x': string; '--confetti-y': string; '--confetti-rotate': string; '--confetti-delay': string };
+
+export const InvitationCelebration = ({ effect }: { effect: InvitationEntranceEffect }) => {
+  if (effect === 'none') return null;
+  return <span className={`invitation-confetti ${effect === 'flowers' ? 'is-flowers' : ''}`} aria-hidden="true">
+    {Array.from({ length: 72 }, (_, index) => {
+      const flower = effect === 'flowers' || (effect === 'both' && index % 2 === 0);
+      const style: ConfettiStyle = {
+        '--confetti-x': `${2 + (index * 37) % 96}%`,
+        '--confetti-y': `${70 + (index * 17) % 45}%`,
+        '--confetti-rotate': `${index * 63 - 360}deg`,
+        '--confetti-delay': `${(index % 12) * 35}ms`,
+      };
+      return <span key={index} className={flower ? 'opening-flower' : undefined} style={style}>{flower ? '✿' : ''}</span>;
+    })}
+  </span>;
+};
 
 export const InvitationEntrance = ({ document, eventName, text, imagePath, assetWarning, onOpen, preview = false }: {
   document: WebsiteDocument;
@@ -61,6 +79,7 @@ export const InvitationEntrance = ({ document, eventName, text, imagePath, asset
   const warningId = useId();
   const headingId = useId();
   const heading = invitationEntranceHeading(document);
+  const effect = invitationEntranceEffect(document);
   const words = heading.split(/\s+/);
   useEffect(() => () => { if (timer.current !== null) window.clearTimeout(timer.current); }, []);
   useLayoutEffect(() => {
@@ -112,7 +131,7 @@ export const InvitationEntrance = ({ document, eventName, text, imagePath, asset
   };
 
   const Container = preview ? 'div' : 'main';
-  return <Container className={`invitation-entrance invitation-entrance-theme-${document.template_id} ${opening ? 'is-opening' : ''} ${preview ? 'is-preview' : ''}`}>
+  return <Container className={`invitation-entrance invitation-entrance-theme-${document.template_id} entrance-palette-${document.theme.palette_id} ${opening ? 'is-opening' : ''} ${preview ? 'is-preview' : ''}`}>
     <button className="invitation-envelope-button" type="button" onClick={open} aria-label="Open invitation" aria-describedby={`${headingId}${assetWarning ? ` ${warningId}` : ''}`} autoFocus>
       <span id={headingId} className={`invitation-envelope-heading ${heading.length > 35 ? 'is-long' : heading.length > 22 ? 'is-medium' : ''}`}>
         {words.map((word, index) => <span key={index} style={{ animationDelay: `${Math.min(index, 8) * 90}ms` }}>{word}</span>)}
@@ -130,20 +149,10 @@ export const InvitationEntrance = ({ document, eventName, text, imagePath, asset
           <div className="invitation-envelope-pocket" />
           <div className="invitation-envelope-edge" />
           <div className="invitation-envelope-flap" />
-          <div className="invitation-envelope-seal"><InvitationSeal text={text} imagePath={imagePath} /></div>
+          <div className="invitation-envelope-seal"><InvitationSeal text={text} imagePath={imagePath} font={invitationSealFont(document)} /></div>
         </div>
       </div>
     </div>
-    {opening && <span className="invitation-confetti" aria-hidden="true">
-      {Array.from({ length: 22 }, (_, index) => {
-        const style: ConfettiStyle = {
-          '--confetti-x': `${(index % 11 - 5) * 8}vw`,
-          '--confetti-y': `${22 + (index * 17) % 46}vh`,
-          '--confetti-rotate': `${index * 63 - 360}deg`,
-          '--confetti-delay': `${(index % 5) * 35}ms`,
-        };
-        return <span key={index} style={style} />;
-      })}
-    </span>}
+    {opening && <InvitationCelebration effect={effect} />}
   </Container>;
 };

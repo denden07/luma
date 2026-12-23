@@ -1,12 +1,25 @@
 import type { WebsiteDocument } from '../services/websiteService';
 import { invitationGalleryLayout, invitationGalleryPhotoLimit } from './invitationGallery';
 import { invitationBackgroundPath } from './invitationSections';
+import { INVITATION_FONT_OPTIONS } from './invitationTypography';
+import type { InvitationFont } from './invitationTypography';
 
 const text = (value: unknown) => typeof value === 'string' ? value.trim() : '';
 
 export const DEFAULT_ENTRANCE_HEADING = 'You are invited';
 export const invitationEntranceHeading = (document: WebsiteDocument) =>
   text(document.sections.find(section => section.type === 'hero')?.content.entrance_heading) || DEFAULT_ENTRANCE_HEADING;
+
+export type InvitationEntranceEffect = 'confetti' | 'flowers' | 'both' | 'none';
+export const invitationEntranceEffect = (document: WebsiteDocument): InvitationEntranceEffect => {
+  const effect = document.sections.find(section => section.type === 'hero')?.content.entrance_effect;
+  return effect === 'flowers' || effect === 'both' || effect === 'none' ? effect : 'confetti';
+};
+
+export const invitationSealFont = (document: WebsiteDocument): InvitationFont => {
+  const font = document.sections.find(section => section.type === 'hero')?.content.seal_font;
+  return INVITATION_FONT_OPTIONS.find(option => option.id === font)?.id ?? 'editorial';
+};
 
 export const invitationCoverGeometry = (
   bounds: Pick<DOMRectReadOnly, 'width' | 'height' | 'left' | 'top'>,
@@ -62,7 +75,7 @@ export const invitationEntranceAssetPaths = (document: WebsiteDocument, eventNam
 };
 
 export const invitationEntranceFontRequests = (document: WebsiteDocument): string[] => {
-  const selected: unknown[] = [document.theme.font_pair_id, document.theme.section_font_id, document.theme.detail_font_id];
+  const selected: unknown[] = [document.theme.font_pair_id, document.theme.section_font_id, document.theme.detail_font_id, invitationSealFont(document)];
   for (const section of document.sections) {
     const typography = section.content.typography;
     if (!section.visible || !typography || typeof typography !== 'object' || Array.isArray(typography)) continue;

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getGuestRoster } from '../services/guestService';
+import Modal from '../components/Modal';
 import { getHostCode } from '../utils/hostAuth';
 import { confirmedGuestNames, parseNames, removeNameAt, wheelRotation } from '../utils/namePicker';
 import './HostGames.css';
@@ -52,6 +53,7 @@ export default function HostGames() {
   const [game, setGame] = useState<Game>('wheel');
   const [input, setInput] = useState('');
   const [winner, setWinner] = useState<Winner | null>(null);
+  const [winnerDialogOpen, setWinnerDialogOpen] = useState(false);
   const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
   const [preview, setPreview] = useState<{ name: string; frame: number } | null>(null);
@@ -95,6 +97,7 @@ export default function HostGames() {
       }
       setPreview(null);
       setWinner(selected);
+      setWinnerDialogOpen(true);
       setSpinning(false);
       spinTimer.current = null;
     }, game === 'wheel' ? spinDuration : pickDuration);
@@ -104,6 +107,7 @@ export default function HostGames() {
     if (!winner) return;
     setInput(removeNameAt(names, winner.index).join('\n'));
     setWinner(null);
+    setWinnerDialogOpen(false);
   };
 
   const loadConfirmedGuests = async () => {
@@ -190,6 +194,15 @@ export default function HostGames() {
           </section>
         </div>
       </div>
+      <Modal isOpen={winnerDialogOpen && winner !== null} onClose={() => setWinnerDialogOpen(false)} className="game-winner-modal" ariaLabel={`Winner: ${winner?.name ?? ''}`}>
+        <div className="game-winner-content">
+          <span aria-hidden="true">✦</span>
+          <p>WE HAVE A WINNER</p>
+          <h2>{winner?.name}</h2>
+          <button type="button" className="games-primary" onClick={() => setWinnerDialogOpen(false)}>Keep name</button>
+          <button type="button" className="game-winner-remove" onClick={removeWinner}>Remove from list</button>
+        </div>
+      </Modal>
     </main>
   );
 }

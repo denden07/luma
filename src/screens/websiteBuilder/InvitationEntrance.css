@@ -1,6 +1,9 @@
 .invitation-entrance-theme-garden { --envelope-base: #46675a; --envelope-fold: #345448; --envelope-ink: #fffaf0; --seal-base: #c49349; --seal-ink: #3b271a; }
 .invitation-entrance-theme-modern { --envelope-base: #282b28; --envelope-fold: #161a17; --envelope-ink: #fffdf7; --seal-base: #d3b865; --seal-ink: #242019; }
 .invitation-entrance-theme-classic { --envelope-base: #e2c9ac; --envelope-fold: #c8a988; --envelope-ink: #38281f; --seal-base: #a35b4c; --seal-ink: #fff8eb; }
+.invitation-entrance { --opening-color-1: #49604b; --opening-color-2: #d9bf72; --opening-color-3: #f3c7b9; }
+.invitation-entrance.entrance-palette-modern { --opening-color-1: #e1c86b; --opening-color-2: #fffdf7; --opening-color-3: #8d9f82; }
+.invitation-entrance.entrance-palette-classic { --opening-color-1: #8d5b48; --opening-color-2: #d2a67d; --opening-color-3: #e8bcb4; }
 
 .invitation-loading { align-content: center; background: var(--envelope-base); color: var(--envelope-ink); display: grid; gap: 18px; justify-items: center; min-height: 100dvh; padding: 24px; text-align: center; }
 .invitation-loading p { font-family: var(--font-editorial); font-size: 24px; margin: 0; }
@@ -47,6 +50,10 @@
 .invitation-seal { align-items: center; background: var(--seal-base); border: 3px double var(--seal-ink); border-radius: 46% 52% 47% 54%; box-shadow: 0 4px 12px rgba(0,0,0,.3), inset 0 0 0 5px rgba(255,255,255,.15); box-sizing: border-box; color: var(--seal-ink); display: flex; font-family: var(--font-editorial); font-size: clamp(28px, 5vw, 38px); height: 104px; justify-content: center; line-height: 1; overflow: hidden; padding: 8px; width: 104px; }
 .invitation-seal-copy { align-items: center; display: flex; flex-direction: column; max-width: 100%; }
 .invitation-seal-text { display: block; white-space: nowrap; }
+.invitation-seal-text[data-font="modern"] { font-family: var(--font-primary); }
+.invitation-seal-text[data-font="classic"] { font-family: Georgia, serif; }
+.invitation-seal-text[data-font="cursive"] { font-family: var(--font-handwritten); }
+.invitation-seal-text[data-font="elegant-script"] { font-family: var(--font-elegant-script); }
 .invitation-seal small { display: block; font-family: var(--font-primary); font-size: 8px; line-height: 1.2; margin-top: 3px; }
 .invitation-seal img { border-radius: 50%; height: 100%; object-fit: cover; width: 100%; }
 .invitation-envelope-prompt, .invitation-envelope-warning { bottom: max(42px, env(safe-area-inset-bottom)); font-size: 13px; font-weight: 700; left: 16px; letter-spacing: .12em; position: absolute; right: 16px; text-transform: uppercase; }
@@ -65,10 +72,13 @@
   100% { clip-path: inset(0); transform: translate(var(--cover-end-x), var(--cover-end-y)) scale(1); z-index: 5; }
 }
 .invitation-confetti { inset: 0; overflow: hidden; pointer-events: none; position: absolute; }
-.invitation-confetti > span { animation: invitation-confetti-fall 1.15s ease-out both; animation-delay: calc(var(--confetti-delay) + 650ms); background: var(--seal-base); height: 11px; left: 50%; position: absolute; top: 45%; width: 6px; }
-.invitation-confetti > span:nth-child(3n) { background: var(--envelope-ink); border-radius: 50%; height: 7px; width: 7px; }
-.invitation-confetti > span:nth-child(3n + 1) { background: #e9c779; }
-@keyframes invitation-confetti-fall { from { opacity: 1; transform: translate(0, 0) rotate(0); } to { opacity: 0; transform: translate(var(--confetti-x), var(--confetti-y)) rotate(var(--confetti-rotate)); } }
+.invitation-confetti > span { animation: invitation-confetti-fall 1.5s ease-out both; animation-delay: calc(var(--confetti-delay) + 650ms); background: var(--opening-color-1); height: 11px; left: 50%; position: absolute; top: 45%; width: 6px; }
+.invitation-confetti > span:nth-child(3n) { background: var(--opening-color-2); border-radius: 50%; height: 7px; width: 7px; }
+.invitation-confetti > span:nth-child(3n + 1) { background: var(--opening-color-3); }
+.invitation-confetti > .opening-flower { background: none; color: var(--opening-color-1); font-family: sans-serif; font-size: 19px; height: auto; line-height: 1; width: auto; }
+.invitation-confetti > .opening-flower:nth-child(3n) { background: none; color: var(--opening-color-2); }
+.invitation-confetti > .opening-flower:nth-child(3n + 1) { background: none; color: var(--opening-color-3); }
+@keyframes invitation-confetti-fall { 0% { opacity: 0; left: 50%; top: 45%; transform: rotate(0); } 10% { opacity: 1; } 100% { opacity: 0; left: var(--confetti-x); top: var(--confetti-y); transform: rotate(var(--confetti-rotate)); } }
 .website-seal-preview { align-items: center; background: var(--envelope-base); display: flex; justify-content: center; padding: 20px; }
 .invitation-entrance.is-preview { --envelope-width: min(78vw, 360px, 55vh); }
 .invitation-entrance.is-preview, .invitation-entrance.is-preview .invitation-envelope-button { min-height: min(60vh, 500px); }
