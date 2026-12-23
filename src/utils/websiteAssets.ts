@@ -14,15 +14,17 @@ export const assetsForInvitationSection = (
   const inShare = sharePath === path;
   if (usage === 'story') return inStory;
   if (usage === 'share') return inShare;
-  if (usage === 'seal' || usage === 'background') return false;
+  if (usage === 'seal' || usage === 'background' || usage === 'music') return false;
   return inGallery || (!inStory && !inShare);
 });
 
 export const removeInvitationAssetReferences = (document: WebsiteDocument, path: string): WebsiteDocument => ({
   ...document,
-  theme: document.theme.background_photo_path === path
-    ? { ...document.theme, background_photo_path: '' }
-    : document.theme,
+  theme: {
+    ...document.theme,
+    ...(document.theme.background_photo_path === path ? { background_photo_path: '' } : {}),
+    ...(document.theme.music_path === path ? { music_path: '' } : {}),
+  },
   sections: document.sections.map(section => {
     if (section.type === 'gallery' || section.type === 'story') {
       const paths = Array.isArray(section.content.photo_paths)

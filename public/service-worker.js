@@ -55,6 +55,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
 
   if (request.method !== 'GET') return;
+  if (request.destination === 'audio' || (request.headers && request.headers.has('range'))) return;
 
   if (url.origin !== self.location.origin) {
     if (STATIC_BASE && request.destination === 'image' && request.url.startsWith(`${STATIC_BASE}/`)) {

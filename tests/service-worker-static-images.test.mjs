@@ -38,3 +38,26 @@ test('caches R2 codebase images for offline use without caching other cross-orig
   handle({ request: { ...request, url: 'https://images.example.com/events/photo.jpg' }, respondWith: result => { handled = result; } });
   assert.equal(handled, undefined);
 });
+
+test('audio and range requests bypass the service worker cache', async () => {
+  const listeners = new Map();
+  const context = {
+    URL,
+    self: {
+      location: { origin: 'https://app.example.com', href: 'https://app.example.com/service-worker.js' },
+      addEventListener: (name, listener) => listeners.set(name, listener),
+    },
+  };
+  runInNewContext(await readFile(new URL('../public/service-worker.js', import.meta.url), 'utf8'), context);
+  for (const request of [
+    { destination: 'audio', headers: new Headers() },
+    { destination: '', headers: new Headers({ Range: 'bytes=0-4' }) },
+  ]) {
+    let handled = false;
+    listeners.get('fetch')({
+      request: { ...request, method: 'GET', url: 'https://app.example.com/uploads/events/test/track.mp3' },
+      respondWith: () => { handled = true; },
+    });
+    assert.equal(handled, false);
+  }
+});

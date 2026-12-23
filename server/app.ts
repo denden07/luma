@@ -57,9 +57,14 @@ app.use((req, res, next) => {
 if (isR2Storage) {
   app.get<{ '0': string }>('/uploads/*', async (req, res) => {
     try {
-      const { stream, contentType, contentLength } = await imageStream(`/${req.params['0']}`);
+      const { stream, contentType, contentLength, contentRange, acceptRanges } = await imageStream(`/${req.params['0']}`, req.headers.range);
       if (contentType) res.type(contentType);
       if (contentLength !== undefined) res.set('Content-Length', String(contentLength));
+      if (acceptRanges) res.set('Accept-Ranges', acceptRanges);
+      if (contentRange) {
+        res.status(206);
+        res.set('Content-Range', contentRange);
+      }
       stream.on('error', error => {
         console.error('Error streaming image:', error);
         res.destroy(error);
@@ -67,7 +72,9 @@ if (isR2Storage) {
       stream.pipe(res);
     } catch (error) {
       console.error('Error fetching image:', error);
-      res.status(error instanceof Error && error.name === 'NoSuchKey' ? 404 : 500).json({ error: 'Could not load image' });
+      const status = error instanceof Error && error.name === 'NoSuchKey' ? 404
+        : error instanceof Error && error.name === 'InvalidRange' ? 416 : 500;
+      res.status(status).json({ error: 'Could not load file' });
     }
   });
 } else {

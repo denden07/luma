@@ -17,6 +17,10 @@ const websiteAssetUpload = multer({
   limits: { fileSize: 8 * 1024 * 1024, files: 1 },
   fileFilter: (_req, file, callback) => callback(null, ['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)),
 });
+const websiteMusicUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 15 * 1024 * 1024 + 1, files: 1 },
+});
 const reservedSlugs = new Set(['admin', 'api', 'assets', 'dashboard', 'e', 'host', 'login', 'uploads']);
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -27,6 +31,7 @@ export function isWebsiteDocument(value: unknown): value is WebsiteDocument {
   if (value.theme.section_font_id !== undefined && (typeof value.theme.section_font_id !== 'string' || (value.theme.section_font_id !== 'inherit' && !fontPairIds.has(value.theme.section_font_id)))) return false;
   if (value.theme.detail_font_id !== undefined && (typeof value.theme.detail_font_id !== 'string' || (value.theme.detail_font_id !== 'default' && !fontPairIds.has(value.theme.detail_font_id)))) return false;
   if (value.theme.background_photo_path !== undefined && typeof value.theme.background_photo_path !== 'string') return false;
+  if (value.theme.music_path !== undefined && typeof value.theme.music_path !== 'string') return false;
   for (const field of ['heading_size', 'detail_size']) {
     const size = value.theme[field];
     if (size !== undefined && (typeof size !== 'number' || !Number.isInteger(size) || size < 70 || size > 160)) return false;
@@ -137,6 +142,47 @@ router.post('/:eventId/website/assets', websiteAssetUpload.single('asset'), asyn
   } catch (error) {
     console.error('Error uploading invitation asset:', error);
     return res.status(500).json({ error: 'Failed to upload invitation asset' });
+  }
+});
+
+router.post('/:eventId/website/music', (req, res, next) => {
+  websiteMusicUpload.single('asset')(req, res, error => {
+    if (error instanceof multer.MulterError && error.code === 'LIMIT_FILE_SIZE') {
+      return res.status(413).json({ error: 'Music must be 15 MB or smaller.' });
+    }
+    if (error) return next(error);
+    return next();
+  });
+}, async (req, res) => {
+  const { eventId } = req.params;
+  const file = req.file;
+  if (!file) return res.status(400).json({ error: 'Choose an MP3 or M4A audio file.' });
+  if (file.size > 15 * 1024 * 1024) return res.status(413).json({ error: 'Music must be 15 MB or smaller.' });
+  const isMp3 = file.buffer.subarray(0, 3).toString('ascii') === 'ID3' ||
+    (file.buffer.length >= 2 && file.buffer[0] === 0xff && (file.buffer[1] & 0xe0) === 0xe0);
+  const isMp4 = file.buffer.length >= 12 && file.buffer.subarray(4, 8).toString('ascii') === 'ftyp';
+  const format = isMp3 && ['audio/mpeg', 'audio/mp3', 'application/octet-stream'].includes(file.mimetype) ? 'mp3'
+    : isMp4 && ['audio/mp4', 'audio/x-m4a', 'audio/m4a', 'application/octet-stream'].includes(file.mimetype) ? 'm4a' : null;
+  if (!format) return res.status(400).json({ error: 'Choose a valid MP3 or M4A audio file.' });
+
+  try {
+    if (!await hostOwnsEvent(eventId, req.body.host_code)) return res.status(404).json({ error: 'Event not found' });
+    const storagePath = `/events/${eventId}/website-assets/${randomUUID()}.${format}`;
+    await saveImage(storagePath, file.buffer, format === 'mp3' ? 'audio/mpeg' : 'audio/mp4');
+    let result;
+    try {
+      result = await pool.query(
+        'INSERT INTO event_website_assets (event_id, storage_path, original_filename, asset_usage) VALUES ($1, $2, $3, $4) RETURNING id, storage_path, original_filename, asset_usage, created_at',
+        [eventId, storagePath, file.originalname, 'music'],
+      );
+    } catch (error) {
+      await deleteImage(storagePath);
+      throw error;
+    }
+    return res.status(201).json(result.rows[0]);
+  } catch (error) {
+    console.error('Error uploading invitation music:', error);
+    return res.status(500).json({ error: 'Failed to upload invitation music' });
   }
 });
 

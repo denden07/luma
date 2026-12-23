@@ -218,6 +218,9 @@
 
 .website-editor-workspace { align-items: start; display: grid; gap: 32px; grid-template-columns: minmax(400px, 460px) minmax(0, 1fr); margin: 0 auto; max-width: 1440px; overflow-x: visible; overflow-y: clip; padding: 16px 32px 24px; }
 .website-editor-panel { background: #fffdf7; border: 1px solid #d8d1c2; border-radius: 6px; display: flex; flex-direction: column; max-height: calc(100dvh - 32px); position: sticky; top: 16px; }
+.website-music-asset { display: flex; align-items: center; gap: 8px; }
+.website-music-asset button:first-child { flex: 1; text-align: left; overflow-wrap: anywhere; }
+.website-section-fields audio { max-width: 100%; }
 .website-editor-panel-heading { align-items: start; display: flex; justify-content: space-between; }
 .website-editor-panel-heading { padding: 24px 24px 18px; }.website-editor-scroll { display: grid; gap: 18px; overflow-y: auto; overscroll-behavior: contain; padding: 0 24px 24px; scrollbar-gutter: stable; }.editor-collapse-button { display: none; }
 .website-editor-group { background: #fffdf7; border: 1px solid #d8d1c2; border-radius: 4px; min-width: 0; }

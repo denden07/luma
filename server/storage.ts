@@ -75,11 +75,11 @@ export async function deleteImage(path: string): Promise<void> {
   }
 }
 
-export async function imageStream(path: string): Promise<{ stream: Readable; contentType?: string; contentLength?: number }> {
+export async function imageStream(path: string, range?: string): Promise<{ stream: Readable; contentType?: string; contentLength?: number; contentRange?: string; acceptRanges?: string }> {
   if (client && r2Config) {
-    const object = await client.send(new GetObjectCommand({ Bucket: r2Config.bucket, Key: keyFor(path) }));
+    const object = await client.send(new GetObjectCommand({ Bucket: r2Config.bucket, Key: keyFor(path), ...(range ? { Range: range } : {}) }));
     if (!(object.Body instanceof Readable)) throw new Error('R2 did not return a readable image');
-    return { stream: object.Body, contentType: object.ContentType, contentLength: object.ContentLength };
+    return { stream: object.Body, contentType: object.ContentType, contentLength: object.ContentLength, contentRange: object.ContentRange, acceptRanges: object.AcceptRanges };
   }
   const file = localPath(path);
   const info = await stat(file);

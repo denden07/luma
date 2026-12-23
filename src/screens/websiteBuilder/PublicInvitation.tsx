@@ -11,6 +11,8 @@ import { preloadInvitationAssets } from '../../utils/preloadInvitationAssets';
 import { observeInvitationScroll } from '../../utils/invitationScrollCelebration';
 import InvitationDocument from './InvitationDocument';
 import { InvitationEntrance, InvitationLoading } from './InvitationEntrance';
+import InvitationMusic from './InvitationMusic';
+import type { InvitationMusicHandle } from './InvitationMusic';
 
 const PublishedSectionMenu = ({ publishedDocument }: { publishedDocument: WebsiteDocument }) => {
   const [visible, setVisible] = useState(false);
@@ -145,6 +147,7 @@ const PublishedInvitationPage = ({ slug }: { slug: string | undefined }) => {
   const [assetWarning, setAssetWarning] = useState(false);
   const [opened, setOpened] = useState(false);
   const invitationRef = useRef<HTMLElement>(null);
+  const musicRef = useRef<InvitationMusicHandle>(null);
 
   useEffect(() => {
     if (!slug) return;
@@ -226,17 +229,18 @@ const PublishedInvitationPage = ({ slug }: { slug: string | undefined }) => {
   if (isLoading) return <InvitationLoading />;
   if (!website) return <main className="public-invitation-state"><h1>Invitation not found</h1><p>This invitation is unavailable or has not been published yet.</p></main>;
   if (!assetsReady) return <InvitationLoading theme={website.published_document.template_id} />;
-  if (!opened) {
-    const seal = invitationSeal(website.published_document, website.event_name);
-    return <InvitationEntrance document={website.published_document} eventName={website.event_name} text={seal.text} imagePath={seal.imagePath} assetWarning={assetWarning} onOpen={() => setOpened(true)} />;
-  }
-
+  const seal = invitationSeal(website.published_document, website.event_name);
+  const musicPath = website.published_document.theme.music_path;
   return (
+    <>
+    {musicPath && <InvitationMusic ref={musicRef} src={getPhotoUrl(musicPath)} visible={opened} palette={website.published_document.theme.palette_id} />}
+    {!opened ? <InvitationEntrance document={website.published_document} eventName={website.event_name} text={seal.text} imagePath={seal.imagePath} assetWarning={assetWarning} onStart={() => musicRef.current?.start()} onOpen={() => setOpened(true)} /> :
     <main ref={invitationRef} id="published-invitation" tabIndex={-1} aria-label="Published invitation">
       <InvitationDocument document={website.published_document} eventName={website.event_name} eventId={website.event_id} dietaryEnabled={website.rsvp_dietary_notes_enabled} fromEnvelope />
       <ScrollCelebration palette={website.published_document.theme.palette_id} />
       <PublishedSectionMenu publishedDocument={website.published_document} />
-    </main>
+    </main>}
+    </>
   );
 };
 

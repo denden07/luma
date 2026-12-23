@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, ArrowUpRight, Check, ChevronDown, ChevronUp, Copy, 
 import { useBlocker, useNavigate, useParams } from 'react-router-dom';
 import { deleteEventCover, getEventsByHostCode, getPhotoUrl, uploadEventCover } from '../../services/dataService';
 import type { Event } from '../../services/dataService';
-import { createWebsiteDraft, deleteWebsiteAsset, ensureWebsiteSections, getEventWebsite, getWebsiteAssets, publishEventWebsite, saveEventWebsite, uploadWebsiteAsset } from '../../services/websiteService';
+import { createWebsiteDraft, deleteWebsiteAsset, ensureWebsiteSections, getEventWebsite, getWebsiteAssets, publishEventWebsite, saveEventWebsite, uploadWebsiteAsset, uploadWebsiteMusic } from '../../services/websiteService';
 import { invitationSlug, invitationSlugTitle, slugifyInvitationName } from '../../utils/invitationSlug';
 import { invitationWaveDivider } from '../../utils/invitationSections';
 import { invitationTimeline } from '../../utils/invitationTimeline';
@@ -141,7 +141,8 @@ const WebsiteBuilder = () => {
   const [isUploadingCover, setIsUploadingCover] = useState(false);
   const [isRemovingCover, setIsRemovingCover] = useState(false);
   const [websiteAssets, setWebsiteAssets] = useState<WebsiteAsset[]>([]);
-  const [uploadingAssetUsage, setUploadingAssetUsage] = useState<Exclude<WebsiteAssetUsage, 'share'> | null>(null);
+  const [uploadingAssetUsage, setUploadingAssetUsage] = useState<Exclude<WebsiteAssetUsage, 'share' | 'music'> | null>(null);
+  const [isUploadingMusic, setIsUploadingMusic] = useState(false);
   const [deletingAssetId, setDeletingAssetId] = useState<string | null>(null);
   const [assetToDelete, setAssetToDelete] = useState<WebsiteAsset | null>(null);
   const [previewedGalleryAsset, setPreviewedGalleryAsset] = useState<WebsiteAsset | null>(null);
@@ -155,7 +156,7 @@ const WebsiteBuilder = () => {
   const livePreviewRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const blocker = useBlocker(({ currentLocation, nextLocation }) =>
-    isDirty && currentLocation.pathname !== nextLocation.pathname);
+    (isDirty || isUploadingMusic) && currentLocation.pathname !== nextLocation.pathname);
 
   useEffect(() => {
     if (error) notifyError(error);
@@ -254,14 +255,14 @@ const WebsiteBuilder = () => {
   }, [eventId]);
 
   useEffect(() => {
-    if (!isDirty) return;
+    if (!isDirty && !isUploadingMusic) return;
     const warnBeforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = '';
     };
     window.addEventListener('beforeunload', warnBeforeUnload);
     return () => window.removeEventListener('beforeunload', warnBeforeUnload);
-  }, [isDirty]);
+  }, [isDirty, isUploadingMusic]);
 
   if (isLoading) {
     return <main className="website-builder-state"><p>Loading invitation workspace...</p></main>;
@@ -325,6 +326,8 @@ const WebsiteBuilder = () => {
   const galleryAssets = assetsForInvitationSection(websiteAssets, 'gallery', storyPhotoPaths, galleryPhotoPaths, shareImagePath);
   const sealAssets = websiteAssets.filter(asset => asset.asset_usage === 'seal');
   const backgroundAssets = websiteAssets.filter(asset => asset.asset_usage === 'background');
+  const musicAssets = websiteAssets.filter(asset => asset.asset_usage === 'music');
+  const musicPath = document?.theme.music_path || '';
   const backgroundPhotoPath = document?.theme.background_photo_path || '';
   const canUseCoverAsDefault = document?.theme.background_photo_path === undefined && Boolean(typeof heroContent.cover_photo_path === 'string' && heroContent.cover_photo_path.trim());
   const seal = document ? invitationSeal(document, event.name) : { text: '', imagePath: '' };
@@ -363,7 +366,7 @@ const WebsiteBuilder = () => {
     markDirty();
   };
 
-  const updateTheme = (field: 'palette_id' | 'font_pair_id' | 'section_font_id' | 'detail_font_id' | 'background_photo_path', value: string) => {
+  const updateTheme = (field: 'palette_id' | 'font_pair_id' | 'section_font_id' | 'detail_font_id' | 'background_photo_path' | 'music_path', value: string) => {
     if (!document) return;
     setDocument({ ...document, theme: { ...document.theme, [field]: value } });
     markDirty();
@@ -439,7 +442,7 @@ const WebsiteBuilder = () => {
     markDirty();
   };
 
-  const uploadInvitationImage = async (file: File | null, destination: Exclude<WebsiteAssetUsage, 'share'>) => {
+  const uploadInvitationImage = async (file: File | null, destination: Exclude<WebsiteAssetUsage, 'share' | 'music'>) => {
     const hostCode = getHostCode();
     if (!file) return;
     if (!hostCode) {
@@ -480,10 +483,37 @@ const WebsiteBuilder = () => {
     }
   };
 
+  const uploadMusic = async (file: File | null) => {
+    if (!file) return;
+    if (isUploadingMusic || isPublishing) return;
+    const hostCode = getHostCode();
+    if (!hostCode) {
+      notifyError('Host access is required to upload music.');
+      return;
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      notifyError('Music must be 15 MB or smaller.');
+      return;
+    }
+    setIsUploadingMusic(true);
+    try {
+      const asset = await uploadWebsiteMusic(event.id, hostCode, file);
+      setWebsiteAssets(current => [asset, ...current]);
+      setDocument(current => current ? { ...current, theme: { ...current.theme, music_path: asset.storage_path } } : current);
+      markDirty();
+      notifySuccess('Music uploaded. Save Draft or publish to keep your selection.');
+    } catch (error) {
+      console.error('Could not upload invitation music:', error);
+      notifyError(error instanceof Error ? error.message : 'Could not upload invitation music.');
+    } finally {
+      setIsUploadingMusic(false);
+    }
+  };
+
   const deleteInvitationImage = async (asset: WebsiteAsset) => {
     const hostCode = getHostCode();
     if (!hostCode || !document) {
-      notifyError('Host access is required to delete invitation photos.');
+      notifyError('Host access is required to delete invitation assets.');
       return;
     }
     if (deletingAssetId) return;
@@ -495,9 +525,10 @@ const WebsiteBuilder = () => {
       markDirty();
       setPreviewedGalleryAsset(null);
       setAssetToDelete(null);
-      notifySuccess('Photo deleted. Save Draft to keep changes to the invitation.');
-    } catch {
-      notifyError('Could not delete the invitation image. Please try again.');
+      notifySuccess(`${asset.asset_usage === 'music' ? 'Music' : 'Photo'} deleted. Save Draft to keep changes to the invitation.`);
+    } catch (error) {
+      console.error('Could not delete invitation asset:', error);
+      notifyError(`Could not delete the invitation ${asset.asset_usage === 'music' ? 'music' : 'image'}. Please try again.`);
     } finally {
       setDeletingAssetId(null);
     }
@@ -598,6 +629,10 @@ const WebsiteBuilder = () => {
   };
 
   const publishWebsite = async () => {
+    if (isUploadingMusic) {
+      notifyError('Wait for the music upload to finish before publishing.');
+      return;
+    }
     const hostCode = getHostCode();
     if (!hostCode || !document) {
       notifyError('Host access is required to publish this invitation.');
@@ -732,6 +767,22 @@ const WebsiteBuilder = () => {
           </label>}
           <SectionTypographyControls section={hero} theme={document?.theme} label="Cover" onChange={updateTypography} />
           </div>
+          </EditorGroup>
+          <EditorGroup title="Music">
+            <div className="website-section-fields">
+              <p>Optional background music starts when guests open the envelope. Upload an MP3 or M4A up to 15 MB.</p>
+              <p role="status">{musicPath ? `Selected: ${musicAssets.find(asset => asset.storage_path === musicPath)?.original_filename || 'Music'}` : 'No music selected.'}</p>
+              <label className="website-gallery-upload" htmlFor="invitation-music-upload">
+                <span role={isUploadingMusic ? 'status' : undefined}>{isUploadingMusic ? 'Uploading music...' : 'Upload music'}</span>
+                <input id="invitation-music-upload" type="file" accept=".mp3,.m4a,audio/mpeg,audio/mp4,audio/x-m4a" disabled={isUploadingMusic || isPublishing} onChange={input => { void uploadMusic(input.target.files?.[0] ?? null); input.target.value = ''; }} />
+              </label>
+              {musicPath && <><audio controls preload="none" src={getPhotoUrl(musicPath)}>Your browser cannot preview this audio.</audio><button type="button" className="add-entourage-group" onClick={() => updateTheme('music_path', '')}>Remove music from invitation</button></>}
+              {musicAssets.map(asset => <div className="website-music-asset" key={asset.id}>
+                <button type="button" disabled={deletingAssetId === asset.id} onClick={() => updateTheme('music_path', asset.storage_path)} aria-pressed={musicPath === asset.storage_path}>{musicPath === asset.storage_path ? 'Selected' : 'Use'}: {asset.original_filename}</button>
+                <button type="button" disabled={deletingAssetId !== null} onClick={() => setAssetToDelete(asset)} aria-label={`Delete ${asset.original_filename}`}><Trash2 size={16} aria-hidden="true" /></button>
+              </div>)}
+              <p>Publish the invitation to update what guests hear.</p>
+            </div>
           </EditorGroup>
           <EditorGroup title="Background photo" detailsRef={backgroundGroupRef}>
           <div className="website-section-fields">
@@ -1062,8 +1113,8 @@ const WebsiteBuilder = () => {
             <label htmlFor="invitation-slug">Invitation URL
               <span className="website-slug-input"><span title={`${window.location.host}/${event.id}-`}>{window.location.host}/{event.id}-</span><input id="invitation-slug" value={slug} maxLength={83} onChange={(input) => { setSlug(slugifyInvitationName(input.target.value)); setHasEditedSlug(true); }} required /><button type="button" onClick={copyInvitationUrl} aria-label="Copy invitation URL" title="Copy invitation URL"><Copy size={16} aria-hidden="true" /></button></span>
             </label>
-            <button type="button" className="website-save-draft-button" disabled={!isDirty || saveState === 'saving' || isPublishing} onClick={saveCurrentDraft}><Check size={17} aria-hidden="true" /> Save Draft</button>
-            <button type="submit" className="website-publish-button" disabled={isPublishing}>
+            <button type="button" className="website-save-draft-button" disabled={!isDirty || saveState === 'saving' || isPublishing || isUploadingMusic} onClick={saveCurrentDraft}><Check size={17} aria-hidden="true" /> Save Draft</button>
+            <button type="submit" className="website-publish-button" disabled={isPublishing || isUploadingMusic}>
               <Globe2 size={17} aria-hidden="true" />
               {isPublishing ? 'Publishing...' : 'Publish invitation'}
             </button>
@@ -1096,17 +1147,17 @@ const WebsiteBuilder = () => {
         {document && <InvitationEntrance document={document} eventName={event.name} text={seal.text} imagePath={seal.imagePath} assetWarning={false} onOpen={() => setIsEnvelopePreviewOpen(false)} preview />}
         <button type="button" className="website-envelope-preview-close" onClick={() => setIsEnvelopePreviewOpen(false)}>Close preview</button>
       </Modal>
-      <Modal isOpen={Boolean(assetToDelete)} onClose={() => { if (!deletingAssetId) setAssetToDelete(null); }} className="website-unsaved-modal" ariaLabel="Delete invitation photo">
-        <h2>Delete invitation photo?</h2>
+      <Modal isOpen={Boolean(assetToDelete)} onClose={() => { if (!deletingAssetId) setAssetToDelete(null); }} className="website-unsaved-modal" ariaLabel={`Delete invitation ${assetToDelete?.asset_usage === 'music' ? 'music' : 'photo'}`}>
+        <h2>Delete invitation {assetToDelete?.asset_usage === 'music' ? 'music' : 'photo'}?</h2>
         <p>This permanently deletes {assetToDelete?.original_filename} immediately. If it is used on your published invitation, it may disappear there before you publish a replacement.</p>
         <div>
           <button type="button" disabled={deletingAssetId !== null} onClick={() => setAssetToDelete(null)}>Cancel</button>
-          <button type="button" disabled={deletingAssetId !== null} onClick={() => { if (assetToDelete) void deleteInvitationImage(assetToDelete); }}>{deletingAssetId ? 'Deleting...' : 'Delete photo'}</button>
+          <button type="button" disabled={deletingAssetId !== null} onClick={() => { if (assetToDelete) void deleteInvitationImage(assetToDelete); }}>{deletingAssetId ? 'Deleting...' : assetToDelete?.asset_usage === 'music' ? 'Delete music' : 'Delete photo'}</button>
         </div>
       </Modal>
       <Modal isOpen={blocker.state === 'blocked'} onClose={() => { if (blocker.state === 'blocked') blocker.reset(); }} className="website-unsaved-modal" ariaLabel="Unsaved invitation changes">
         <h2>Leave without saving?</h2>
-        <p>Your invitation draft has unsaved changes. Save Draft before leaving to keep them.</p>
+        <p>{isUploadingMusic ? 'Music is still uploading. Leaving may discard your selection.' : 'Your invitation draft has unsaved changes. Save Draft before leaving to keep them.'}</p>
         <div>
           <button type="button" onClick={() => { if (blocker.state === 'blocked') blocker.reset(); }}>Keep editing</button>
           <button type="button" onClick={() => { if (blocker.state === 'blocked') blocker.proceed(); }}>Leave without saving</button>

@@ -36,6 +36,8 @@ test('website API accepts legacy and new heading styles and rejects invalid styl
     assert.equal(await save({ ...document.theme, detail_font_id: 'default' }), 404);
     assert.equal(await save({ ...document.theme, background_photo_path: '/background.jpg' }), 404);
     assert.equal(await save({ ...document.theme, background_photo_path: 123 }), 400);
+    assert.equal(await save({ ...document.theme, music_path: '/events/event/track.mp3' }), 404);
+    assert.equal(await save({ ...document.theme, music_path: 123 }), 400);
     assert.equal(await save({ ...document.theme, detail_font_id: 'invalid' }), 400);
     assert.equal(await save({ ...document.theme, section_font_id: 'invalid' }), 400);
     assert.equal(await save({ ...document.theme, font_pair_id: 'invalid' }), 400);

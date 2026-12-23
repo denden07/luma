@@ -13,8 +13,8 @@ const asset = (id: string, asset_usage: WebsiteAsset['asset_usage']): WebsiteAss
 });
 
 test('new invitation uploads appear only in their chosen image picker', () => {
-  const assets = [asset('story', 'story'), asset('gallery', 'gallery'), asset('share', 'share'), asset('seal', 'seal'), asset('background', 'background')];
-  for (const usage of ['story', 'gallery', 'share', 'seal', 'background'] as const) {
+  const assets = [asset('story', 'story'), asset('gallery', 'gallery'), asset('share', 'share'), asset('seal', 'seal'), asset('background', 'background'), asset('music', 'music')];
+  for (const usage of ['story', 'gallery', 'share', 'seal', 'background', 'music'] as const) {
     assert.deepEqual(assetsForInvitationSection(assets, usage, [], [], '').map(item => item.id), [usage]);
   }
 });
@@ -28,6 +28,20 @@ test('existing shared image references remain editable without exposing legacy u
   assert.deepEqual(assetsForInvitationSection(assets, 'gallery', story, gallery, share).map(item => item.id), ['old-gallery', 'old-unused', 'old-shared']);
   assert.deepEqual(assetsForInvitationSection(assets, 'share', story, gallery, share).map(item => item.id), ['old-share']);
   assert.deepEqual(assetsForInvitationSection(assets, 'seal', story, gallery, share), []);
+  assert.deepEqual(assetsForInvitationSection(assets, 'music', story, gallery, share), []);
+});
+
+test('deleting selected music clears only its draft selection', () => {
+  const document: WebsiteDocument = {
+    schema_version: 1,
+    template_id: 'garden',
+    theme: { palette_id: 'garden', font_pair_id: 'modern', music_path: '/track.mp3', background_photo_path: '/background.jpg' },
+    sections: [{ id: 'hero', type: 'hero', visible: true, content: {} }],
+  };
+  const removed = removeInvitationAssetReferences(document, '/track.mp3');
+  assert.equal(removed.theme.music_path, '');
+  assert.equal(removed.theme.background_photo_path, '/background.jpg');
+  assert.equal(document.theme.music_path, '/track.mp3');
 });
 
 test('deleting the selected background removes its reference without falling back to the cover', () => {

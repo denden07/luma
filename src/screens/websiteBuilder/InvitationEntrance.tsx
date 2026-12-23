@@ -66,13 +66,14 @@ export const InvitationCelebration = ({ effect }: { effect: InvitationEntranceEf
   </span>;
 };
 
-export const InvitationEntrance = ({ document, eventName, text, imagePath, assetWarning, onOpen, preview = false }: {
+export const InvitationEntrance = ({ document, eventName, text, imagePath, assetWarning, onOpen, onStart, preview = false }: {
   document: WebsiteDocument;
   eventName: string;
   text: string;
   imagePath: string;
   assetWarning: boolean;
   onOpen: () => void;
+  onStart?: () => void;
   preview?: boolean;
 }) => {
   const [opening, setOpening] = useState(false);
@@ -147,6 +148,7 @@ export const InvitationEntrance = ({ document, eventName, text, imagePath, asset
   const open = () => {
     if (started.current) return;
     started.current = true;
+    onStart?.();
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       finishOpening();
       return;

@@ -85,6 +85,14 @@ every visit. If assets fail or take too long, guests can
 still open the invitation after 12 seconds; embedded maps load separately. The
 loading screen shows the madeTogether camera and refresh guidance while waiting
 for selected visible invitation images up to that limit.
+Under **Music**, optionally upload an MP3 or M4A (up to 15 MB), preview it,
+and choose or remove a track. Save and publish to update the public invitation.
+Playback starts when a guest opens the envelope, without waiting for the whole
+track; floating controls let them pause or mute it. Browsers or network conditions
+may delay or block playback, in which case guests can try the play button.
+Uploaded tracks can be deleted from the music list; deletion is immediate and
+also affects any published invitation using the track. Run `npm run db:migrate`
+before using this feature on an existing database.
 Saving and publishing show a dismissible confirmation
 banner; failures show an error banner while keeping unsaved edits available.
 

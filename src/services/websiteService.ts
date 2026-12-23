@@ -23,6 +23,7 @@ export interface WebsiteDocument {
     heading_size?: number;
     detail_size?: number;
     background_photo_path?: string;
+    music_path?: string;
   };
   sections: WebsiteSection[];
 }
@@ -186,7 +187,7 @@ export function ensureWebsiteSections(document: WebsiteDocument, eventDate?: str
   return { ...document, sections };
 }
 
-export type WebsiteAssetUsage = 'story' | 'gallery' | 'share' | 'seal' | 'background';
+export type WebsiteAssetUsage = 'story' | 'gallery' | 'share' | 'seal' | 'background' | 'music';
 
 export interface WebsiteAsset {
   id: string;
@@ -209,6 +210,18 @@ export async function uploadWebsiteAsset(eventId: string, hostCode: string, file
   formData.append('asset_usage', usage);
   const response = await fetch(`${API_BASE_URL}/api/events/${eventId}/website/assets`, { method: 'POST', body: formData });
   if (!response.ok) throw new Error('Failed to upload invitation image');
+  return response.json();
+}
+
+export async function uploadWebsiteMusic(eventId: string, hostCode: string, file: File): Promise<WebsiteAsset> {
+  const formData = new FormData();
+  formData.append('host_code', hostCode);
+  formData.append('asset', file);
+  const response = await fetch(`${API_BASE_URL}/api/events/${eventId}/website/music`, { method: 'POST', body: formData });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error(typeof body?.error === 'string' ? body.error : 'Failed to upload music');
+  }
   return response.json();
 }
 
