@@ -91,3 +91,37 @@ test('celebration follows user scrolling, throttles bursts, and respects motion 
     }
   }
 });
+
+test('a preview observes its own scrolling rather than the surrounding page', () => {
+  const preference = Object.assign(new EventTarget(), { matches: false });
+  const body = Object.assign(new EventTarget(), { scrollTop: 0 });
+  const preview = Object.assign(new EventTarget(), { scrollTop: 0 });
+  const fakeWindow = Object.assign(new EventTarget(), { scrollY: 0, matchMedia: () => preference });
+  const originals = new Map(['window', 'document', 'performance', 'HTMLElement'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: fakeWindow });
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: { body, documentElement: { scrollTop: 0 }, visibilityState: 'visible' } });
+  Object.defineProperty(globalThis, 'performance', { configurable: true, value: { now: () => 0 } });
+  Object.defineProperty(globalThis, 'HTMLElement', { configurable: true, value: class {} });
+  let bursts = 0;
+  const stop = observeInvitationScroll(() => { bursts++; }, () => {}, preview);
+  try {
+    fakeWindow.dispatchEvent(new Event('wheel'));
+    body.scrollTop = 100;
+    body.dispatchEvent(new Event('scroll'));
+    assert.equal(bursts, 0);
+    preview.dispatchEvent(new Event('wheel'));
+    preview.scrollTop = 100;
+    preview.dispatchEvent(new Event('scroll'));
+    assert.equal(bursts, 1);
+    stop();
+    preview.scrollTop = 200;
+    preview.dispatchEvent(new Event('scroll'));
+    assert.equal(bursts, 1);
+  } finally {
+    stop();
+    for (const [key, descriptor] of originals) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else Reflect.deleteProperty(globalThis, key);
+    }
+  }
+});

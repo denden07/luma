@@ -375,12 +375,6 @@
 .invitation-preview-device.mobile,
 .invitation-preview-device.tablet { box-sizing: border-box; max-width: 100%; }
 
-.invitation-document-preview .public-invitation-hero { animation: preview-hero-enter 650ms cubic-bezier(.2, .8, .2, 1) both; }
-.invitation-document-preview .public-invitation-section:not(.public-invitation-closing) { animation: preview-section-enter 550ms 120ms ease-out both; }
-.invitation-document-preview .public-invitation-rsvp { animation: preview-section-enter 550ms 180ms ease-out both; }
-@keyframes preview-hero-enter { from { opacity: .35; transform: scale(.985); } to { opacity: 1; transform: scale(1); } }
-@keyframes preview-section-enter { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
-
 /* Let the full responsive document size naturally inside the editor preview. */
 .invitation-preview-device { max-height: none; overflow: visible; width: min(100%, 920px); }
 .invitation-preview-device.mobile { width: min(100%, 376px); }
@@ -396,6 +390,12 @@
 .invitation-preview-device { container-name: invitation-device; container-type: size; }
 .invitation-preview-device .public-invitation-background { height: 100cqh; margin-bottom: -100cqh; }
 .invitation-preview-device:is(.mobile, .tablet) .public-invitation-hero { min-height: 100cqh; }
+.website-preview-replay { border: 1px solid #799078; color: #264333; font-size: 12px; font-weight: 700; margin-top: 12px; padding: 8px 10px; }
+.website-preview-replay:focus-visible { outline: 2px solid #49604b; outline-offset: 2px; }
+.invitation-preview-device .invitation-entrance.is-preview { --envelope-width: min(84cqw, 560px, 70cqh); height: 100cqh; min-height: 0; }
+.invitation-preview-device .invitation-entrance.is-preview .invitation-envelope-button { height: 100%; min-height: 0; }
+.preview-scroll-celebration { height: 0; pointer-events: none; position: sticky; top: 0; z-index: 19; }
+.preview-scroll-celebration .published-scroll-celebration { height: 100cqh; position: absolute; }
 
 @media (max-width: 720px) {
   .invitation-preview-device.desktop,

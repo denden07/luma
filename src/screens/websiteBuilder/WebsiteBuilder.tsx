@@ -25,6 +25,7 @@ import { useInvitationNotice } from '../../components/useInvitationNotice';
 import templateSampleImage from '../../assets/images/pwa_camera_assets/example-filter-photo.jpg';
 import InvitationDocument from './InvitationDocument';
 import { InvitationEntrance, InvitationSeal } from './InvitationEntrance';
+import { ScrollCelebration } from './PublicInvitation';
 import Modal from '../../components/Modal';
 import './WebsiteBuilder.css';
 
@@ -130,7 +131,10 @@ const WebsiteBuilder = () => {
   const [isDirty, setIsDirty] = useState(false);
   const [slug, setSlug] = useState('');
   const [hasEditedSlug, setHasEditedSlug] = useState(false);
-  const [previewMode, setPreviewMode] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
+  const [previewMode, setPreviewMode] = useState<'desktop' | 'tablet' | 'mobile'>('mobile');
+  const [previewOpened, setPreviewOpened] = useState(false);
+  const [previewReplay, setPreviewReplay] = useState(0);
+  const [previewElement, setPreviewElement] = useState<HTMLDivElement | null>(null);
   const [isEditorCollapsed, setIsEditorCollapsed] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const [isUploadingCover, setIsUploadingCover] = useState(false);
@@ -201,6 +205,7 @@ const WebsiteBuilder = () => {
     setPreviewedGalleryAsset(null);
     setIsCoverPreviewOpen(false);
     setIsEnvelopePreviewOpen(false);
+    setPreviewOpened(false);
 
     if (!eventId || !hostCode) {
       setError('This event is unavailable.');
@@ -1043,8 +1048,14 @@ const WebsiteBuilder = () => {
         </form>
 
         <div className="website-live-preview" aria-label="Live invitation preview">
-          <div className="website-preview-toolbar"><span className="website-preview-label"><Eye size={16} aria-hidden="true" /> Live preview</span><span><button type="button" className={previewMode === 'desktop' ? 'active' : ''} onClick={() => setPreviewMode('desktop')} aria-label="Desktop preview" title="Desktop preview"><Monitor size={17} aria-hidden="true" /></button><button type="button" className={previewMode === 'tablet' ? 'active' : ''} onClick={() => setPreviewMode('tablet')} aria-label="Tablet preview" title="Tablet preview"><Tablet size={17} aria-hidden="true" /></button><button type="button" className={previewMode === 'mobile' ? 'active' : ''} onClick={() => setPreviewMode('mobile')} aria-label="Mobile preview" title="Mobile preview"><Smartphone size={17} aria-hidden="true" /></button></span></div>
-          <div className={`invitation-preview-device ${previewMode}`} tabIndex={0} aria-label={`${previewMode} invitation preview; scroll to see all sections`}>{document && <InvitationDocument document={document} eventName={event.name} preview />}</div>
+          <div className="website-preview-toolbar"><span className="website-preview-label"><Eye size={16} aria-hidden="true" /> Live preview</span><span><button type="button" className={previewMode === 'desktop' ? 'active' : ''} onClick={() => setPreviewMode('desktop')} aria-label="Desktop preview" title="Desktop preview" aria-pressed={previewMode === 'desktop'}><Monitor size={17} aria-hidden="true" /></button><button type="button" className={previewMode === 'tablet' ? 'active' : ''} onClick={() => setPreviewMode('tablet')} aria-label="Tablet preview" title="Tablet preview" aria-pressed={previewMode === 'tablet'}><Tablet size={17} aria-hidden="true" /></button><button type="button" className={previewMode === 'mobile' ? 'active' : ''} onClick={() => setPreviewMode('mobile')} aria-label="Mobile preview" title="Mobile preview" aria-pressed={previewMode === 'mobile'}><Smartphone size={17} aria-hidden="true" /></button></span></div>
+          <button type="button" className="website-preview-replay" onClick={() => { previewElement?.scrollTo({ top: 0, behavior: 'instant' }); setPreviewOpened(false); setPreviewReplay(current => current + 1); }}>Replay opening</button>
+          <div ref={setPreviewElement} className={`invitation-preview-device ${previewMode}`} tabIndex={0} aria-label={`${previewMode} invitation preview; scroll to see all sections`}>
+            {document && (previewOpened ? <>
+              {previewElement && <div className="preview-scroll-celebration"><ScrollCelebration palette={document.theme.palette_id} scrollRoot={previewElement} /></div>}
+              <InvitationDocument document={document} eventName={event.name} preview fromEnvelope />
+            </> : <InvitationEntrance key={previewReplay} document={document} eventName={event.name} text={seal.text} imagePath={seal.imagePath} assetWarning={false} onOpen={() => setPreviewOpened(true)} preview />)}
+          </div>
         </div>
       </section>
       <Modal isOpen={Boolean(previewedGalleryAsset)} onClose={() => setPreviewedGalleryAsset(null)} className="website-image-preview-modal">

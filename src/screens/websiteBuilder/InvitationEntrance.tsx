@@ -132,7 +132,7 @@ export const InvitationEntrance = ({ document, eventName, text, imagePath, asset
 
   const Container = preview ? 'div' : 'main';
   return <Container className={`invitation-entrance invitation-entrance-theme-${document.template_id} entrance-palette-${document.theme.palette_id} ${opening ? 'is-opening' : ''} ${preview ? 'is-preview' : ''}`}>
-    <button className="invitation-envelope-button" type="button" onClick={open} aria-label="Open invitation" aria-describedby={`${headingId}${assetWarning ? ` ${warningId}` : ''}`} autoFocus>
+    <button className="invitation-envelope-button" type="button" onClick={open} aria-label="Open invitation" aria-describedby={`${headingId}${assetWarning ? ` ${warningId}` : ''}`} autoFocus={!preview}>
       <span id={headingId} className={`invitation-envelope-heading ${heading.length > 35 ? 'is-long' : heading.length > 22 ? 'is-medium' : ''}`}>
         {words.map((word, index) => <span key={index} style={{ animationDelay: `${Math.min(index, 8) * 90}ms` }}>{word}</span>)}
       </span>

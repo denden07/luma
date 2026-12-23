@@ -101,7 +101,7 @@ type CelebrationParticle = {
   };
 };
 
-const ScrollCelebration = ({ palette }: { palette: string }) => {
+export const ScrollCelebration = ({ palette, scrollRoot }: { palette: string; scrollRoot?: HTMLElement }) => {
   const [particles, setParticles] = useState<CelebrationParticle[]>([]);
 
   useEffect(() => {
@@ -126,12 +126,12 @@ const ScrollCelebration = ({ palette }: { palette: string }) => {
     }, () => {
       if (timer !== undefined) window.clearTimeout(timer);
       setParticles([]);
-    });
+    }, scrollRoot);
     return () => {
       if (timer !== undefined) window.clearTimeout(timer);
       stopObserving();
     };
-  }, []);
+  }, [scrollRoot]);
 
   return <div className={`published-scroll-celebration invitation-ui-${palette}`} aria-hidden="true">
     {particles.map(particle => <span key={particle.id} className={particle.flower ? 'celebration-flower' : 'celebration-confetti'} style={particle.style}>{particle.flower ? '✿' : ''}</span>)}
