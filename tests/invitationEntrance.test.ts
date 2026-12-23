@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
-import { invitationCoverGeometry, invitationEntranceAssetPaths, invitationEntranceEffect, invitationEntranceFontRequests, invitationEntranceHeading, invitationSeal, invitationSealFont, observeInvitationReveal } from '../src/utils/invitationEntrance';
+import { invitationCoverGeometry, invitationEntranceAssetPaths, invitationEntranceEffect, invitationEntranceFontRequests, invitationEntranceHeading, invitationSeal, invitationSealFont, lockInvitationScroll, observeInvitationReveal } from '../src/utils/invitationEntrance';
 import { preloadInvitationAssets } from '../src/utils/preloadInvitationAssets';
 import type { WebsiteDocument } from '../src/services/websiteService';
 
@@ -96,6 +96,48 @@ test('opening waits for the cover animation, with cleanup and a timeout fallback
     console.warn = originalWarn;
     if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow);
     else Reflect.deleteProperty(globalThis, 'window');
+  }
+});
+
+test('envelope scroll lock restores existing styles and allows pinch gestures', () => {
+  const originalDocument = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  const createStyle = () => {
+    const values = new Map<string, { value: string; priority: string }>();
+    return {
+      getPropertyValue: (property: string) => values.get(property)?.value ?? '',
+      getPropertyPriority: (property: string) => values.get(property)?.priority ?? '',
+      setProperty: (property: string, value: string, priority = '') => { values.set(property, { value, priority }); },
+      removeProperty: (property: string) => { values.delete(property); },
+    };
+  };
+  const htmlStyle = createStyle();
+  const bodyStyle = createStyle();
+  htmlStyle.setProperty('overflow-x', 'clip', 'important');
+  bodyStyle.setProperty('overflow-y', 'scroll');
+  const fakeDocument = Object.assign(new EventTarget(), { documentElement: { style: htmlStyle }, body: { style: bodyStyle } });
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: fakeDocument });
+  const touchMove = (count: number) => {
+    const event = new Event('touchmove', { cancelable: true });
+    Object.defineProperty(event, 'touches', { value: Array(count).fill({}) });
+    fakeDocument.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  try {
+    const unlock = lockInvitationScroll();
+    assert.equal(htmlStyle.getPropertyValue('overflow-x'), 'hidden');
+    assert.equal(bodyStyle.getPropertyValue('overflow-y'), 'hidden');
+    assert.equal(touchMove(1), true);
+    assert.equal(touchMove(2), false);
+    unlock();
+    assert.equal(htmlStyle.getPropertyValue('overflow-x'), 'clip');
+    assert.equal(htmlStyle.getPropertyPriority('overflow-x'), 'important');
+    assert.equal(htmlStyle.getPropertyValue('overflow-y'), '');
+    assert.equal(bodyStyle.getPropertyValue('overflow-y'), 'scroll');
+    assert.equal(bodyStyle.getPropertyValue('overflow-x'), '');
+    assert.equal(touchMove(1), false);
+  } finally {
+    if (originalDocument) Object.defineProperty(globalThis, 'document', originalDocument);
+    else Reflect.deleteProperty(globalThis, 'document');
   }
 });
 

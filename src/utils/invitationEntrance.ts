@@ -16,6 +16,26 @@ export const invitationEntranceEffect = (document: WebsiteDocument): InvitationE
   return effect === 'flowers' || effect === 'both' || effect === 'none' ? effect : 'confetti';
 };
 
+export const lockInvitationScroll = (): (() => void) => {
+  const styles = [document.documentElement.style, document.body.style].flatMap(style =>
+    ['overflow-x', 'overflow-y'].map(property => ({
+      style, property, value: style.getPropertyValue(property), priority: style.getPropertyPriority(property),
+    })),
+  );
+  styles.forEach(({ style, property }) => style.setProperty(property, 'hidden'));
+  const onTouchMove = (event: TouchEvent) => {
+    if (event.touches.length === 1 && event.cancelable) event.preventDefault();
+  };
+  document.addEventListener('touchmove', onTouchMove, { passive: false });
+  return () => {
+    document.removeEventListener('touchmove', onTouchMove);
+    styles.forEach(({ style, property, value, priority }) => {
+      if (value) style.setProperty(property, value, priority);
+      else style.removeProperty(property);
+    });
+  };
+};
+
 export const observeInvitationReveal = (card: EventTarget, onFinish: () => void): (() => void) => {
   let finished = false;
   const finish = () => {

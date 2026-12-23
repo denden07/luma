@@ -13,8 +13,10 @@
 .invitation-loading-spinner { animation: invitation-loading-spin 1s linear infinite; border: 2px solid currentColor; border-radius: 50%; border-right-color: transparent; height: 24px; width: 24px; }
 @keyframes invitation-loading-spin { to { transform: rotate(360deg); } }
 
-.invitation-entrance { --envelope-width: min(84vw, 560px, 80vh); --envelope-grain: repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0, rgba(255,255,255,.025) 1px, transparent 1px, transparent 4px), repeating-linear-gradient(90deg, rgba(0,0,0,.025) 0, rgba(0,0,0,.025) 1px, transparent 1px, transparent 5px); background: radial-gradient(ellipse at center, var(--envelope-base), var(--envelope-fold)); min-height: 100dvh; overflow: hidden; position: relative; }
-.invitation-envelope-button { background: transparent; border: 0; color: var(--envelope-ink); cursor: pointer; display: grid; font: inherit; min-height: 100dvh; overflow: hidden; padding: 32px; place-items: center; position: relative; text-align: center; width: 100%; }
+.invitation-entrance { --envelope-width: min(84vw, 560px, 80vh); --envelope-grain: repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0, rgba(255,255,255,.025) 1px, transparent 1px, transparent 4px), repeating-linear-gradient(90deg, rgba(0,0,0,.025) 0, rgba(0,0,0,.025) 1px, transparent 1px, transparent 5px); background: radial-gradient(ellipse at center, var(--envelope-base), var(--envelope-fold)); min-height: 100vh; min-height: 100dvh; overflow: hidden; overflow: clip; position: relative; }
+.invitation-entrance:not(.is-preview) { height: 100vh; height: 100dvh; }
+.invitation-envelope-button { background: transparent; border: 0; color: var(--envelope-ink); cursor: pointer; display: grid; font: inherit; min-height: 100vh; min-height: 100dvh; padding: 32px; place-items: center; position: relative; text-align: center; width: 100%; }
+.invitation-entrance:not(.is-preview) .invitation-envelope-button { height: 100%; min-height: 0; }
 .invitation-envelope-button:focus-visible { outline: 3px solid var(--seal-base); outline-offset: -6px; }
 .invitation-envelope-heading { display: flex; flex-wrap: wrap; font-family: var(--font-editorial); font-size: clamp(32px, 7vw, 72px); font-weight: 600; gap: 0 .24em; justify-content: center; left: 16px; line-height: 1.05; overflow-wrap: anywhere; pointer-events: none; position: absolute; right: 16px; top: clamp(16px, 5vh, 48px); }
 .invitation-envelope-heading.is-medium { font-size: clamp(24px, 5.5vw, 52px); }

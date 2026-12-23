@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react';
 import brandIcon from '../../assets/images/ico.png';
 import { getPhotoUrl } from '../../services/dataService';
 import type { WebsiteDocument, WebsiteTemplateId } from '../../services/websiteService';
-import { invitationCoverGeometry, invitationEntranceEffect, invitationEntranceHeading, invitationSealFont, observeInvitationReveal } from '../../utils/invitationEntrance';
+import { invitationCoverGeometry, invitationEntranceEffect, invitationEntranceHeading, invitationSealFont, lockInvitationScroll, observeInvitationReveal } from '../../utils/invitationEntrance';
 import { observeMediaQuery } from '../../utils/mediaQuery';
 import type { InvitationEntranceEffect } from '../../utils/invitationEntrance';
 import type { InvitationFont } from '../../utils/invitationTypography';
@@ -92,6 +92,9 @@ export const InvitationEntrance = ({ document, eventName, text, imagePath, asset
     completed.current = true;
     onOpen();
   }, [onOpen]);
+  useLayoutEffect(() => {
+    if (!preview) return lockInvitationScroll();
+  }, [preview]);
   useEffect(() => {
     if (!opening || !cardRef.current) return;
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
