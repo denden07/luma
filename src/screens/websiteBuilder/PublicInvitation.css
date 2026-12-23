@@ -6,15 +6,24 @@
 }
 
 .public-invitation { scroll-behavior: smooth; }
-.published-section-navigation { bottom: max(18px, calc(env(safe-area-inset-bottom) + 14px)); position: fixed; right: max(18px, calc(env(safe-area-inset-right) + 14px)); z-index: 20; }
-.published-section-navigation > button { align-items: center; background: #263a32; border: 2px solid #fffdf7; border-radius: 50%; box-shadow: 0 6px 22px rgba(0, 0, 0, .27); color: #fffdf7; cursor: pointer; display: flex; height: 56px; justify-content: center; margin-left: auto; width: 56px; }
-.published-section-navigation > nav { background: #fffdf7; border: 1px solid #bdc5b9; border-radius: 12px; box-shadow: 0 10px 28px rgba(0, 0, 0, .25); box-sizing: border-box; display: grid; margin-bottom: 12px; max-height: min(60dvh, 360px); overflow-y: auto; padding: 8px; width: min(280px, calc(100vw - 36px)); }
+.published-section-navigation, .published-scroll-celebration { --ui-button: #264333; --ui-button-ink: #fffdf7; --ui-panel: #fffdf7; --ui-panel-ink: #264333; --ui-panel-hover: #dce7d8; --ui-focus: #d9bf72; --celebration-color-1: #49604b; --celebration-color-2: #d9bf72; --celebration-color-3: #f3c7b9; }
+.invitation-ui-classic { --ui-button: #8d5b48; --ui-button-ink: #fffaf1; --ui-panel: #fffaf1; --ui-panel-ink: #3b2a20; --ui-panel-hover: #f0dfc8; --ui-focus: #8d5b48; --celebration-color-1: #8d5b48; --celebration-color-2: #d2a67d; --celebration-color-3: #e8bcb4; }
+.invitation-ui-modern { --ui-button: #1d211c; --ui-button-ink: #e1c86b; --ui-panel: #292e27; --ui-panel-ink: #fffdf7; --ui-panel-hover: #454b3b; --ui-focus: #e1c86b; --celebration-color-1: #e1c86b; --celebration-color-2: #fffdf7; --celebration-color-3: #8d9f82; }
+.published-section-navigation { position: fixed; right: max(18px, calc(env(safe-area-inset-right) + 14px)); top: max(18px, calc(env(safe-area-inset-top) + 14px)); z-index: 20; }
+.published-section-navigation > button { align-items: center; background: var(--ui-button); border: 2px solid var(--ui-button-ink); border-radius: 50%; box-shadow: 0 6px 22px rgba(0, 0, 0, .27); color: var(--ui-button-ink); cursor: pointer; display: flex; height: 56px; justify-content: center; margin-left: auto; width: 56px; }
+.published-section-navigation > nav { background: var(--ui-panel); border: 1px solid var(--ui-button); border-radius: 12px; box-shadow: 0 10px 28px rgba(0, 0, 0, .25); box-sizing: border-box; display: grid; margin-top: 12px; max-height: min(60dvh, 360px); overflow-y: auto; padding: 8px; width: min(280px, calc(100vw - 36px)); }
 .published-section-navigation > nav[hidden] { display: none; }
-.published-section-navigation a { border-radius: 6px; color: #263a32; font-size: 15px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; padding: 10px 12px; text-decoration: none; }
-.published-section-navigation a:last-child { border-top: 1px solid #bdc5b9; margin-top: 4px; }
-.published-section-navigation a:hover { background: #dce7d8; }
-.published-section-navigation a:focus-visible, .published-section-navigation > button:focus-visible { outline: 3px solid #d9bf72; outline-offset: 3px; }
-@media print { .published-section-navigation { display: none; } }
+.published-section-navigation a { border-radius: 6px; color: var(--ui-panel-ink); font-size: 15px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; padding: 10px 12px; text-decoration: none; }
+.published-section-navigation a:last-child { border-top: 1px solid var(--ui-button); margin-top: 4px; }
+.published-section-navigation a:hover { background: var(--ui-panel-hover); }
+.published-section-navigation a:focus-visible, .published-section-navigation > button:focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 2px; }
+.published-scroll-celebration { inset: 0; overflow: hidden; pointer-events: none; position: fixed; z-index: 19; }
+.published-scroll-celebration > span { animation: scroll-celebration-fall 1.6s ease-out both; color: var(--celebration-color); position: absolute; }
+.published-scroll-celebration .celebration-confetti { background: currentColor; border-radius: 2px; height: 10px; width: 6px; }
+.published-scroll-celebration .celebration-flower { font-family: sans-serif; font-size: 18px; line-height: 1; }
+@keyframes scroll-celebration-fall { from { opacity: 0; transform: translate(0, -20px) rotate(0); } 15% { opacity: .8; } to { opacity: 0; transform: translate(var(--celebration-drift), 110px) rotate(var(--celebration-spin)); } }
+@media (prefers-reduced-motion: reduce) { .published-scroll-celebration { display: none; } }
+@media print { .published-section-navigation, .published-scroll-celebration { display: none; } }
 
 .public-invitation-state {
   background: #f5f1e8;
@@ -107,7 +116,7 @@
 .public-rsvp-modal .public-rsvp-reference { color: #5e6d60; font-size: 11px; overflow-wrap: anywhere; }
 .public-rsvp-modal .public-rsvp-receipt-note { font-size: 12px; margin: 0; }
 .public-invitation-section { box-sizing: border-box; min-height: 240px; padding: 72px max(24px, calc((100vw - 680px) / 2)); text-align: center; }.public-invitation-section p { font-size: calc(18px * var(--invitation-detail-scale, 1)); line-height: 1.7; margin: 0 auto; max-width: 620px; }.public-invitation-section-kicker { font-family: var(--font-editorial); font-size: calc(clamp(30px, 7vw, 54px) * var(--invitation-heading-scale, 1)); line-height: 1; margin-bottom: 22px !important; }.public-invitation-story { background: #fffdf7; }.public-invitation-details { background: #e7dfd1; }.public-invitation-details p + p { margin-top: 8px; }.public-invitation-closing { background: #1d211c; color: #fffdf7; display: grid; font-family: var(--font-editorial); font-size: calc(clamp(30px, 7vw, 56px) * var(--invitation-detail-scale, 1)); line-height: 1.05; }
-.public-invitation-gallery { background: #fffdf7; }.public-gallery-grid { display: grid; gap: 8px; grid-template-columns: repeat(3, 1fr); margin: 28px auto 0; max-width: 720px; }.public-gallery-grid img { aspect-ratio: 1; }.public-gallery-strip { display: flex; gap: 12px; margin: 28px auto 0; max-width: 720px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x mandatory; }.public-gallery-strip img { flex: 0 0 min(72vw, 360px); scroll-snap-align: center; }.public-invitation-entourage { background: #e7dfd1; }.public-invitation-entourage .public-entourage-party h2 { font-family: var(--font-editorial); font-size: calc(clamp(18px, 3cqw, 24px) * var(--invitation-detail-scale, 1)); line-height: 1.2; margin: 0 0 12px; overflow-wrap: break-word; }.public-invitation-entourage ul { list-style: none; margin: 0; padding: 0; }.public-invitation-entourage li { line-height: 1.5; }
+.public-invitation-gallery { background: #fffdf7; }.public-gallery-grid { display: grid; gap: 8px; grid-template-columns: repeat(3, 1fr); margin: 28px auto 0; max-width: 720px; }.public-gallery-grid img { aspect-ratio: 1; }.public-gallery-strip { display: flex; gap: 12px; margin: 28px auto 0; max-width: 720px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x mandatory; }.public-gallery-strip img { flex: 0 0 min(72vw, 360px); scroll-snap-align: center; }.public-invitation-entourage { background: #e7dfd1; }.public-invitation-entourage .public-entourage-party h2 { font-family: var(--role-custom-font, var(--role-section-font, var(--role-base-font, var(--font-editorial)))); font-size: calc(clamp(18px, 3cqw, 24px) * var(--invitation-detail-scale, 1)); line-height: 1.2; margin: 0 0 12px; overflow-wrap: break-word; }.public-invitation-entourage ul { list-style: none; margin: 0; padding: 0; }.public-invitation-entourage li { line-height: 1.5; }
 .public-invitation-entourage .public-entourage-sponsors { margin: 0 auto; max-width: 720px; }
 .public-invitation-entourage .public-entourage-sponsors.has-party { margin-top: 24px; }
 .public-invitation-entourage .public-entourage-sponsors h2 { color: inherit; }
@@ -146,7 +155,7 @@
 .public-invitation > .public-invitation-section:not(.public-invitation-closing) { --invitation-section-bg: var(--invitation-surface); --invitation-divider-bg: var(--invitation-section-bg); background: var(--invitation-section-bg); color: var(--invitation-ink); }
 .public-invitation > .public-invitation-section:nth-of-type(even):not(.public-invitation-closing) { --invitation-section-bg: var(--invitation-muted-surface); }
 .public-invitation .public-invitation-closing { --invitation-divider-bg: var(--invitation-strong); background: var(--invitation-strong); color: #fffdf7; }
-.public-invitation-footer { background: var(--invitation-strong); }
+.public-invitation-footer { background: var(--invitation-strong); border-top: 0; box-shadow: 0 -2px 0 var(--invitation-strong), 0 2px 0 var(--invitation-strong); position: relative; }
 .public-invitation .public-invitation-rsvp { --invitation-divider-bg: var(--invitation-accent); background: var(--invitation-accent); color: #fffdf7; }
 .public-invitation.palette-modern .public-invitation-rsvp { color: #1d211c; }
 .public-invitation.has-background-photo { isolation: isolate; position: relative; }
@@ -333,8 +342,9 @@
 .public-invitation.public-invitation > section[data-transparent-background] { --invitation-divider-bg: transparent; background: transparent; }
 .public-invitation > section:not([data-transparent-background]):has(+ section[data-transparent-background].has-wave-divider) {
   mask-image: linear-gradient(#000, #000), url('../../assets/images/invitation-divider-wave.svg');
-  mask-size: 100% 100%, 100% clamp(48px, 7cqw, 86px);
-  mask-position: center, center calc(100% + 12px);
+  mask-size: 100% calc(100% + clamp(48px, 7cqw, 86px)), 100% clamp(48px, 7cqw, 86px);
+  mask-position: center bottom, center calc(100% + 12px);
+  mask-clip: no-clip;
   mask-repeat: no-repeat;
   mask-composite: subtract;
 }
@@ -527,19 +537,34 @@
 .public-invitation.section-font-cursive .public-invitation-rsvp > div > h2 { font-family: var(--font-handwritten); font-style: normal; font-weight: 400; letter-spacing: normal; text-transform: none; }
 .public-invitation.section-font-elegant-script .public-invitation-section-kicker,
 .public-invitation.section-font-elegant-script .public-invitation-rsvp > div > h2 { font-family: var(--font-elegant-script); font-style: normal; font-weight: 400; letter-spacing: normal; text-transform: none; }
-.public-invitation.detail-font-modern :is(.public-invitation-section:not([data-typography-custom]) :not(.public-invitation-section-kicker), .public-invitation-rsvp:not([data-typography-custom]) > div > p) { font-family: var(--font-primary); }
-.public-invitation.detail-font-editorial :is(.public-invitation-section:not([data-typography-custom]) :not(.public-invitation-section-kicker), .public-invitation-rsvp:not([data-typography-custom]) > div > p) { font-family: var(--font-editorial); }
-.public-invitation.detail-font-classic :is(.public-invitation-section:not([data-typography-custom]) :not(.public-invitation-section-kicker), .public-invitation-rsvp:not([data-typography-custom]) > div > p) { font-family: Georgia, serif; }
-.public-invitation.detail-font-cursive :is(.public-invitation-section:not([data-typography-custom]) :not(.public-invitation-section-kicker), .public-invitation-rsvp:not([data-typography-custom]) > div > p) { font-family: var(--font-handwritten); }
-.public-invitation.detail-font-elegant-script :is(.public-invitation-section:not([data-typography-custom]) :not(.public-invitation-section-kicker), .public-invitation-rsvp:not([data-typography-custom]) > div > p) { font-family: var(--font-elegant-script); }
+.public-invitation.font-modern { --role-base-font: var(--font-primary); }
+.public-invitation.font-editorial { --role-base-font: var(--font-editorial); }
+.public-invitation.font-classic { --role-base-font: Georgia, serif; }
+.public-invitation.font-cursive { --role-base-font: var(--font-handwritten); }
+.public-invitation.font-elegant-script { --role-base-font: var(--font-elegant-script); }
+.public-invitation.section-font-modern { --role-section-font: var(--font-primary); }
+.public-invitation.section-font-editorial { --role-section-font: var(--font-editorial); }
+.public-invitation.section-font-classic { --role-section-font: Georgia, serif; }
+.public-invitation.section-font-cursive { --role-section-font: var(--font-handwritten); }
+.public-invitation.section-font-elegant-script { --role-section-font: var(--font-elegant-script); }
+.public-invitation [data-heading-font="modern"] { --role-custom-font: var(--font-primary); }
+.public-invitation [data-heading-font="editorial"] { --role-custom-font: var(--font-editorial); }
+.public-invitation [data-heading-font="classic"] { --role-custom-font: Georgia, serif; }
+.public-invitation [data-heading-font="cursive"] { --role-custom-font: var(--font-handwritten); }
+.public-invitation [data-heading-font="elegant-script"] { --role-custom-font: var(--font-elegant-script); }
+.public-invitation.detail-font-modern :is(.public-invitation-section:not([data-typography-custom]) :not(.public-invitation-section-kicker, .public-entourage-party h2), .public-invitation-rsvp:not([data-typography-custom]) > div > p) { font-family: var(--font-primary); }
+.public-invitation.detail-font-editorial :is(.public-invitation-section:not([data-typography-custom]) :not(.public-invitation-section-kicker, .public-entourage-party h2), .public-invitation-rsvp:not([data-typography-custom]) > div > p) { font-family: var(--font-editorial); }
+.public-invitation.detail-font-classic :is(.public-invitation-section:not([data-typography-custom]) :not(.public-invitation-section-kicker, .public-entourage-party h2), .public-invitation-rsvp:not([data-typography-custom]) > div > p) { font-family: Georgia, serif; }
+.public-invitation.detail-font-cursive :is(.public-invitation-section:not([data-typography-custom]) :not(.public-invitation-section-kicker, .public-entourage-party h2), .public-invitation-rsvp:not([data-typography-custom]) > div > p) { font-family: var(--font-handwritten); }
+.public-invitation.detail-font-elegant-script :is(.public-invitation-section:not([data-typography-custom]) :not(.public-invitation-section-kicker, .public-entourage-party h2), .public-invitation-rsvp:not([data-typography-custom]) > div > p) { font-family: var(--font-elegant-script); }
 
 .public-invitation-section-kicker { --invitation-detail-scale: var(--invitation-heading-scale, 1); }
 .public-invitation-rsvp > div > p:not(.public-invitation-rsvp-kicker) { font-size: calc(1em * var(--invitation-detail-scale, 1)); }
-.public-invitation [data-detail-font="modern"] :not(.public-invitation-section-kicker) { font-family: var(--font-primary); }
-.public-invitation [data-detail-font="editorial"] :not(.public-invitation-section-kicker) { font-family: var(--font-editorial); }
-.public-invitation [data-detail-font="classic"] :not(.public-invitation-section-kicker) { font-family: Georgia, serif; }
-.public-invitation [data-detail-font="cursive"] :not(.public-invitation-section-kicker) { font-family: var(--font-handwritten); }
-.public-invitation [data-detail-font="elegant-script"] :not(.public-invitation-section-kicker) { font-family: var(--font-elegant-script); }
+.public-invitation [data-detail-font="modern"] :not(.public-invitation-section-kicker, .public-entourage-party h2) { font-family: var(--font-primary); }
+.public-invitation [data-detail-font="editorial"] :not(.public-invitation-section-kicker, .public-entourage-party h2) { font-family: var(--font-editorial); }
+.public-invitation [data-detail-font="classic"] :not(.public-invitation-section-kicker, .public-entourage-party h2) { font-family: Georgia, serif; }
+.public-invitation [data-detail-font="cursive"] :not(.public-invitation-section-kicker, .public-entourage-party h2) { font-family: var(--font-handwritten); }
+.public-invitation [data-detail-font="elegant-script"] :not(.public-invitation-section-kicker, .public-entourage-party h2) { font-family: var(--font-elegant-script); }
 .public-invitation [data-heading-font="modern"] :is(.public-invitation-section-kicker, h1, .public-invitation-rsvp > div > h2) { font-family: var(--font-primary); font-style: normal; font-weight: 700; letter-spacing: normal; text-transform: none; }
 .public-invitation [data-heading-font="editorial"] :is(.public-invitation-section-kicker, h1, .public-invitation-rsvp > div > h2) { font-family: var(--font-editorial); font-style: normal; font-weight: 400; letter-spacing: normal; text-transform: none; }
 .public-invitation [data-heading-font="classic"] :is(.public-invitation-section-kicker, h1, .public-invitation-rsvp > div > h2) { font-family: Georgia, serif; font-style: normal; font-weight: 400; letter-spacing: normal; text-transform: none; }

@@ -71,6 +71,47 @@ test('published and preview invitations carry wave settings when sections move',
   }
 });
 
+test('every rendered section supports its wave and transparent settings after reordering', async () => {
+  const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
+  try {
+    const { createWebsiteDraft } = await server.ssrLoadModule('/src/services/websiteService.ts');
+    const { default: InvitationDocument } = await server.ssrLoadModule('/src/screens/websiteBuilder/InvitationDocument.tsx');
+    const draft = createWebsiteDraft('A & B', '2035-01-03T02:03:00.000Z', 'garden');
+    draft.theme.background_photo_path = '/background.jpg';
+    for (const section of draft.sections as WebsiteSection[]) {
+      section.content.transparent_background = true;
+      if (section.type === 'details') section.content.venue = 'The Hall';
+      if (section.type === 'timeline') section.content.timeline = [{ id: 'one', time: '3 PM', title: 'Ceremony' }];
+      if (section.type === 'attire') section.content.motif = 'Formal';
+      if (section.type === 'gifts') section.content.instructions = 'Your presence is enough';
+      if (section.type === 'gallery') section.content.photo_paths = ['/photo.jpg'];
+      if (section.type === 'entourage') section.content.groups = [{ id: 'party', title: 'Friends', members: ['Taylor'] }];
+    }
+    draft.sections = [draft.sections[0], ...draft.sections.slice(1).reverse()];
+    for (const preview of [true, false]) {
+      const render = () => renderToStaticMarkup(createElement(InvitationDocument, { document: draft, eventName: 'A & B', preview }));
+      const html = render();
+      const sections = [...html.matchAll(/<section\b[^>]*>/g)].map(match => match[0]);
+      assert.equal(sections.length, 11);
+      for (const section of sections) {
+        assert.match(section, /data-transparent-background="true"/);
+        if (!section.includes('public-invitation-hero')) assert.match(section, /has-wave-divider/);
+      }
+      const gallery = draft.sections.find((section: WebsiteSection) => section.type === 'gallery');
+      gallery.content.wave_divider = false;
+      const withoutGalleryWave = render().match(/<section\b[^>]*id="invitation-gallery"[^>]*>/)?.[0];
+      assert.ok(withoutGalleryWave);
+      assert.doesNotMatch(withoutGalleryWave, /has-wave-divider/);
+      gallery.visible = false;
+      assert.doesNotMatch(render(), /id="invitation-gallery"/);
+      gallery.visible = true;
+      delete gallery.content.wave_divider;
+    }
+  } finally {
+    await server.close();
+  }
+});
+
 test('preview and published invitations render selected attire, reception and heading styles', async () => {
   const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
   try {

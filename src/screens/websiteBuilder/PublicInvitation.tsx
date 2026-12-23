@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { Menu, X } from 'lucide-react';
 import { useParams } from 'react-router-dom';
 import { getPublishedWebsite } from '../../services/websiteService';
@@ -7,6 +8,7 @@ import type { PublishedWebsite, WebsiteDocument } from '../../services/websiteSe
 import { invitationSectionId, invitationSectionLabel, visibleInvitationSections, withLegacyInvitationSections } from '../../utils/invitationSections';
 import { invitationEntranceAssetPaths, invitationEntranceFontRequests, invitationSeal } from '../../utils/invitationEntrance';
 import { preloadInvitationAssets } from '../../utils/preloadInvitationAssets';
+import { observeInvitationScroll } from '../../utils/invitationScrollCelebration';
 import InvitationDocument from './InvitationDocument';
 import { InvitationEntrance, InvitationLoading } from './InvitationEntrance';
 
@@ -78,14 +80,61 @@ const PublishedSectionMenu = ({ publishedDocument }: { publishedDocument: Websit
   };
 
   if (!visible) return null;
-  return <div className="published-section-navigation" ref={menuRef}>
+  return <div className={`published-section-navigation invitation-ui-${publishedDocument.theme.palette_id}`} ref={menuRef}>
+    <button ref={toggleRef} type="button" aria-label={open ? 'Close invitation sections' : 'Open invitation sections'} aria-expanded={open} aria-controls="published-section-links" onClick={() => setOpen(current => !current)}>
+      {open ? <X size={24} aria-hidden="true" /> : <Menu size={24} aria-hidden="true" />}
+    </button>
     <nav id="published-section-links" aria-label="Invitation sections" hidden={!open}>
       {sections.map(section => <a key={section.id} href={`#${encodeURIComponent(invitationSectionId(section))}`} onClick={event => { event.preventDefault(); goToSection(invitationSectionId(section)); }}>{invitationSectionLabel(section)}</a>)}
       <a href="#published-invitation" onClick={event => { event.preventDefault(); backToTop(); }}>Back to top</a>
     </nav>
-    <button ref={toggleRef} type="button" aria-label={open ? 'Close invitation sections' : 'Open invitation sections'} aria-expanded={open} aria-controls="published-section-links" onClick={() => setOpen(current => !current)}>
-      {open ? <X size={24} aria-hidden="true" /> : <Menu size={24} aria-hidden="true" />}
-    </button>
+  </div>;
+};
+
+type CelebrationParticle = {
+  id: number;
+  flower: boolean;
+  style: CSSProperties & {
+    '--celebration-drift': string;
+    '--celebration-spin': string;
+    '--celebration-color': string;
+  };
+};
+
+const ScrollCelebration = ({ palette }: { palette: string }) => {
+  const [particles, setParticles] = useState<CelebrationParticle[]>([]);
+
+  useEffect(() => {
+    let timer: number | undefined;
+    let burstId = 0;
+    const stopObserving = observeInvitationScroll(() => {
+      burstId += 1;
+      setParticles(Array.from({ length: 6 }, (_, index) => {
+        const leftSide = Math.random() < 0.5;
+        const style: CelebrationParticle['style'] = {
+          left: `${leftSide ? 3 + Math.random() * 14 : 83 + Math.random() * 14}%`,
+          top: `${10 + Math.random() * 50}%`,
+          '--celebration-drift': `${(Math.random() - 0.5) * 90}px`,
+          '--celebration-spin': `${Math.round((Math.random() - 0.5) * 540)}deg`,
+          '--celebration-color': `var(--celebration-color-${index % 3 + 1})`,
+          animationDelay: `${index * 45}ms`,
+        };
+        return { id: burstId * 6 + index, flower: index % 3 === 0, style };
+      }));
+      if (timer !== undefined) window.clearTimeout(timer);
+      timer = window.setTimeout(() => setParticles([]), 1900);
+    }, () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      setParticles([]);
+    });
+    return () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      stopObserving();
+    };
+  }, []);
+
+  return <div className={`published-scroll-celebration invitation-ui-${palette}`} aria-hidden="true">
+    {particles.map(particle => <span key={particle.id} className={particle.flower ? 'celebration-flower' : 'celebration-confetti'} style={particle.style}>{particle.flower ? '✿' : ''}</span>)}
   </div>;
 };
 
@@ -185,6 +234,7 @@ const PublishedInvitationPage = ({ slug }: { slug: string | undefined }) => {
   return (
     <main ref={invitationRef} id="published-invitation" tabIndex={-1} aria-label="Published invitation">
       <InvitationDocument document={website.published_document} eventName={website.event_name} eventId={website.event_id} dietaryEnabled={website.rsvp_dietary_notes_enabled} fromEnvelope />
+      <ScrollCelebration palette={website.published_document.theme.palette_id} />
       <PublishedSectionMenu publishedDocument={website.published_document} />
     </main>
   );

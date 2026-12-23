@@ -132,7 +132,8 @@ The **Entourage & sponsors** editor keeps sponsors in a dedicated field group.
 On the invitation, sponsors appear after the wedding party within the same
 Entourage section; empty groups are not shown. Paper-style panels display the
 wedding party and sponsors, with two columns on mobile for both the party
-categories and sponsor names.
+categories and sponsor names. Wedding-party role headings use the selected
+section heading font while retaining their existing size.
 The preview shows the current draft; publish again after edits to update the
 public invitation. The RSVP search button uses the editor's Button label in
 both views, and the closing message stays visible at the end of the page.
@@ -141,10 +142,11 @@ optional closing section is hidden. Host pages, including invitation management
 and the event dashboard, use the same compact copyright footer below their
 content.
 
-On a published invitation, a circular section menu appears at the bottom right
+On a published invitation, a theme-colored circular section menu appears at the top right
 after the opening section scrolls out of view. It links to the published,
 visible sections and **Back to top**; the editor preview does not show this
-menu.
+menu. While guests scroll, occasional theme-colored confetti and flowers appear
+briefly; they are disabled when reduced motion is requested.
 
 Invitation URLs begin with the event's unique ID, followed by an editable title;
 republishing an older invitation changes its previous URL, so share the new link.
