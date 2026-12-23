@@ -225,6 +225,15 @@
 .website-editor-panel input, .website-editor-panel textarea, .website-editor-panel select { background: #fffdf7; border: 1px solid #bcb5a8; border-radius: 3px; color: #1d211c; font: inherit; font-size: 16px; font-weight: 400; padding: 10px; resize: vertical; width: 100%; }
 .website-editor-panel input:focus, .website-editor-panel textarea:focus, .website-editor-panel select:focus { border-color: #b64f37; outline: 2px solid rgba(182, 79, 55, .2); }
 .website-cover-picker > span { background: #fffdf7; border: 1px solid #bcb5a8; border-radius: 3px; color: #1d211c; cursor: pointer; font-size: 16px; font-weight: 400; padding: 10px; }.website-cover-picker input { height: 1px; opacity: 0; overflow: hidden; padding: 0; position: absolute; width: 1px; }
+.website-cover-picker > span, .website-gallery-upload > span, .website-photo-progress { align-items: center; display: inline-flex; gap: 8px; }
+.website-cover-picker > span[role="status"], .website-gallery-upload > span[role="status"] { cursor: progress; }
+.website-cover-picker > span[role="status"] svg, .website-gallery-upload > span[role="status"] svg, .website-photo-progress svg, .website-photo-spinner { animation: template-spin 1s linear infinite; }
+.website-asset-progress { background: rgba(20, 25, 20, .85); bottom: 0; color: #fffdf7; font-size: 12px; left: 0; padding: 4px; position: absolute; right: 0; }
+.website-gallery-asset.unavailable::after { pointer-events: none; }
+.website-cover-actions button:disabled, .gallery-asset-actions button:disabled, .website-image-preview button:disabled { cursor: wait; opacity: .6; }
+@media (prefers-reduced-motion: reduce) {
+  .website-cover-picker > span[role="status"] svg, .website-gallery-upload > span[role="status"] svg, .website-photo-progress svg, .website-photo-spinner { animation: none; }
+}
 .website-cover-actions { display: flex; gap: 8px; }.website-cover-actions button { align-items: center; background: transparent; border: 1px solid #bcb5a8; color: #1d211c; display: inline-flex; font: inherit; font-size: 13px; gap: 6px; padding: 8px 10px; }.website-cover-actions button:last-child { border-color: #a64838; color: #9b392d; }
 .website-section-fields { border: 0; border-top: 1px solid #d8d1c2; display: grid; gap: 14px; margin: 0; padding: 18px 0 0; }.website-section-fields legend { color: #b64f37; font-size: 12px; font-weight: 700; letter-spacing: .08em; padding: 0; text-transform: uppercase; }
 .website-detail-group { border-top: 1px solid #d8d1c2; display: grid; gap: 12px; padding-top: 16px; }

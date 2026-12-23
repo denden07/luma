@@ -59,6 +59,13 @@ const AttirePaletteFields = ({ id, label, colors, onChange }: { id: string; labe
   </div>
 );
 
+export const PhotoUploadLabel = ({ uploading, label }: { uploading: boolean; label: string }) => (
+  <span role={uploading ? 'status' : undefined}>
+    {uploading && <LoaderCircle size={16} aria-hidden="true" />}
+    {uploading ? 'Uploading image...' : label}
+  </span>
+);
+
 const WebsiteBuilder = () => {
   const { eventId } = useParams<{ eventId: string }>();
   const { success: notifySuccess, error: notifyError } = useInvitationNotice();
@@ -74,8 +81,10 @@ const WebsiteBuilder = () => {
   const [isEditorCollapsed, setIsEditorCollapsed] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const [isUploadingCover, setIsUploadingCover] = useState(false);
+  const [isRemovingCover, setIsRemovingCover] = useState(false);
   const [websiteAssets, setWebsiteAssets] = useState<WebsiteAsset[]>([]);
   const [uploadingAssetUsage, setUploadingAssetUsage] = useState<WebsiteAssetUsage | null>(null);
+  const [deletingAssetId, setDeletingAssetId] = useState<string | null>(null);
   const [previewedGalleryAsset, setPreviewedGalleryAsset] = useState<WebsiteAsset | null>(null);
   const [isCoverPreviewOpen, setIsCoverPreviewOpen] = useState(false);
   const revision = useRef(0);
@@ -254,12 +263,12 @@ const WebsiteBuilder = () => {
 
   const updateHero = (field: 'couple_names' | 'date' | 'message' | 'cover_photo_path' | 'cover_position' | 'share_title' | 'share_description' | 'share_image_path', value: string) => {
     if (!document) return;
-    setDocument({
-      ...document,
-      sections: document.sections.map(section => section.type === 'hero'
+    setDocument(current => current ? {
+      ...current,
+      sections: current.sections.map(section => section.type === 'hero'
         ? { ...section, content: { ...section.content, [field]: value } }
         : section),
-    });
+    } : current);
     markDirty();
     if (field === 'couple_names' && !hasEditedSlug) setSlug(slugifyInvitationName(value));
   };
@@ -295,6 +304,7 @@ const WebsiteBuilder = () => {
       : [...storyPhotoPaths, storagePath];
     setDocument({ ...document, sections: document.sections.map(section => section.id === story.id ? { ...section, content: { ...section.content, photo_paths: paths } } : section) });
     markDirty();
+    if (storyPhotoPaths.includes(storagePath)) notifySuccess('Photo removed from Our Story. Save Draft to keep this change.');
   };
 
   const toggleGalleryPhoto = (storagePath: string) => {
@@ -308,6 +318,7 @@ const WebsiteBuilder = () => {
     if (!document || !gallery?.id) return;
     setDocument({ ...document, sections: document.sections.map(section => section.id === gallery.id ? { ...section, content: { ...section.content, photo_paths: paths } } : section) });
     markDirty();
+    if (galleryPhotoPaths.includes(storagePath)) notifySuccess('Photo removed from the gallery. Save Draft to keep this change.');
   };
 
   const updateEntourageGroups = (groups: EntourageGroup[]) => {
@@ -366,6 +377,8 @@ const WebsiteBuilder = () => {
         return section;
       }) } : current);
       markDirty();
+      const location = destination === 'story' ? 'Story photo' : destination === 'gallery' ? 'Gallery photo' : 'Link preview image';
+      notifySuccess(`${location} uploaded. Save Draft to keep your selection.`);
     } catch {
       notifyError('Could not upload the invitation image. Please try again.');
     } finally {
@@ -375,7 +388,12 @@ const WebsiteBuilder = () => {
 
   const deleteInvitationImage = async (asset: WebsiteAsset) => {
     const hostCode = getHostCode();
-    if (!hostCode || !document) return;
+    if (!hostCode || !document) {
+      notifyError('Host access is required to delete invitation photos.');
+      return;
+    }
+    if (deletingAssetId) return;
+    setDeletingAssetId(asset.id);
     try {
       await deleteWebsiteAsset(event.id, hostCode, asset.id);
       setWebsiteAssets(current => current.filter(current => current.id !== asset.id));
@@ -389,8 +407,11 @@ const WebsiteBuilder = () => {
       }) } : current);
       markDirty();
       setPreviewedGalleryAsset(null);
+      notifySuccess('Photo deleted. Save Draft to keep changes to the invitation.');
     } catch {
-      notifyError('Could not remove the invitation image. Please try again.');
+      notifyError('Could not delete the invitation image. Please try again.');
+    } finally {
+      setDeletingAssetId(null);
     }
   };
 
@@ -428,13 +449,18 @@ const WebsiteBuilder = () => {
 
   const uploadCover = async (file: File | null) => {
     const hostCode = getHostCode();
-    if (!file || !hostCode) return;
+    if (!file) return;
+    if (!hostCode) {
+      notifyError('Host access is required to upload a cover photo.');
+      return;
+    }
 
     setIsUploadingCover(true);
     try {
       const updatedEvent = await uploadEventCover(event.id, hostCode, file);
       setEvent(updatedEvent);
       updateHero('cover_photo_path', updatedEvent.cover_photo_path ?? '');
+      notifySuccess('Cover photo uploaded. Save Draft to keep it on the invitation.');
     } catch {
       notifyError('Could not upload the cover photo. Please try again.');
     } finally {
@@ -444,14 +470,22 @@ const WebsiteBuilder = () => {
 
   const removeCover = async () => {
     const hostCode = getHostCode();
-    if (!hostCode || !document) return;
+    if (!hostCode || !document) {
+      notifyError('Host access is required to remove the cover photo.');
+      return;
+    }
+    if (isUploadingCover || isRemovingCover) return;
+    setIsRemovingCover(true);
     try {
       const updatedEvent = await deleteEventCover(event.id, hostCode);
       setEvent(updatedEvent);
       updateHero('cover_photo_path', '');
       setIsCoverPreviewOpen(false);
+      notifySuccess('Cover photo removed. Save Draft to keep this change.');
     } catch {
       notifyError('Could not remove the cover photo. Please try again.');
+    } finally {
+      setIsRemovingCover(false);
     }
   };
 
@@ -574,10 +608,10 @@ const WebsiteBuilder = () => {
             <textarea id="invitation-message" value={heroMessage} onChange={(input) => updateHero('message', input.target.value)} maxLength={280} rows={4} />
           </label>
           <label className="website-cover-picker" htmlFor="invitation-cover">Cover photo
-            <span>{isUploadingCover ? 'Uploading cover...' : 'Choose photo'}</span>
-            <input id="invitation-cover" type="file" accept="image/jpeg,image/png,image/webp" disabled={isUploadingCover} onChange={(input) => uploadCover(input.target.files?.[0] ?? null)} />
+            <PhotoUploadLabel uploading={isUploadingCover} label="Choose photo" />
+            <input id="invitation-cover" type="file" accept="image/jpeg,image/png,image/webp" disabled={isUploadingCover || isRemovingCover} onChange={(input) => { void uploadCover(input.target.files?.[0] ?? null); input.target.value = ''; }} />
           </label>
-          {coverPhotoUrl && <div className="website-cover-actions"><button type="button" onClick={() => setIsCoverPreviewOpen(true)}><Eye size={16} aria-hidden="true" /> Preview cover</button><button type="button" onClick={removeCover}><Trash2 size={16} aria-hidden="true" /> Remove cover</button></div>}
+          {coverPhotoUrl && <div className="website-cover-actions"><button type="button" onClick={() => setIsCoverPreviewOpen(true)}><Eye size={16} aria-hidden="true" /> Preview cover</button><button type="button" disabled={isUploadingCover || isRemovingCover} onClick={removeCover}>{isRemovingCover ? <span className="website-photo-progress" role="status"><LoaderCircle size={16} aria-hidden="true" /> Removing cover...</span> : <><Trash2 size={16} aria-hidden="true" /> Remove cover</>}</button></div>}
           {coverPhotoUrl && <label htmlFor="invitation-cover-position">Photo position
             <select id="invitation-cover-position" value={coverPosition} onChange={(input) => updateHero('cover_position', input.target.value)}>
               <option value="left center">Left</option>
@@ -595,13 +629,13 @@ const WebsiteBuilder = () => {
               <textarea id="invitation-share-description" value={shareDescription} onChange={input => updateHero('share_description', input.target.value)} maxLength={280} rows={3} placeholder={heroMessage} />
             </label>
             <label htmlFor="invitation-share-image">Preview image
-              <select id="invitation-share-image" value={shareImagePath} onChange={input => updateHero('share_image_path', input.target.value)}>
+              <select id="invitation-share-image" value={shareImagePath} onChange={input => { const value = input.target.value; updateHero('share_image_path', value); if (shareImagePath && !value) notifySuccess('Link preview image removed from the draft. Save Draft to keep this change.'); }}>
                 <option value="">Use cover photo</option>
                 {shareAssets.map(asset => <option key={asset.id} value={asset.storage_path}>{asset.original_filename}</option>)}
               </select>
             </label>
             <label className="website-gallery-upload" htmlFor="invitation-share-upload">
-              <span>{uploadingAssetUsage === 'share' ? 'Uploading image...' : 'Upload link preview image'}</span>
+              <PhotoUploadLabel uploading={uploadingAssetUsage === 'share'} label="Upload link preview image" />
               <input id="invitation-share-upload" type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingAssetUsage !== null} onChange={input => { void uploadInvitationImage(input.target.files?.[0] ?? null, 'share'); input.target.value = ''; }} />
             </label>
             {(shareImagePath || coverPhotoUrl) && <img className="website-share-image" src={getPhotoUrl(shareImagePath || coverPhotoPath || '')} alt="Selected link preview" />}
@@ -625,11 +659,11 @@ const WebsiteBuilder = () => {
               <textarea id="invitation-story" value={contentText(story?.content, 'body')} onChange={(input) => updateSection(story?.id, 'body', input.target.value)} maxLength={800} rows={4} />
             </label>
             <p>Add up to two photos for a layered collage below your story. Select your story photos in the order you want them shown.</p>
-            <label className="website-gallery-upload" htmlFor="invitation-story-upload"><span>{uploadingAssetUsage === 'story' ? 'Uploading image...' : 'Add story photo'}</span><input id="invitation-story-upload" type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingAssetUsage !== null} onChange={(input) => { void uploadInvitationImage(input.target.files?.[0] ?? null, 'story'); input.target.value = ''; }} /></label>
+            <label className="website-gallery-upload" htmlFor="invitation-story-upload"><PhotoUploadLabel uploading={uploadingAssetUsage === 'story'} label="Add story photo" /><input id="invitation-story-upload" type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingAssetUsage !== null} onChange={(input) => { void uploadInvitationImage(input.target.files?.[0] ?? null, 'story'); input.target.value = ''; }} /></label>
             <p className="gallery-selection-count" role="status">{storyPhotoPaths.length} of 2 story photos selected</p>
             <div className="website-gallery-picker" aria-label="Select photos for the Our Story collage">
               {storyAssets.length === 0 ? <p>Upload photos to add them to your story.</p> : storyAssets.map(asset => <div className={`website-gallery-asset ${storyPhotoPaths.includes(asset.storage_path) ? 'selected' : ''}`} key={asset.id}>
-                <button type="button" className="gallery-asset-select" disabled={uploadingAssetUsage !== null} onClick={() => toggleStoryPhoto(asset.storage_path)} aria-pressed={storyPhotoPaths.includes(asset.storage_path)} aria-label={`${storyPhotoPaths.includes(asset.storage_path) ? 'Remove' : 'Add'} ${asset.original_filename} ${storyPhotoPaths.includes(asset.storage_path) ? 'from' : 'to'} Our Story`}><img src={getPhotoUrl(asset.storage_path)} alt="" /><span>{storyPhotoPaths.includes(asset.storage_path) ? `Photo ${storyPhotoPaths.indexOf(asset.storage_path) + 1} - ` : ''}{asset.original_filename}</span></button>
+                <button type="button" className="gallery-asset-select" disabled={uploadingAssetUsage !== null || deletingAssetId === asset.id} onClick={() => toggleStoryPhoto(asset.storage_path)} aria-pressed={storyPhotoPaths.includes(asset.storage_path)} aria-label={`${storyPhotoPaths.includes(asset.storage_path) ? 'Remove' : 'Add'} ${asset.original_filename} ${storyPhotoPaths.includes(asset.storage_path) ? 'from' : 'to'} Our Story`}><img src={getPhotoUrl(asset.storage_path)} alt="" /><span>{storyPhotoPaths.includes(asset.storage_path) ? `Photo ${storyPhotoPaths.indexOf(asset.storage_path) + 1} - ` : ''}{asset.original_filename}</span></button>
                 <div className="gallery-asset-actions"><button type="button" onClick={() => setPreviewedGalleryAsset(asset)} aria-label={`Preview ${asset.original_filename}`} title="Preview image"><Eye size={15} aria-hidden="true" /></button></div>
               </div>)}
             </div>
@@ -646,10 +680,10 @@ const WebsiteBuilder = () => {
                 <option value="carousel">Carousel</option>
               </select>
             </label>
-            <label className="website-gallery-upload" htmlFor="invitation-gallery-upload"><span>{uploadingAssetUsage === 'gallery' ? 'Uploading image...' : 'Add gallery photos'}</span><input id="invitation-gallery-upload" type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingAssetUsage !== null} onChange={(input) => { void uploadInvitationImage(input.target.files?.[0] ?? null, 'gallery'); input.target.value = ''; }} /></label>
+            <label className="website-gallery-upload" htmlFor="invitation-gallery-upload"><PhotoUploadLabel uploading={uploadingAssetUsage === 'gallery'} label="Add gallery photos" /><input id="invitation-gallery-upload" type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingAssetUsage !== null} onChange={(input) => { void uploadInvitationImage(input.target.files?.[0] ?? null, 'gallery'); input.target.value = ''; }} /></label>
             <p className="gallery-selection-count" role="status">{galleryPhotoPaths.length} of {galleryLimit} photos selected</p>
             <div className="website-gallery-picker" aria-label="Select invitation photos for the gallery">
-              {galleryAssets.length === 0 ? <p>Upload engagement or pre-wedding photos for the gallery.</p> : galleryAssets.map(asset => <div className={`website-gallery-asset ${galleryPhotoPaths.includes(asset.storage_path) ? 'selected' : ''}`} key={asset.id}><button type="button" className="gallery-asset-select" disabled={uploadingAssetUsage !== null} onClick={() => toggleGalleryPhoto(asset.storage_path)} aria-pressed={galleryPhotoPaths.includes(asset.storage_path)} title={galleryPhotoPaths.includes(asset.storage_path) ? 'Remove from invitation gallery' : 'Add to invitation gallery'}><img src={getPhotoUrl(asset.storage_path)} alt={asset.original_filename} onError={(image) => { image.currentTarget.style.display = 'none'; image.currentTarget.parentElement?.parentElement?.classList.add('unavailable'); }} /><span>{asset.original_filename}</span></button><div className="gallery-asset-actions"><button type="button" onClick={() => setPreviewedGalleryAsset(asset)} aria-label={`Preview ${asset.original_filename}`} title="Preview image"><Eye size={15} aria-hidden="true" /></button><button type="button" onClick={() => deleteInvitationImage(asset)} aria-label={`Delete ${asset.original_filename}`} title="Delete image"><Trash2 size={15} aria-hidden="true" /></button></div></div>)}
+              {galleryAssets.length === 0 ? <p>Upload engagement or pre-wedding photos for the gallery.</p> : galleryAssets.map(asset => <div className={`website-gallery-asset ${galleryPhotoPaths.includes(asset.storage_path) ? 'selected' : ''}`} key={asset.id}><button type="button" className="gallery-asset-select" disabled={uploadingAssetUsage !== null || deletingAssetId === asset.id} onClick={() => toggleGalleryPhoto(asset.storage_path)} aria-pressed={galleryPhotoPaths.includes(asset.storage_path)} title={galleryPhotoPaths.includes(asset.storage_path) ? 'Remove from invitation gallery' : 'Add to invitation gallery'}><img src={getPhotoUrl(asset.storage_path)} alt={asset.original_filename} onError={(image) => { image.currentTarget.style.display = 'none'; image.currentTarget.parentElement?.parentElement?.classList.add('unavailable'); }} /><span>{asset.original_filename}</span></button><div className="gallery-asset-actions"><button type="button" onClick={() => setPreviewedGalleryAsset(asset)} aria-label={`Preview ${asset.original_filename}`} title="Preview image"><Eye size={15} aria-hidden="true" /></button><button type="button" disabled={deletingAssetId !== null} onClick={() => deleteInvitationImage(asset)} aria-label={`Delete ${asset.original_filename}`} title="Delete image">{deletingAssetId === asset.id ? <LoaderCircle className="website-photo-spinner" size={15} aria-hidden="true" /> : <Trash2 size={15} aria-hidden="true" />}</button></div>{deletingAssetId === asset.id && <span className="website-asset-progress" role="status">Deleting...</span>}</div>)}
             </div>
           </fieldset>
           <fieldset className="website-section-fields">
@@ -850,10 +884,10 @@ const WebsiteBuilder = () => {
         </div>
       </section>
       <Modal isOpen={Boolean(previewedGalleryAsset)} onClose={() => setPreviewedGalleryAsset(null)} className="website-image-preview-modal">
-        {previewedGalleryAsset && <div className="website-image-preview"><img src={getPhotoUrl(previewedGalleryAsset.storage_path)} alt={previewedGalleryAsset.original_filename} /><div><p>{previewedGalleryAsset.original_filename}</p><button type="button" onClick={() => setPreviewedGalleryAsset(null)}><X size={16} aria-hidden="true" /> Close preview</button><button type="button" className="delete-preview-image" onClick={() => deleteInvitationImage(previewedGalleryAsset)}><Trash2 size={16} aria-hidden="true" /> Delete image</button></div></div>}
+        {previewedGalleryAsset && <div className="website-image-preview"><img src={getPhotoUrl(previewedGalleryAsset.storage_path)} alt={previewedGalleryAsset.original_filename} /><div><p>{previewedGalleryAsset.original_filename}</p><button type="button" onClick={() => setPreviewedGalleryAsset(null)}><X size={16} aria-hidden="true" /> Close preview</button><button type="button" className="delete-preview-image" disabled={deletingAssetId !== null} onClick={() => deleteInvitationImage(previewedGalleryAsset)}>{deletingAssetId === previewedGalleryAsset.id ? <span className="website-photo-progress" role="status"><LoaderCircle size={16} aria-hidden="true" /> Deleting image...</span> : <><Trash2 size={16} aria-hidden="true" /> Delete image</>}</button></div></div>}
       </Modal>
       <Modal isOpen={isCoverPreviewOpen} onClose={() => setIsCoverPreviewOpen(false)} className="website-image-preview-modal">
-        {coverPhotoUrl && <div className="website-image-preview"><img src={coverPhotoUrl} alt="Invitation cover preview" /><div><p>Cover photo</p><button type="button" onClick={() => setIsCoverPreviewOpen(false)}><X size={16} aria-hidden="true" /> Close preview</button><button type="button" className="delete-preview-image" onClick={removeCover}><Trash2 size={16} aria-hidden="true" /> Remove cover</button></div></div>}
+        {coverPhotoUrl && <div className="website-image-preview"><img src={coverPhotoUrl} alt="Invitation cover preview" /><div><p>Cover photo</p><button type="button" onClick={() => setIsCoverPreviewOpen(false)}><X size={16} aria-hidden="true" /> Close preview</button><button type="button" className="delete-preview-image" disabled={isUploadingCover || isRemovingCover} onClick={removeCover}>{isRemovingCover ? <span className="website-photo-progress" role="status"><LoaderCircle size={16} aria-hidden="true" /> Removing cover...</span> : <><Trash2 size={16} aria-hidden="true" /> Remove cover</>}</button></div></div>}
       </Modal>
       <Modal isOpen={blocker.state === 'blocked'} onClose={() => { if (blocker.state === 'blocked') blocker.reset(); }} className="website-unsaved-modal" ariaLabel="Unsaved invitation changes">
         <h2>Leave without saving?</h2>

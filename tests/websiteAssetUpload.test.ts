@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
 
 test('invitation photo uploads send the selected story, gallery, or share destination', async () => {
@@ -23,6 +25,22 @@ test('invitation photo uploads send the selected story, gallery, or share destin
     }
   } finally {
     globalThis.fetch = originalFetch;
+    await server.close();
+  }
+});
+
+test('photo upload controls show an accessible pending state and restore their label', async () => {
+  const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
+  try {
+    const { PhotoUploadLabel } = await server.ssrLoadModule('/src/screens/websiteBuilder/WebsiteBuilder.tsx');
+    const pending = renderToStaticMarkup(createElement(PhotoUploadLabel, { uploading: true, label: 'Add story photo' }));
+    assert.match(pending, /role="status"/);
+    assert.match(pending, /Uploading image\.\.\./);
+    assert.match(pending, /<svg/);
+    const idle = renderToStaticMarkup(createElement(PhotoUploadLabel, { uploading: false, label: 'Add story photo' }));
+    assert.match(idle, /Add story photo/);
+    assert.doesNotMatch(idle, /role="status"|<svg/);
+  } finally {
     await server.close();
   }
 });

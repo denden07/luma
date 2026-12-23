@@ -49,7 +49,9 @@ top to access these sections. Edits remain in the live preview until you click
 before updating the public invitation. Leaving the builder or closing the tab
 with unsaved changes shows a warning; leaving without saving discards those
 edits. Photo uploads and cover changes still call the API immediately so images
-can appear in the preview. Saving and publishing show a dismissible confirmation
+can appear in the preview. Uploads and deletions show progress and a success or
+error notification; save the draft to keep photo selections and removals.
+Saving and publishing show a dismissible confirmation
 banner; failures show an error banner while keeping unsaved edits available.
 
 The builder offers three invitation looks: **Photo Letter** (botanical and
