@@ -51,8 +51,22 @@ with unsaved changes shows a warning; leaving without saving discards those
 edits. Photo uploads and cover changes still call the API immediately so images
 can appear in the preview. Uploads and deletions show progress and a success or
 error notification; save the draft to keep photo selections and removals.
+Uploaded story, gallery, seal, and background photos can be permanently deleted
+from their pickers. Deletion removes the stored file immediately, including from
+R2 when configured, and may affect the published invitation before republishing.
 In Step 2, expand or collapse each section, style, or section-order group to
 focus on the options you need; save and publish controls remain available.
+Under **Background photo**, upload or select a shared photo that stays in place while
+guests scroll. The current selection is shown above the uploaded photos. Publish
+the invitation to apply the selection to the public link. Remove the current background
+without deleting its upload, or use the trash button to permanently delete an uploaded
+photo immediately; a photo used by the published invitation may disappear there.
+In **Section order and settings**,
+turn on **Transparent** for each section that should reveal it, including the cover.
+Before a background has been selected or removed, transparent sections use the cover
+photo if one is available. The section settings
+link back to the background picker. Check the preview for text
+readability; removing the photo restores the usual section backgrounds.
 Under **Envelope & seal**, customize the animated heading, preview the opening,
 and use initials, custom letters, or an uploaded image for the seal. Guests see a themed loading screen followed
 by a textured envelope that opens and brings the invitation cover forward on
@@ -83,13 +97,14 @@ female attire separately; switching modes retains the text entered in each.
 Separate attire can also have male and female palettes; the shared color
 guidance and palette remain available in either mode.
 Empty optional sections stay hidden until filled in, and
-each section can be reordered or hidden from **Section order**.
+each section can be reordered or hidden from **Section order and settings**.
 Timeline events, dots, and their connecting line reveal as visitors scroll,
 with motion disabled when reduced motion is requested.
 The invitation alternates light and muted section backgrounds in the visible
 order, while RSVP and Closing retain their accent colors. Each non-cover row
-in **Section order** has a Wave switch for the divider above it (on by
-default), including the divider below the cover. The section-wide scroll
+in **Section order and settings** has a Wave switch for the divider above it (on by
+default), including the divider below the cover. Waves also work with transparent
+sections; adjacent transparent sections use a subtle wave line. The section-wide scroll
 dimming has been removed; timeline events still reveal as guests scroll.
 The **Countdown** is a separate, reorderable section immediately after the
 cover by default. Its date and time initially follow the event schedule and
@@ -102,7 +117,8 @@ Story and gallery uploads
 have separate image libraries. Images already used
 in older invitations remain available in their respective sections. After
 upgrading an existing installation, run `npm run db:migrate` before starting
-the API to add the image destination column and allow envelope seal uploads.
+the API to add the image destination column and allow envelope seal and
+background photo uploads.
 The photo gallery offers an interactive collage, a heart collage, the standard
 grid, and an automatic carousel. The heart has 18 overlapping photo prints;
 use 18 different photos for the fullest variety, or fewer photos will repeat. Other layouts show

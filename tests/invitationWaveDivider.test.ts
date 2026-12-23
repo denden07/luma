@@ -13,6 +13,40 @@ test('wave settings default on and can be disabled independently for each sectio
   assert.equal(invitationWaveDivider({ ...section, content: { ...section.content, wave_divider: true } }), true);
 });
 
+test('background transparency is independent for each section in preview and published invitations', async () => {
+  const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
+  try {
+    const { createWebsiteDraft } = await server.ssrLoadModule('/src/services/websiteService.ts');
+    const { default: InvitationDocument } = await server.ssrLoadModule('/src/screens/websiteBuilder/InvitationDocument.tsx');
+    const draft = createWebsiteDraft('A & B', '2030-01-03T02:03:00.000Z', 'garden');
+    draft.theme.background_photo_path = '/background.jpg';
+    const story = draft.sections.find((section: WebsiteSection) => section.type === 'story');
+    story.content.transparent_background = true;
+    for (const preview of [true, false]) {
+      const render = () => renderToStaticMarkup(createElement(InvitationDocument, { document: draft, eventName: 'A & B', preview }));
+      const html = render();
+      assert.match(html, /class="public-invitation-background".*?\/background\.jpg/);
+      assert.match(html, /id="invitation-story"[^>]*data-transparent-background="true"/);
+      assert.doesNotMatch(html, /id="invitation-gallery"[^>]*data-transparent-background/);
+      draft.theme.background_photo_path = '';
+      assert.doesNotMatch(render(), /data-transparent-background|public-invitation-background/);
+      draft.theme.background_photo_path = '/background.jpg';
+    }
+    delete draft.theme.background_photo_path;
+    draft.sections.find((section: WebsiteSection) => section.type === 'hero').content.cover_photo_path = '/cover.jpg';
+    for (const preview of [true, false]) {
+      delete draft.theme.background_photo_path;
+      const render = () => renderToStaticMarkup(createElement(InvitationDocument, { document: draft, eventName: 'A & B', preview }));
+      assert.match(render(), /class="public-invitation-background".*?\/cover\.jpg/);
+      assert.match(render(), /id="invitation-story"[^>]*data-transparent-background="true"/);
+      draft.theme.background_photo_path = '';
+      assert.doesNotMatch(render(), /data-transparent-background|public-invitation-background/);
+    }
+  } finally {
+    await server.close();
+  }
+});
+
 test('published and preview invitations carry wave settings when sections move', async () => {
   const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
   try {

@@ -92,6 +92,25 @@ test('preloads only selected, visible invitation photos and the active seal', ()
   assert.ok(invitationEntranceAssetPaths(document, '').includes('/cover.jpg'));
 });
 
+test('preloads the background only when a visible section uses it', () => {
+  const document = draft();
+  document.theme.background_photo_path = '/background.jpg';
+  document.sections[1].content.transparent_background = true;
+  assert.ok(invitationEntranceAssetPaths(document, '').includes('/background.jpg'));
+  document.sections[1].visible = false;
+  assert.ok(!invitationEntranceAssetPaths(document, '').includes('/background.jpg'));
+});
+
+test('uses the cover as a background only when none was explicitly selected', () => {
+  const document = draft();
+  document.sections[1].content.transparent_background = true;
+  document.sections[1].content.photo_paths = [];
+  document.sections[0].visible = false;
+  assert.ok(invitationEntranceAssetPaths(document, '').includes('/cover.jpg'));
+  document.theme.background_photo_path = '';
+  assert.ok(!invitationEntranceAssetPaths(document, '').includes('/cover.jpg'));
+});
+
 test('preloads selected custom fonts without requesting unused scripts', () => {
   const document = draft();
   assert.ok(!invitationEntranceFontRequests(document).some(font => font.includes('Great Vibes')));

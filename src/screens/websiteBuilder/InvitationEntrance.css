@@ -32,6 +32,7 @@
 .invitation-envelope-card { box-shadow: 0 2px 12px rgba(0,0,0,.2); clip-path: inset(0 0 var(--cover-start-inset, 0px) 0); height: var(--cover-height, 0px); left: 0; overflow: hidden; position: absolute; top: 0; transform: translate(0, var(--cover-start-y)) scale(var(--cover-scale)); transform-origin: top left; visibility: hidden; width: var(--cover-width, 0px); z-index: 2; }
 .is-opening [data-cover-geometry] .invitation-envelope-card { visibility: visible; }
 .invitation-envelope-card .public-invitation { height: 100%; min-height: 0; }
+.invitation-envelope-card .public-invitation-background { height: 100%; inset: 0; margin: 0; position: absolute; }
 .invitation-envelope-card .public-invitation-hero { height: 100%; min-height: 0; }
 .invitation-envelope-card .public-invitation-hero :is(.public-invitation-date, h1, .public-invitation-message, a, .public-invitation-cover-media) { animation: none !important; }
 .invitation-envelope-pocket { clip-path: polygon(0 0, 50% 60%, 100% 0, 100% 100%, 0 100%); z-index: 3; }

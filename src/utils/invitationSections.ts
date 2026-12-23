@@ -23,6 +23,14 @@ export const invitationSectionId = (section: WebsiteSection): string =>
 export const invitationWaveDivider = (section: WebsiteSection): boolean =>
   section.content.wave_divider !== false;
 
+export const invitationBackgroundPath = (document: WebsiteDocument): string => {
+  const selected = document.theme.background_photo_path;
+  if (typeof selected === 'string') return selected.trim();
+  if (!document.sections.some(section => section.visible && section.content.transparent_background === true)) return '';
+  const cover = document.sections.find(section => section.type === 'hero')?.content.cover_photo_path;
+  return typeof cover === 'string' ? cover.trim() : '';
+};
+
 export const invitationSectionLabel = (section: WebsiteSection): string => {
   const title = section.content[section.type === 'hero' ? 'couple_names' : 'title'];
   return typeof title === 'string' && title.trim() ? title.trim() : sectionNames[section.type];

@@ -26,6 +26,7 @@ function isWebsiteDocument(value: unknown): value is WebsiteDocument {
   if (!isRecord(value.theme) || typeof value.theme.palette_id !== 'string' || !paletteIds.has(value.theme.palette_id) || typeof value.theme.font_pair_id !== 'string' || !fontPairIds.has(value.theme.font_pair_id)) return false;
   if (value.theme.section_font_id !== undefined && (typeof value.theme.section_font_id !== 'string' || (value.theme.section_font_id !== 'inherit' && !fontPairIds.has(value.theme.section_font_id)))) return false;
   if (value.theme.detail_font_id !== undefined && (typeof value.theme.detail_font_id !== 'string' || (value.theme.detail_font_id !== 'default' && !fontPairIds.has(value.theme.detail_font_id)))) return false;
+  if (value.theme.background_photo_path !== undefined && typeof value.theme.background_photo_path !== 'string') return false;
   for (const field of ['heading_size', 'detail_size']) {
     const size = value.theme[field];
     if (size !== undefined && (typeof size !== 'number' || !Number.isInteger(size) || size < 70 || size > 160)) return false;
@@ -120,7 +121,7 @@ router.post('/:eventId/website/assets', websiteAssetUpload.single('asset'), asyn
   const file = req.file;
   if (!file) return res.status(400).json({ error: 'A JPEG, PNG, or WebP image is required' });
   const assetUsage = req.body.asset_usage;
-  if (assetUsage !== 'story' && assetUsage !== 'gallery' && assetUsage !== 'share' && assetUsage !== 'seal') return res.status(400).json({ error: 'Choose a destination for this invitation image' });
+  if (assetUsage !== 'story' && assetUsage !== 'gallery' && assetUsage !== 'share' && assetUsage !== 'seal' && assetUsage !== 'background') return res.status(400).json({ error: 'Choose a destination for this invitation image' });
 
   try {
     if (!await hostOwnsEvent(eventId, hostCode)) return res.status(404).json({ error: 'Event not found' });
@@ -144,11 +145,12 @@ router.delete('/:eventId/website/assets/:assetId', async (req, res) => {
   try {
     if (!await hostOwnsEvent(eventId, req.query.host_code)) return res.status(404).json({ error: 'Event not found' });
     const result = await pool.query<{ storage_path: string }>(
-      'DELETE FROM event_website_assets WHERE id = $1 AND event_id = $2 RETURNING storage_path',
+      'SELECT storage_path FROM event_website_assets WHERE id = $1 AND event_id = $2',
       [assetId, eventId],
     );
     if (result.rowCount === 0) return res.status(404).json({ error: 'Invitation image not found' });
     await deleteImage(result.rows[0].storage_path);
+    await pool.query('DELETE FROM event_website_assets WHERE id = $1 AND event_id = $2', [assetId, eventId]);
     return res.status(204).end();
   } catch (error) {
     console.error('Error deleting invitation asset:', error);

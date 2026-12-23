@@ -1,5 +1,6 @@
 import type { WebsiteDocument } from '../services/websiteService';
 import { invitationGalleryLayout, invitationGalleryPhotoLimit } from './invitationGallery';
+import { invitationBackgroundPath } from './invitationSections';
 
 const text = (value: unknown) => typeof value === 'string' ? value.trim() : '';
 
@@ -43,6 +44,9 @@ export const invitationSeal = (document: WebsiteDocument, eventName: string) => 
 
 export const invitationEntranceAssetPaths = (document: WebsiteDocument, eventName: string): string[] => {
   const paths = [invitationSeal(document, eventName).imagePath];
+  if (document.sections.some(section => section.visible && section.content.transparent_background === true)) {
+    paths.push(invitationBackgroundPath(document));
+  }
   for (const section of document.sections) {
     if (!section.visible) continue;
     if (section.type === 'hero') paths.push(text(section.content.cover_photo_path));

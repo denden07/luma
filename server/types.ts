@@ -62,6 +62,7 @@ export interface WebsiteDocument {
     detail_font_id?: string;
     heading_size?: number;
     detail_size?: number;
+    background_photo_path?: string;
   };
   sections: WebsiteSection[];
 }

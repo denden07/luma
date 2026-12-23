@@ -149,6 +149,9 @@
 .public-invitation-footer { background: var(--invitation-strong); }
 .public-invitation .public-invitation-rsvp { --invitation-divider-bg: var(--invitation-accent); background: var(--invitation-accent); color: #fffdf7; }
 .public-invitation.palette-modern .public-invitation-rsvp { color: #1d211c; }
+.public-invitation.has-background-photo { isolation: isolate; position: relative; }
+.public-invitation-background { height: 100vh; height: 100dvh; margin-bottom: -100vh; margin-bottom: -100dvh; overflow: hidden; pointer-events: none; position: sticky; top: 0; z-index: -1; }
+.public-invitation-background img { display: block; height: 100%; object-fit: cover; width: 100%; }
 .public-invitation > section + section { position: relative; }
 .public-invitation > section + section.has-wave-divider::before {
   background: var(--invitation-divider-bg);
@@ -222,7 +225,7 @@
 .public-invitation-locations { display: grid; gap: 28px; margin: 30px auto 0; max-width: 780px; text-align: left; }.public-invitation-locations article { background: color-mix(in srgb, var(--invitation-surface) 82%, transparent); box-shadow: 0 10px 24px rgba(18, 25, 20, .08); padding: 24px; }.public-invitation-locations .public-location-label { color: var(--invitation-accent); font-size: calc(12px * var(--invitation-detail-scale, 1)); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }.public-invitation-locations .public-location-place { font-family: var(--font-editorial); font-size: calc(30px * var(--invitation-detail-scale, 1)); line-height: 1.1; margin-top: 8px; }.public-invitation-locations .public-invitation-map { max-width: none; }.public-invitation-locations .public-invitation-directions { margin-top: 18px; }
 .public-invitation-timeline { list-style: none; margin: 40px auto 0; max-width: 680px; padding: 0; position: relative; }
 .public-invitation-timeline::before { background: var(--invitation-accent); bottom: 12px; content: ''; left: 50%; opacity: .5; position: absolute; top: 12px; width: 1px; }
-.public-invitation-timeline li { display: grid; gap: 56px; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow-wrap: anywhere; padding: 12px 0 30px; position: relative; }
+.public-invitation-timeline li { display: grid; gap: 56px; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow-wrap: anywhere; padding: 12px 0 clamp(88px, 16dvh, 160px); position: relative; }
 .public-invitation-timeline li:last-child { padding-bottom: 12px; }
 .public-invitation-timeline li::before { background: var(--invitation-accent); border: 3px solid var(--invitation-section-bg); border-radius: 50%; box-shadow: 0 0 0 1px var(--invitation-accent); content: ''; height: 9px; left: 50%; position: absolute; top: 19px; transform: translateX(-50%); width: 9px; }
 .public-invitation-timeline li > div { grid-column: 2; text-align: left; }
@@ -306,6 +309,10 @@
   .public-entourage-sponsors ul { column-gap: 16px; columns: 2; }
 }
 
+@media (max-width: 1100px), (max-width: 1366px) and (hover: none) and (pointer: coarse) {
+  #published-invitation .public-invitation-hero { min-height: 100vh; min-height: 100dvh; }
+}
+
 @container (max-width: 480px) {
   .public-invitation-countdown[data-countdown-large] .public-countdown-units { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .public-invitation-countdown[data-countdown-large] .public-countdown-units > div:nth-child(3) { border-left: 0; }
@@ -322,6 +329,21 @@
   .invitation-document-preview .public-invitation-rsvp { animation: none; }
   .public-gallery-collage button, .public-gallery-heart button { transition: none; }
 }
+
+.public-invitation.public-invitation > section[data-transparent-background] { --invitation-divider-bg: transparent; background: transparent; }
+.public-invitation > section:not([data-transparent-background]):has(+ section[data-transparent-background].has-wave-divider) {
+  mask-image: linear-gradient(#000, #000), url('../../assets/images/invitation-divider-wave.svg');
+  mask-size: 100% 100%, 100% clamp(48px, 7cqw, 86px);
+  mask-position: center, center calc(100% + 12px);
+  mask-repeat: no-repeat;
+  mask-composite: subtract;
+}
+.public-invitation > section[data-transparent-background] + section[data-transparent-background].has-wave-divider::before {
+  background: var(--invitation-accent);
+  mask-image: url('../../assets/images/invitation-divider-wave-line.svg');
+}
+.public-invitation > .public-invitation-hero[data-transparent-background] .public-invitation-cover-media,
+.public-invitation > .public-invitation-hero[data-transparent-background]::after { display: none; }
 
 /* Keep cover movement independent of section backgrounds and dividers. */
 @supports (animation-timeline: view()) {

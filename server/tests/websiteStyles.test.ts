@@ -34,6 +34,8 @@ test('website API accepts legacy and new heading styles and rejects invalid styl
     assert.equal(await save({ ...document.theme, detail_font_id: 'cursive' }), 404);
     assert.equal(await save({ ...document.theme, font_pair_id: 'elegant-script', section_font_id: 'elegant-script', detail_font_id: 'elegant-script' }), 404);
     assert.equal(await save({ ...document.theme, detail_font_id: 'default' }), 404);
+    assert.equal(await save({ ...document.theme, background_photo_path: '/background.jpg' }), 404);
+    assert.equal(await save({ ...document.theme, background_photo_path: 123 }), 400);
     assert.equal(await save({ ...document.theme, detail_font_id: 'invalid' }), 400);
     assert.equal(await save({ ...document.theme, section_font_id: 'invalid' }), 400);
     assert.equal(await save({ ...document.theme, font_pair_id: 'invalid' }), 400);
@@ -45,6 +47,7 @@ test('website API accepts legacy and new heading styles and rejects invalid styl
       return (await fetch(`${url}/assets`, { method: 'POST', body })).status;
     };
     assert.equal(await upload('seal'), 404);
+    assert.equal(await upload('background'), 404);
     assert.equal(await upload('invalid'), 400);
   } finally {
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { WebsiteDocument } from '../src/services/websiteService';
-import { invitationSectionId, invitationSectionLabel, visibleInvitationSections, withLegacyInvitationSections } from '../src/utils/invitationSections';
+import { invitationBackgroundPath, invitationSectionId, invitationSectionLabel, visibleInvitationSections, withLegacyInvitationSections } from '../src/utils/invitationSections';
 
 const document: WebsiteDocument = {
   schema_version: 1,
@@ -15,6 +15,19 @@ const document: WebsiteDocument = {
     { id: 'closing', type: 'closing', visible: true, content: { message: 'See you there' } },
   ],
 };
+
+test('transparent sections use the cover only when no background was selected', () => {
+  const sections = [
+    { ...document.sections[2], content: { cover_photo_path: '/cover.jpg' } },
+    { ...document.sections[0], content: { transparent_background: true } },
+  ];
+  const invitation = { ...document, sections };
+  assert.equal(invitationBackgroundPath(invitation), '/cover.jpg');
+  assert.equal(invitationBackgroundPath({ ...invitation, theme: { ...invitation.theme, background_photo_path: '/custom.jpg' } }), '/custom.jpg');
+  assert.equal(invitationBackgroundPath({ ...invitation, theme: { ...invitation.theme, background_photo_path: '' } }), '');
+  assert.equal(invitationBackgroundPath({ ...invitation, sections: [sections[0], { ...sections[1], visible: false }] }), '');
+  assert.equal(invitationBackgroundPath({ ...invitation, sections: [sections[0], { ...sections[1], content: {} }] }), '');
+});
 
 test('section navigation follows rendered order and omits hidden sections', () => {
   assert.deepEqual(visibleInvitationSections(document).map(section => section.type), ['hero', 'story', 'rsvp', 'closing']);

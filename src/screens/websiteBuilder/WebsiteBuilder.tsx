@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpRight, Check, ChevronDown, ChevronUp, Copy, Eye, EyeOff, Globe2, LayoutTemplate, LoaderCircle, Monitor, Plus, Smartphone, Tablet, Trash2, Waves, X } from 'lucide-react';
 import { useBlocker, useNavigate, useParams } from 'react-router-dom';
 import { deleteEventCover, getEventsByHostCode, getPhotoUrl, uploadEventCover } from '../../services/dataService';
@@ -15,7 +15,7 @@ import type { TimelineEntry } from '../../utils/invitationTimeline';
 import { invitationColors } from '../../utils/invitationColors';
 import { DEFAULT_ENTRANCE_HEADING, invitationSeal } from '../../utils/invitationEntrance';
 import { countdownInputValue, countdownTarget } from '../../utils/invitationCountdown';
-import { assetsForInvitationSection } from '../../utils/websiteAssets';
+import { assetsForInvitationSection, removeInvitationAssetReferences } from '../../utils/websiteAssets';
 import type { InvitationColor } from '../../utils/invitationColors';
 import type { WebsiteAsset, WebsiteAssetUsage } from '../../services/websiteService';
 import type { WebsiteDocument, WebsiteSection, WebsiteTemplateId } from '../../services/websiteService';
@@ -78,8 +78,8 @@ const FontSizeControl = ({ label, value, onChange }: { label: string; value: num
   </label>
 );
 
-const EditorGroup = ({ title, children, defaultOpen = false }: { title: string; children: ReactNode; defaultOpen?: boolean }) => (
-  <details className="website-editor-group" open={defaultOpen}>
+const EditorGroup = ({ title, children, defaultOpen = false, detailsRef }: { title: string; children: ReactNode; defaultOpen?: boolean; detailsRef?: RefObject<HTMLDetailsElement | null> }) => (
+  <details className="website-editor-group" open={defaultOpen} ref={detailsRef}>
     <summary>{title}<ChevronDown size={18} aria-hidden="true" /></summary>
     <div className="website-editor-group-content">{children}</div>
   </details>
@@ -138,12 +138,14 @@ const WebsiteBuilder = () => {
   const [websiteAssets, setWebsiteAssets] = useState<WebsiteAsset[]>([]);
   const [uploadingAssetUsage, setUploadingAssetUsage] = useState<Exclude<WebsiteAssetUsage, 'share'> | null>(null);
   const [deletingAssetId, setDeletingAssetId] = useState<string | null>(null);
+  const [assetToDelete, setAssetToDelete] = useState<WebsiteAsset | null>(null);
   const [previewedGalleryAsset, setPreviewedGalleryAsset] = useState<WebsiteAsset | null>(null);
   const [isCoverPreviewOpen, setIsCoverPreviewOpen] = useState(false);
   const [isEnvelopePreviewOpen, setIsEnvelopePreviewOpen] = useState(false);
   const revision = useRef(0);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const pendingSave = useRef<{ revision: number; promise: Promise<void> } | null>(null);
+  const backgroundGroupRef = useRef<HTMLDetailsElement>(null);
   const navigate = useNavigate();
   const blocker = useBlocker(({ currentLocation, nextLocation }) =>
     isDirty && currentLocation.pathname !== nextLocation.pathname);
@@ -306,6 +308,9 @@ const WebsiteBuilder = () => {
   const storyAssets = assetsForInvitationSection(websiteAssets, 'story', storyPhotoPaths, galleryPhotoPaths, shareImagePath);
   const galleryAssets = assetsForInvitationSection(websiteAssets, 'gallery', storyPhotoPaths, galleryPhotoPaths, shareImagePath);
   const sealAssets = websiteAssets.filter(asset => asset.asset_usage === 'seal');
+  const backgroundAssets = websiteAssets.filter(asset => asset.asset_usage === 'background');
+  const backgroundPhotoPath = document?.theme.background_photo_path || '';
+  const canUseCoverAsDefault = document?.theme.background_photo_path === undefined && Boolean(typeof heroContent.cover_photo_path === 'string' && heroContent.cover_photo_path.trim());
   const seal = document ? invitationSeal(document, event.name) : { text: '', imagePath: '' };
   const sealMode = heroContent.seal_mode === 'image' ? 'image' : 'text';
   const galleryLayout = invitationGalleryLayout(gallery?.content.layout);
@@ -342,7 +347,7 @@ const WebsiteBuilder = () => {
     markDirty();
   };
 
-  const updateTheme = (field: 'palette_id' | 'font_pair_id' | 'section_font_id' | 'detail_font_id', value: string) => {
+  const updateTheme = (field: 'palette_id' | 'font_pair_id' | 'section_font_id' | 'detail_font_id' | 'background_photo_path', value: string) => {
     if (!document) return;
     setDocument({ ...document, theme: { ...document.theme, [field]: value } });
     markDirty();
@@ -437,7 +442,9 @@ const WebsiteBuilder = () => {
     try {
       const asset = await uploadWebsiteAsset(event.id, hostCode, file, destination);
       setWebsiteAssets(current => [asset, ...current]);
-      setDocument(current => current ? { ...current, sections: current.sections.map(section => {
+      setDocument(current => current ? destination === 'background'
+        ? { ...current, theme: { ...current.theme, background_photo_path: asset.storage_path } }
+        : { ...current, sections: current.sections.map(section => {
         if (destination === 'seal' && section.type === 'hero') return { ...section, content: { ...section.content, seal_mode: 'image', seal_image_path: asset.storage_path } };
         if (section.type === destination) {
           const paths = Array.isArray(section.content.photo_paths) ? section.content.photo_paths.filter((path): path is string => typeof path === 'string') : [];
@@ -446,7 +453,7 @@ const WebsiteBuilder = () => {
         return section;
       }) } : current);
       markDirty();
-      const location = destination === 'story' ? 'Story photo' : destination === 'seal' ? 'Seal image' : 'Gallery photo';
+      const location = destination === 'story' ? 'Story photo' : destination === 'seal' ? 'Seal image' : destination === 'background' ? 'Background photo' : 'Gallery photo';
       notifySuccess(`${location} uploaded. Save Draft to keep your selection.`);
     } catch {
       notifyError('Could not upload the invitation image. Please try again.');
@@ -466,16 +473,10 @@ const WebsiteBuilder = () => {
     try {
       await deleteWebsiteAsset(event.id, hostCode, asset.id);
       setWebsiteAssets(current => current.filter(current => current.id !== asset.id));
-      setDocument(current => current ? { ...current, sections: current.sections.map(section => {
-        if (section.type === 'gallery' || section.type === 'story') {
-          const paths = Array.isArray(section.content.photo_paths) ? section.content.photo_paths.filter((path): path is string => typeof path === 'string' && path !== asset.storage_path) : [];
-          return { ...section, content: { ...section.content, photo_paths: paths } };
-        }
-        if (section.type === 'hero' && section.content.share_image_path === asset.storage_path) return { ...section, content: { ...section.content, share_image_path: '' } };
-        return section;
-      }) } : current);
+      setDocument(current => current ? removeInvitationAssetReferences(current, asset.storage_path) : current);
       markDirty();
       setPreviewedGalleryAsset(null);
+      setAssetToDelete(null);
       notifySuccess('Photo deleted. Save Draft to keep changes to the invitation.');
     } catch {
       notifyError('Could not delete the invitation image. Please try again.');
@@ -502,6 +503,24 @@ const WebsiteBuilder = () => {
         : section),
     });
     markDirty();
+  };
+
+  const toggleSectionTransparency = (sectionId: string) => {
+    setDocument(current => current ? {
+      ...current,
+      sections: current.sections.map(section => section.id === sectionId
+        ? { ...section, content: { ...section.content, transparent_background: section.content.transparent_background !== true } }
+        : section),
+    } : current);
+    markDirty();
+  };
+
+  const showBackgroundOptions = () => {
+    const group = backgroundGroupRef.current;
+    if (!group) return;
+    group.open = true;
+    group.scrollIntoView({ block: 'nearest' });
+    group.querySelector('summary')?.focus();
   };
 
   const moveSection = (sectionId: string, direction: -1 | 1) => {
@@ -694,6 +713,23 @@ const WebsiteBuilder = () => {
           <SectionTypographyControls section={hero} theme={document?.theme} label="Cover" onChange={updateTypography} />
           </div>
           </EditorGroup>
+          <EditorGroup title="Background photo" detailsRef={backgroundGroupRef}>
+          <div className="website-section-fields">
+            <p>Choose a photo that stays in place as guests scroll. Turn on Transparent for each section in Section order and settings to reveal it. Check that your text remains readable.</p>
+            <p role="status">{backgroundPhotoPath ? `Current background: ${backgroundAssets.find(asset => asset.storage_path === backgroundPhotoPath)?.original_filename || (backgroundPhotoPath === coverPhotoPath ? 'Cover photo' : 'Background photo')}` : canUseCoverAsDefault ? 'Current background: Cover photo (default).' : 'No background photo selected.'}</p>
+            <label className="website-gallery-upload" htmlFor="invitation-background-upload"><PhotoUploadLabel uploading={uploadingAssetUsage === 'background'} label="Upload background photo" /><input id="invitation-background-upload" type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingAssetUsage !== null} onChange={input => { void uploadInvitationImage(input.target.files?.[0] ?? null, 'background'); input.target.value = ''; }} /></label>
+            {backgroundAssets.length > 0 && <p>Select an uploaded photo below to use it instead. Publish your invitation to update the public link.</p>}
+            {backgroundAssets.length > 0 && <div className="website-gallery-picker" aria-label="Select a background photo">
+              {backgroundAssets.map(asset => <div className={`website-gallery-asset ${backgroundPhotoPath === asset.storage_path ? 'selected' : ''}`} key={asset.id}>
+                <button type="button" className="gallery-asset-select" disabled={deletingAssetId === asset.id} onClick={() => updateTheme('background_photo_path', asset.storage_path)} aria-pressed={backgroundPhotoPath === asset.storage_path} aria-label={`Use ${asset.original_filename} as the background`}><img src={getPhotoUrl(asset.storage_path)} alt="" /><span>{backgroundPhotoPath === asset.storage_path ? 'Selected' : 'Use photo'}: {asset.original_filename}</span></button>
+                <div className="gallery-asset-actions"><button type="button" disabled={deletingAssetId !== null} onClick={() => setAssetToDelete(asset)} aria-label={`Delete ${asset.original_filename}`} title="Delete background photo"><Trash2 size={15} aria-hidden="true" /></button></div>
+                {deletingAssetId === asset.id && <span className="website-asset-progress" role="status">Deleting...</span>}
+              </div>)}
+            </div>}
+            {coverPhotoPath && backgroundPhotoPath !== coverPhotoPath && <button type="button" className="add-entourage-group" onClick={() => updateTheme('background_photo_path', coverPhotoPath)}>Use cover photo instead</button>}
+            {(backgroundPhotoPath || canUseCoverAsDefault) && <button type="button" className="add-entourage-group" onClick={() => updateTheme('background_photo_path', '')}>Remove current background</button>}
+          </div>
+          </EditorGroup>
           <EditorGroup title="Envelope &amp; seal">
           <div className="website-section-fields">
             <p>Guests open a themed envelope before viewing your invitation.</p>
@@ -718,7 +754,9 @@ const WebsiteBuilder = () => {
               <label className="website-gallery-upload" htmlFor="invitation-seal-upload"><PhotoUploadLabel uploading={uploadingAssetUsage === 'seal'} label="Upload seal image" /><input id="invitation-seal-upload" type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingAssetUsage !== null} onChange={input => { void uploadInvitationImage(input.target.files?.[0] ?? null, 'seal'); input.target.value = ''; }} /></label>
               {sealAssets.length > 0 && <div className="website-gallery-picker" aria-label="Select a seal image">
                 {sealAssets.map(asset => <div className={`website-gallery-asset ${seal.imagePath === asset.storage_path ? 'selected' : ''}`} key={asset.id}>
-                  <button type="button" className="gallery-asset-select" onClick={() => updateHero('seal_image_path', asset.storage_path)} aria-pressed={seal.imagePath === asset.storage_path} aria-label={`Use ${asset.original_filename} for the seal`}><img src={getPhotoUrl(asset.storage_path)} alt="" /><span>{asset.original_filename}</span></button>
+                  <button type="button" className="gallery-asset-select" disabled={deletingAssetId === asset.id} onClick={() => updateHero('seal_image_path', asset.storage_path)} aria-pressed={seal.imagePath === asset.storage_path} aria-label={`Use ${asset.original_filename} for the seal`}><img src={getPhotoUrl(asset.storage_path)} alt="" /><span>{asset.original_filename}</span></button>
+                  <div className="gallery-asset-actions"><button type="button" disabled={deletingAssetId !== null} onClick={() => setAssetToDelete(asset)} aria-label={`Delete ${asset.original_filename}`} title="Delete seal image"><Trash2 size={15} aria-hidden="true" /></button></div>
+                  {deletingAssetId === asset.id && <span className="website-asset-progress" role="status">Deleting...</span>}
                 </div>)}
               </div>}
               {seal.imagePath && <button type="button" className="add-entourage-group" onClick={() => updateHero('seal_image_path', '')}>Remove seal image</button>}
@@ -752,7 +790,8 @@ const WebsiteBuilder = () => {
             <div className="website-gallery-picker" aria-label="Select photos for the Our Story collage">
               {storyAssets.length === 0 ? <p>Upload photos to add them to your story.</p> : storyAssets.map(asset => <div className={`website-gallery-asset ${storyPhotoPaths.includes(asset.storage_path) ? 'selected' : ''}`} key={asset.id}>
                 <button type="button" className="gallery-asset-select" disabled={uploadingAssetUsage !== null || deletingAssetId === asset.id} onClick={() => toggleStoryPhoto(asset.storage_path)} aria-pressed={storyPhotoPaths.includes(asset.storage_path)} aria-label={`${storyPhotoPaths.includes(asset.storage_path) ? 'Remove' : 'Add'} ${asset.original_filename} ${storyPhotoPaths.includes(asset.storage_path) ? 'from' : 'to'} Our Story`}><img src={getPhotoUrl(asset.storage_path)} alt="" /><span>{storyPhotoPaths.includes(asset.storage_path) ? `Photo ${storyPhotoPaths.indexOf(asset.storage_path) + 1} - ` : ''}{asset.original_filename}</span></button>
-                <div className="gallery-asset-actions"><button type="button" onClick={() => setPreviewedGalleryAsset(asset)} aria-label={`Preview ${asset.original_filename}`} title="Preview image"><Eye size={15} aria-hidden="true" /></button></div>
+                <div className="gallery-asset-actions"><button type="button" onClick={() => setPreviewedGalleryAsset(asset)} aria-label={`Preview ${asset.original_filename}`} title="Preview image"><Eye size={15} aria-hidden="true" /></button><button type="button" disabled={deletingAssetId !== null} onClick={() => setAssetToDelete(asset)} aria-label={`Delete ${asset.original_filename}`} title="Delete image"><Trash2 size={15} aria-hidden="true" /></button></div>
+                {deletingAssetId === asset.id && <span className="website-asset-progress" role="status">Deleting...</span>}
               </div>)}
             </div>
           </div>
@@ -778,7 +817,7 @@ const WebsiteBuilder = () => {
               ? `${galleryPhotoPaths.length} photos selected; only the first ${galleryLimit} appear in this layout. Your other photos are kept for the heart layout.`
               : `${galleryPhotoPaths.length} of ${galleryLimit} photos selected`}</p>
             <div className="website-gallery-picker" aria-label="Select invitation photos for the gallery">
-              {galleryAssets.length === 0 ? <p>Upload engagement or pre-wedding photos for the gallery.</p> : galleryAssets.map(asset => <div className={`website-gallery-asset ${galleryPhotoPaths.includes(asset.storage_path) ? 'selected' : ''}`} key={asset.id}><button type="button" className="gallery-asset-select" disabled={uploadingAssetUsage !== null || deletingAssetId === asset.id} onClick={() => toggleGalleryPhoto(asset.storage_path)} aria-pressed={galleryPhotoPaths.includes(asset.storage_path)} title={galleryPhotoPaths.includes(asset.storage_path) ? 'Remove from invitation gallery' : 'Add to invitation gallery'}><img src={getPhotoUrl(asset.storage_path)} alt={asset.original_filename} onError={(image) => { image.currentTarget.style.display = 'none'; image.currentTarget.parentElement?.parentElement?.classList.add('unavailable'); }} /><span>{asset.original_filename}</span></button><div className="gallery-asset-actions"><button type="button" onClick={() => setPreviewedGalleryAsset(asset)} aria-label={`Preview ${asset.original_filename}`} title="Preview image"><Eye size={15} aria-hidden="true" /></button><button type="button" disabled={deletingAssetId !== null} onClick={() => deleteInvitationImage(asset)} aria-label={`Delete ${asset.original_filename}`} title="Delete image">{deletingAssetId === asset.id ? <LoaderCircle className="website-photo-spinner" size={15} aria-hidden="true" /> : <Trash2 size={15} aria-hidden="true" />}</button></div>{deletingAssetId === asset.id && <span className="website-asset-progress" role="status">Deleting...</span>}</div>)}
+              {galleryAssets.length === 0 ? <p>Upload engagement or pre-wedding photos for the gallery.</p> : galleryAssets.map(asset => <div className={`website-gallery-asset ${galleryPhotoPaths.includes(asset.storage_path) ? 'selected' : ''}`} key={asset.id}><button type="button" className="gallery-asset-select" disabled={uploadingAssetUsage !== null || deletingAssetId === asset.id} onClick={() => toggleGalleryPhoto(asset.storage_path)} aria-pressed={galleryPhotoPaths.includes(asset.storage_path)} title={galleryPhotoPaths.includes(asset.storage_path) ? 'Remove from invitation gallery' : 'Add to invitation gallery'}><img src={getPhotoUrl(asset.storage_path)} alt={asset.original_filename} onError={(image) => { image.currentTarget.style.display = 'none'; image.currentTarget.parentElement?.parentElement?.classList.add('unavailable'); }} /><span>{asset.original_filename}</span></button><div className="gallery-asset-actions"><button type="button" onClick={() => setPreviewedGalleryAsset(asset)} aria-label={`Preview ${asset.original_filename}`} title="Preview image"><Eye size={15} aria-hidden="true" /></button><button type="button" disabled={deletingAssetId !== null} onClick={() => setAssetToDelete(asset)} aria-label={`Delete ${asset.original_filename}`} title="Delete image">{deletingAssetId === asset.id ? <LoaderCircle className="website-photo-spinner" size={15} aria-hidden="true" /> : <Trash2 size={15} aria-hidden="true" />}</button></div>{deletingAssetId === asset.id && <span className="website-asset-progress" role="status">Deleting...</span>}</div>)}
             </div>
           </div>
           </EditorGroup>
@@ -948,20 +987,29 @@ const WebsiteBuilder = () => {
             <FontSizeControl label="Global detail / subsection size" value={invitationFontSize(document?.theme.detail_size)} onChange={value => updateFontSize('detail_size', value)} />
           </div>
           </EditorGroup>
-          <EditorGroup title="Section order">
+          <EditorGroup title="Section order and settings">
           <div className="website-section-manager">
-            <p>Choose what guests see, arrange the flow, and turn the wave above each section on or off.</p>
+            <p>Choose what guests see, arrange the flow, and control section backgrounds and waves.</p>
+            {!backgroundPhotoPath && <div className="website-section-background-notice" role="status">
+              <p>{canUseCoverAsDefault ? 'Transparent sections use your cover photo unless you choose another background.' : 'No background photo selected. Transparent sections will not show a photo until you choose one.'}</p>
+              <button type="button" onClick={showBackgroundOptions}>Choose background photo</button>
+            </div>}
             <div>
               {document?.sections.map((section, index) => (
                 <div className="website-section-row" key={section.id}>
-                  <span>{section.type === 'hero' ? 'Cover' : section.type === 'countdown' ? 'Countdown' : section.type === 'rsvp' ? 'RSVP' : section.type === 'attire' ? 'Clothing motif & colors' : section.type === 'gifts' ? 'Gift instructions' : section.type === 'timeline' ? 'Timeline' : section.type}</span>
-                  <div>
-                    {section.type !== 'hero' && <button type="button" className="section-wave-toggle" onClick={() => toggleSectionWave(section.id)} aria-pressed={invitationWaveDivider(section)} aria-label={`${invitationWaveDivider(section) ? 'Turn off' : 'Turn on'} wave above ${section.type}`} title={`Wave above ${section.type}: ${invitationWaveDivider(section) ? 'on' : 'off'}`}><Waves size={16} aria-hidden="true" /> Wave</button>}
-                    <button type="button" onClick={() => toggleSection(section.id)} aria-label={`${section.visible ? 'Hide' : 'Show'} ${section.type}`} title={section.visible ? 'Hide section' : 'Show section'}>
-                      {section.visible ? <Eye size={16} aria-hidden="true" /> : <EyeOff size={16} aria-hidden="true" />}
-                    </button>
-                    <button type="button" onClick={() => moveSection(section.id, -1)} disabled={index === 0 || section.type === 'hero' || document.sections[index - 1]?.type === 'hero'} aria-label={`Move ${section.type} up`} title="Move up"><ArrowUp size={16} aria-hidden="true" /></button>
-                    <button type="button" onClick={() => moveSection(section.id, 1)} disabled={index === document.sections.length - 1 || section.type === 'hero' || document.sections[index + 1]?.type === 'hero'} aria-label={`Move ${section.type} down`} title="Move down"><ArrowDown size={16} aria-hidden="true" /></button>
+                  <div className="website-section-row-header">
+                    <span>{section.type === 'hero' ? 'Cover' : section.type === 'countdown' ? 'Countdown' : section.type === 'rsvp' ? 'RSVP' : section.type === 'attire' ? 'Clothing motif & colors' : section.type === 'gifts' ? 'Gift instructions' : section.type === 'timeline' ? 'Timeline' : section.type}</span>
+                    <div className="website-section-row-actions">
+                      <button type="button" onClick={() => toggleSection(section.id)} aria-label={`${section.visible ? 'Hide' : 'Show'} ${section.type}`} title={section.visible ? 'Hide section' : 'Show section'}>
+                        {section.visible ? <Eye size={16} aria-hidden="true" /> : <EyeOff size={16} aria-hidden="true" />}
+                      </button>
+                      <button type="button" onClick={() => moveSection(section.id, -1)} disabled={index === 0 || section.type === 'hero' || document.sections[index - 1]?.type === 'hero'} aria-label={`Move ${section.type} up`} title="Move up"><ArrowUp size={16} aria-hidden="true" /></button>
+                      <button type="button" onClick={() => moveSection(section.id, 1)} disabled={index === document.sections.length - 1 || section.type === 'hero' || document.sections[index + 1]?.type === 'hero'} aria-label={`Move ${section.type} down`} title="Move down"><ArrowDown size={16} aria-hidden="true" /></button>
+                    </div>
+                  </div>
+                  <div className="website-section-row-settings">
+                    <button type="button" className="section-setting-toggle" onClick={() => toggleSectionTransparency(section.id)} aria-pressed={section.content.transparent_background === true} aria-label={`${section.content.transparent_background === true ? 'Turn off' : 'Turn on'} transparent background for ${section.type}`} title="Show the background photo through this section">Transparent</button>
+                    {section.type !== 'hero' && <button type="button" className="section-setting-toggle" onClick={() => toggleSectionWave(section.id)} aria-pressed={invitationWaveDivider(section)} aria-label={`${invitationWaveDivider(section) ? 'Turn off' : 'Turn on'} wave above ${section.type}`} title={`Wave above ${section.type}: ${invitationWaveDivider(section) ? 'on' : 'off'}`}><Waves size={16} aria-hidden="true" /> Wave</button>}
                   </div>
                 </div>
               ))}
@@ -987,7 +1035,7 @@ const WebsiteBuilder = () => {
         </div>
       </section>
       <Modal isOpen={Boolean(previewedGalleryAsset)} onClose={() => setPreviewedGalleryAsset(null)} className="website-image-preview-modal">
-        {previewedGalleryAsset && <div className="website-image-preview"><img src={getPhotoUrl(previewedGalleryAsset.storage_path)} alt={previewedGalleryAsset.original_filename} /><div><p>{previewedGalleryAsset.original_filename}</p><button type="button" onClick={() => setPreviewedGalleryAsset(null)}><X size={16} aria-hidden="true" /> Close preview</button><button type="button" className="delete-preview-image" disabled={deletingAssetId !== null} onClick={() => deleteInvitationImage(previewedGalleryAsset)}>{deletingAssetId === previewedGalleryAsset.id ? <span className="website-photo-progress" role="status"><LoaderCircle size={16} aria-hidden="true" /> Deleting image...</span> : <><Trash2 size={16} aria-hidden="true" /> Delete image</>}</button></div></div>}
+        {previewedGalleryAsset && <div className="website-image-preview"><img src={getPhotoUrl(previewedGalleryAsset.storage_path)} alt={previewedGalleryAsset.original_filename} /><div><p>{previewedGalleryAsset.original_filename}</p><button type="button" onClick={() => setPreviewedGalleryAsset(null)}><X size={16} aria-hidden="true" /> Close preview</button><button type="button" className="delete-preview-image" disabled={deletingAssetId !== null} onClick={() => { setAssetToDelete(previewedGalleryAsset); setPreviewedGalleryAsset(null); }}><Trash2 size={16} aria-hidden="true" /> Delete image</button></div></div>}
       </Modal>
       <Modal isOpen={isCoverPreviewOpen} onClose={() => setIsCoverPreviewOpen(false)} className="website-image-preview-modal">
         {coverPhotoUrl && <div className="website-image-preview"><img src={coverPhotoUrl} alt="Invitation cover preview" /><div><p>Cover photo</p><button type="button" onClick={() => setIsCoverPreviewOpen(false)}><X size={16} aria-hidden="true" /> Close preview</button><button type="button" className="delete-preview-image" disabled={isUploadingCover || isRemovingCover} onClick={removeCover}>{isRemovingCover ? <span className="website-photo-progress" role="status"><LoaderCircle size={16} aria-hidden="true" /> Removing cover...</span> : <><Trash2 size={16} aria-hidden="true" /> Remove cover</>}</button></div></div>}
@@ -995,6 +1043,14 @@ const WebsiteBuilder = () => {
       <Modal isOpen={isEnvelopePreviewOpen} onClose={() => setIsEnvelopePreviewOpen(false)} className="website-envelope-preview-modal" ariaLabel="Preview envelope opening">
         {document && <InvitationEntrance document={document} eventName={event.name} text={seal.text} imagePath={seal.imagePath} assetWarning={false} onOpen={() => setIsEnvelopePreviewOpen(false)} preview />}
         <button type="button" className="website-envelope-preview-close" onClick={() => setIsEnvelopePreviewOpen(false)}>Close preview</button>
+      </Modal>
+      <Modal isOpen={Boolean(assetToDelete)} onClose={() => { if (!deletingAssetId) setAssetToDelete(null); }} className="website-unsaved-modal" ariaLabel="Delete invitation photo">
+        <h2>Delete invitation photo?</h2>
+        <p>This permanently deletes {assetToDelete?.original_filename} immediately. If it is used on your published invitation, it may disappear there before you publish a replacement.</p>
+        <div>
+          <button type="button" disabled={deletingAssetId !== null} onClick={() => setAssetToDelete(null)}>Cancel</button>
+          <button type="button" disabled={deletingAssetId !== null} onClick={() => { if (assetToDelete) void deleteInvitationImage(assetToDelete); }}>{deletingAssetId ? 'Deleting...' : 'Delete photo'}</button>
+        </div>
       </Modal>
       <Modal isOpen={blocker.state === 'blocked'} onClose={() => { if (blocker.state === 'blocked') blocker.reset(); }} className="website-unsaved-modal" ariaLabel="Unsaved invitation changes">
         <h2>Leave without saving?</h2>

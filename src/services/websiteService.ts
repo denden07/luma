@@ -22,6 +22,7 @@ export interface WebsiteDocument {
     detail_font_id?: string;
     heading_size?: number;
     detail_size?: number;
+    background_photo_path?: string;
   };
   sections: WebsiteSection[];
 }
@@ -172,7 +173,7 @@ export function ensureWebsiteSections(document: WebsiteDocument, eventDate?: str
   return { ...document, sections };
 }
 
-export type WebsiteAssetUsage = 'story' | 'gallery' | 'share' | 'seal';
+export type WebsiteAssetUsage = 'story' | 'gallery' | 'share' | 'seal' | 'background';
 
 export interface WebsiteAsset {
   id: string;

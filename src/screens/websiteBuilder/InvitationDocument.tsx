@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, CircleAlert, MapPinned, Pause, Play, X } from 'lucide-react';
 import { getPhotoUrl } from '../../services/dataService';
 import type { WebsiteDocument, WebsiteSection } from '../../services/websiteService';
-import { hasInvitationAttire, invitationAttire, invitationSectionId, invitationWaveDivider, withLegacyInvitationSections } from '../../utils/invitationSections';
+import { hasInvitationAttire, invitationAttire, invitationBackgroundPath, invitationSectionId, invitationWaveDivider, withLegacyInvitationSections } from '../../utils/invitationSections';
 import { invitationTimeline } from '../../utils/invitationTimeline';
 import type { TimelineEntry } from '../../utils/invitationTimeline';
 import { HEART_GALLERY_POSITIONS, invitationGalleryLayout, invitationGalleryPhotoLimit } from '../../utils/invitationGallery';
@@ -29,15 +29,18 @@ type TypographyAttributes = {
   'data-heading-font'?: string;
   'data-detail-font'?: string;
   'data-countdown-large'?: 'true';
+  'data-transparent-background'?: 'true';
 };
 
 const typographyAttributes = (section: WebsiteSection, theme: WebsiteDocument['theme']): TypographyAttributes => {
   const typography = sectionTypography(section, theme);
   const detailSize = typography.custom ? typography.detail_size : invitationFontSize(theme.detail_size);
   const countdown: TypographyAttributes = section.type === 'countdown' && detailSize >= 120 ? { 'data-countdown-large': 'true' } : {};
-  if (!typography.custom) return countdown;
+  const background: TypographyAttributes = theme.background_photo_path?.trim() && section.content.transparent_background === true ? { 'data-transparent-background': 'true' } : {};
+  if (!typography.custom) return { ...countdown, ...background };
   return {
     ...countdown,
+    ...background,
     'data-typography-custom': 'true',
     'data-heading-font': typography.heading_font,
     'data-detail-font': typography.detail_font,
@@ -51,8 +54,13 @@ const invitationAppearance = (document: WebsiteDocument, preview: boolean): { st
     '--invitation-heading-scale': invitationFontSize(document.theme.heading_size) / 100,
     '--invitation-detail-scale': invitationFontSize(document.theme.detail_size) / 100,
   },
-  className: `public-invitation public-invitation-${document.template_id} palette-${document.theme.palette_id} font-${document.theme.font_pair_id} section-font-${document.theme.section_font_id || 'inherit'} detail-font-${document.theme.detail_font_id || 'default'} ${preview ? 'invitation-document-preview' : ''}`,
+  className: `public-invitation public-invitation-${document.template_id} palette-${document.theme.palette_id} font-${document.theme.font_pair_id} section-font-${document.theme.section_font_id || 'inherit'} detail-font-${document.theme.detail_font_id || 'default'} ${invitationBackgroundPath(document) ? 'has-background-photo' : ''} ${preview ? 'invitation-document-preview' : ''}`,
 });
+
+const InvitationBackground = ({ document }: { document: WebsiteDocument }) => {
+  const path = invitationBackgroundPath(document);
+  return path ? <div className="public-invitation-background" aria-hidden="true"><img src={getPhotoUrl(path)} alt="" /></div> : null;
+};
 
 const InvitationCover = ({ document, eventName, decorative = false }: { document: WebsiteDocument; eventName: string; decorative?: boolean }) => {
   const hero = document.sections.find(section => section.type === 'hero');
@@ -60,7 +68,7 @@ const InvitationCover = ({ document, eventName, decorative = false }: { document
   const coverPhotoPath = contentText(hero.content, 'cover_photo_path');
   const coverPhotoUrl = coverPhotoPath ? getPhotoUrl(coverPhotoPath) : undefined;
   const coverPosition = contentText(hero.content, 'cover_position') || 'center';
-  return <section id={decorative ? undefined : invitationSectionId(hero)} tabIndex={decorative ? undefined : -1} className={`public-invitation-hero ${coverPhotoUrl ? 'has-cover' : ''}`} {...typographyAttributes(hero, document.theme)}>
+  return <section id={decorative ? undefined : invitationSectionId(hero)} tabIndex={decorative ? undefined : -1} className={`public-invitation-hero ${coverPhotoUrl ? 'has-cover' : ''}`} {...typographyAttributes(hero, { ...document.theme, background_photo_path: invitationBackgroundPath(document) })}>
     {coverPhotoUrl && <img className="public-invitation-cover-media" src={coverPhotoUrl} alt="" style={{ objectPosition: coverPosition }} />}
     <span className="public-invitation-ornament" aria-hidden="true" />
     <p className="public-invitation-date">{contentText(hero.content, 'date')}</p><h1>{contentText(hero.content, 'couple_names') || eventName}</h1><p className="public-invitation-message">{contentText(hero.content, 'message')}</p><a href="#rsvp" tabIndex={decorative ? -1 : undefined} className="public-invitation-rsvp-link">RSVP</a>
@@ -68,7 +76,7 @@ const InvitationCover = ({ document, eventName, decorative = false }: { document
 };
 
 export const InvitationCoverPreview = ({ document, eventName }: { document: WebsiteDocument; eventName: string }) =>
-  <div {...invitationAppearance(document, true)}><InvitationCover document={document} eventName={eventName} decorative /></div>;
+  <div {...invitationAppearance(document, true)}><InvitationBackground document={document} /><InvitationCover document={document} eventName={eventName} decorative /></div>;
 
 const AttirePalette = ({ colors, label }: { colors: InvitationColor[]; label: string }) => colors.length > 0
   ? <div className="public-attire-palette" aria-label={label}>{colors.map((color, index) => <div key={index}><span style={{ backgroundColor: color.hex }} role="img" aria-label={color.name.trim() || `${label} color ${index + 1}`} />{color.name.trim() && <small>{color.name.trim()}</small>}</div>)}</div>
@@ -597,13 +605,15 @@ const InvitationDocument = ({ document, eventName, eventId, dietaryEnabled = tru
   const heroContent = hero?.content ?? {};
   const names = contentText(heroContent, 'couple_names') || eventName;
   const appearance = invitationAppearance(document, preview);
+  const sectionTheme = { ...document.theme, background_photo_path: invitationBackgroundPath(document) };
 
   return (
     <div key={`${document.template_id}-${document.theme.palette_id}-${document.theme.font_pair_id}`} {...appearance} className={`${appearance.className} ${fromEnvelope ? 'invitation-document-from-envelope' : ''}`}>
+      <InvitationBackground document={document} />
       <InvitationCover document={document} eventName={eventName} />
       {sections.filter(section => section.visible && section.type !== 'hero').map(section => {
         const waveClass = invitationWaveDivider(section) ? ' has-wave-divider' : '';
-        const typography = typographyAttributes(section, document.theme);
+        const typography = typographyAttributes(section, sectionTheme);
         if (section.type === 'countdown') {
           const targetAt = contentText(section.content, 'target_at');
           return countdownRemaining(targetAt, 0) ? <InvitationCountdown key={section.id} id={invitationSectionId(section)} targetAt={targetAt} title={contentText(section.content, 'title') || 'Counting down'} waveDivider={invitationWaveDivider(section)} typography={typography} /> : null;
