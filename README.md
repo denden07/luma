@@ -51,6 +51,8 @@ with unsaved changes shows a warning; leaving without saving discards those
 edits. Photo uploads and cover changes still call the API immediately so images
 can appear in the preview. Uploads and deletions show progress and a success or
 error notification; save the draft to keep photo selections and removals.
+In Step 2, expand or collapse each section, style, or section-order group to
+focus on the options you need; save and publish controls remain available.
 Saving and publishing show a dismissible confirmation
 banner; failures show an error banner while keeping unsaved edits available.
 

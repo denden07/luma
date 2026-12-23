@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpRight, Check, ChevronDown, ChevronUp, Copy, Eye, EyeOff, Globe2, LayoutTemplate, LoaderCircle, Monitor, Plus, Smartphone, Tablet, Trash2, Waves, X } from 'lucide-react';
 import { useBlocker, useNavigate, useParams } from 'react-router-dom';
 import { deleteEventCover, getEventsByHostCode, getPhotoUrl, uploadEventCover } from '../../services/dataService';
@@ -73,6 +74,13 @@ const FontSizeControl = ({ label, value, onChange }: { label: string; value: num
   <label className="website-font-size">{label} <span aria-hidden="true">{value}%</span>
     <input type="range" min={MIN_FONT_SIZE} max={MAX_FONT_SIZE} step={5} value={value} onChange={event => onChange(Number(event.target.value))} />
   </label>
+);
+
+const EditorGroup = ({ title, children, defaultOpen = false }: { title: string; children: ReactNode; defaultOpen?: boolean }) => (
+  <details className="website-editor-group" open={defaultOpen}>
+    <summary>{title}<ChevronDown size={18} aria-hidden="true" /></summary>
+    <div className="website-editor-group-content">{children}</div>
+  </details>
 );
 
 const SectionTypographyControls = ({ section, theme, label, onChange }: {
@@ -641,7 +649,7 @@ const WebsiteBuilder = () => {
       </section>
 
       <section className="website-editor-workspace">
-        <form className={`website-editor-panel ${isEditorCollapsed ? 'collapsed' : ''}`} onSubmit={(submission) => { submission.preventDefault(); publishWebsite(); }}>
+        <form className={`website-editor-panel ${isEditorCollapsed ? 'collapsed' : ''}`} onSubmit={(submission) => { submission.preventDefault(); publishWebsite(); }} onInvalid={event => { if (event.target instanceof HTMLElement) event.target.closest('details')?.setAttribute('open', ''); }}>
           <div className="website-editor-panel-heading">
             <div>
               <p className="website-builder-kicker">Step 2</p>
@@ -651,6 +659,8 @@ const WebsiteBuilder = () => {
             <button type="button" className="editor-collapse-button" onClick={() => setIsEditorCollapsed(collapsed => !collapsed)} aria-expanded={!isEditorCollapsed} aria-label={isEditorCollapsed ? 'Expand editor controls' : 'Minimize editor controls'}>{isEditorCollapsed ? <ChevronDown size={20} aria-hidden="true" /> : <ChevronUp size={20} aria-hidden="true" />}</button>
           </div>
           <div className="website-editor-scroll">
+          <EditorGroup title="Cover" defaultOpen>
+          <div className="website-section-fields">
           <label htmlFor="invitation-names">Names
             <input id="invitation-names" value={heroNames} onChange={(input) => updateHero('couple_names', input.target.value)} maxLength={120} />
           </label>
@@ -674,8 +684,10 @@ const WebsiteBuilder = () => {
             </select>
           </label>}
           <SectionTypographyControls section={hero} theme={document?.theme} label="Cover" onChange={updateTypography} />
-          <fieldset className="website-section-fields">
-            <legend>Countdown</legend>
+          </div>
+          </EditorGroup>
+          <EditorGroup title="Countdown">
+          <div className="website-section-fields">
             <SectionTypographyControls section={countdown} theme={document?.theme} label="Countdown" onChange={updateTypography} />
             <p>Counts down to the event start, or the event date if no start time was set. Set the exact date and time for guests here.</p>
             <label htmlFor="invitation-countdown-title">Section title
@@ -684,9 +696,10 @@ const WebsiteBuilder = () => {
             <label htmlFor="invitation-countdown-target">Date and time
               <input id="invitation-countdown-target" type="datetime-local" value={countdownInputValue(contentText(countdown?.content, 'target_at'))} onChange={input => updateSection(countdown?.id, 'target_at', countdownTarget(input.target.value))} />
             </label>
-          </fieldset>
-          <fieldset className="website-section-fields">
-            <legend>Our Story</legend>
+          </div>
+          </EditorGroup>
+          <EditorGroup title="Our Story">
+          <div className="website-section-fields">
             <SectionTypographyControls section={story} theme={document?.theme} label="Our Story" onChange={updateTypography} />
             <label htmlFor="invitation-story-title">Section title
               <input id="invitation-story-title" value={contentText(story?.content, 'title')} onChange={(input) => updateSection(story?.id, 'title', input.target.value)} maxLength={80} />
@@ -703,9 +716,10 @@ const WebsiteBuilder = () => {
                 <div className="gallery-asset-actions"><button type="button" onClick={() => setPreviewedGalleryAsset(asset)} aria-label={`Preview ${asset.original_filename}`} title="Preview image"><Eye size={15} aria-hidden="true" /></button></div>
               </div>)}
             </div>
-          </fieldset>
-          <fieldset className="website-section-fields">
-            <legend>Photo gallery</legend>
+          </div>
+          </EditorGroup>
+          <EditorGroup title="Photo gallery">
+          <div className="website-section-fields">
             <SectionTypographyControls section={gallery} theme={document?.theme} label="Photo gallery" onChange={updateTypography} />
             <label htmlFor="invitation-gallery-title">Section title
               <input id="invitation-gallery-title" value={contentText(gallery?.content, 'title')} onChange={(input) => updateSection(gallery?.id, 'title', input.target.value)} maxLength={80} />
@@ -727,9 +741,10 @@ const WebsiteBuilder = () => {
             <div className="website-gallery-picker" aria-label="Select invitation photos for the gallery">
               {galleryAssets.length === 0 ? <p>Upload engagement or pre-wedding photos for the gallery.</p> : galleryAssets.map(asset => <div className={`website-gallery-asset ${galleryPhotoPaths.includes(asset.storage_path) ? 'selected' : ''}`} key={asset.id}><button type="button" className="gallery-asset-select" disabled={uploadingAssetUsage !== null || deletingAssetId === asset.id} onClick={() => toggleGalleryPhoto(asset.storage_path)} aria-pressed={galleryPhotoPaths.includes(asset.storage_path)} title={galleryPhotoPaths.includes(asset.storage_path) ? 'Remove from invitation gallery' : 'Add to invitation gallery'}><img src={getPhotoUrl(asset.storage_path)} alt={asset.original_filename} onError={(image) => { image.currentTarget.style.display = 'none'; image.currentTarget.parentElement?.parentElement?.classList.add('unavailable'); }} /><span>{asset.original_filename}</span></button><div className="gallery-asset-actions"><button type="button" onClick={() => setPreviewedGalleryAsset(asset)} aria-label={`Preview ${asset.original_filename}`} title="Preview image"><Eye size={15} aria-hidden="true" /></button><button type="button" disabled={deletingAssetId !== null} onClick={() => deleteInvitationImage(asset)} aria-label={`Delete ${asset.original_filename}`} title="Delete image">{deletingAssetId === asset.id ? <LoaderCircle className="website-photo-spinner" size={15} aria-hidden="true" /> : <Trash2 size={15} aria-hidden="true" />}</button></div>{deletingAssetId === asset.id && <span className="website-asset-progress" role="status">Deleting...</span>}</div>)}
             </div>
-          </fieldset>
-          <fieldset className="website-section-fields">
-            <legend>Entourage &amp; sponsors</legend>
+          </div>
+          </EditorGroup>
+          <EditorGroup title="Entourage &amp; sponsors">
+          <div className="website-section-fields">
             <SectionTypographyControls section={entourage} theme={document?.theme} label="Entourage" onChange={updateTypography} />
             <label htmlFor="invitation-entourage-title">Section title<input id="invitation-entourage-title" value={contentText(entourage?.content, 'title')} onChange={(input) => updateSection(entourage?.id, 'title', input.target.value)} maxLength={80} /></label>
             <div className="entourage-groups">
@@ -749,15 +764,17 @@ const WebsiteBuilder = () => {
                 <textarea id="invitation-sponsors-members" value={sponsorGroup.members.join('\n')} onChange={input => updateSponsorGroup({ ...sponsorGroup, members: input.target.value.split('\n') })} maxLength={800} rows={4} />
               </label>
             </div>
-          </fieldset>
-          <fieldset className="website-section-fields">
-            <legend>RSVP</legend>
+          </div>
+          </EditorGroup>
+          <EditorGroup title="RSVP">
+          <div className="website-section-fields">
             <SectionTypographyControls section={rsvp} theme={document?.theme} label="RSVP" onChange={updateTypography} />
             <label htmlFor="invitation-rsvp-title">Section title<input id="invitation-rsvp-title" value={contentText(rsvp?.content, 'title')} onChange={(input) => updateSection(rsvp?.id, 'title', input.target.value)} maxLength={80} /></label>
             <label htmlFor="invitation-rsvp-button">Button label<input id="invitation-rsvp-button" value={contentText(rsvp?.content, 'button_label')} onChange={(input) => updateSection(rsvp?.id, 'button_label', input.target.value)} maxLength={40} /></label>
-          </fieldset>
-          <fieldset className="website-section-fields">
-            <legend>Event details</legend>
+          </div>
+          </EditorGroup>
+          <EditorGroup title="Event details">
+          <div className="website-section-fields">
             <SectionTypographyControls section={details} theme={document?.theme} label="Event details" onChange={updateTypography} />
             <label htmlFor="invitation-details-title">Section title
               <input id="invitation-details-title" value={contentText(details?.content, 'title')} onChange={input => updateSection(details?.id, 'title', input.target.value)} maxLength={80} />
@@ -780,9 +797,10 @@ const WebsiteBuilder = () => {
             <label htmlFor="invitation-venue-directions-url">Reception Google Maps link
               <input id="invitation-venue-directions-url" type="url" inputMode="url" value={contentText(details?.content, 'venue_directions_url')} onChange={(input) => updateSection(details?.id, 'venue_directions_url', input.target.value)} placeholder="https://maps.google.com/..." maxLength={500} />
             </label>
-          </fieldset>
-          <fieldset className="website-section-fields">
-            <legend>Timeline</legend>
+          </div>
+          </EditorGroup>
+          <EditorGroup title="Timeline">
+          <div className="website-section-fields">
             <SectionTypographyControls section={timelineSection} theme={document?.theme} label="Timeline" onChange={updateTypography} />
             <label htmlFor="invitation-timeline-title">Section title
               <input id="invitation-timeline-title" value={contentText(timelineSection?.content, 'title')} onChange={input => updateSection(timelineSection?.id, 'title', input.target.value)} maxLength={80} />
@@ -806,9 +824,10 @@ const WebsiteBuilder = () => {
               </div>)}
               <button type="button" className="add-entourage-group" onClick={() => updateTimeline([...timeline, { id: crypto.randomUUID(), time: '', title: '', details: '' }])}><Plus size={16} aria-hidden="true" /> Add timeline item</button>
             </div>
-          </fieldset>
-          <fieldset className="website-section-fields">
-            <legend>Clothing motif &amp; colors</legend>
+          </div>
+          </EditorGroup>
+          <EditorGroup title="Clothing motif &amp; colors">
+          <div className="website-section-fields">
             <SectionTypographyControls section={attire} theme={document?.theme} label="Attire" onChange={updateTypography} />
             <label htmlFor="invitation-attire-title">Section title
               <input id="invitation-attire-title" value={contentText(attire?.content, 'title')} onChange={input => updateSection(attire?.id, 'title', input.target.value)} maxLength={80} />
@@ -835,9 +854,10 @@ const WebsiteBuilder = () => {
               <input id="invitation-attire-colors" value={contentText(attire?.content, 'color_note')} onChange={input => updateSection(attire?.id, 'color_note', input.target.value)} maxLength={160} placeholder="e.g. Sage, cream, and blush" />
             </label>
             <AttirePaletteFields id="attire" label="Shared attire palette" colors={attireColors} onChange={colors => updateAttireColors('colors', colors)} />
-          </fieldset>
-          <fieldset className="website-section-fields">
-            <legend>Gift instructions</legend>
+          </div>
+          </EditorGroup>
+          <EditorGroup title="Gift instructions">
+          <div className="website-section-fields">
             <SectionTypographyControls section={gifts} theme={document?.theme} label="Gifts" onChange={updateTypography} />
             <label htmlFor="invitation-gifts-title">Section title
               <input id="invitation-gifts-title" value={contentText(gifts?.content, 'title')} onChange={input => updateSection(gifts?.id, 'title', input.target.value)} maxLength={80} />
@@ -845,16 +865,18 @@ const WebsiteBuilder = () => {
             <label htmlFor="invitation-gifts-instructions">Gift direction or instructions
               <textarea id="invitation-gifts-instructions" value={contentText(gifts?.content, 'instructions')} onChange={input => updateSection(gifts?.id, 'instructions', input.target.value)} maxLength={800} rows={4} placeholder="Share your gift preferences with guests" />
             </label>
-          </fieldset>
-          <fieldset className="website-section-fields">
-            <legend>Closing</legend>
+          </div>
+          </EditorGroup>
+          <EditorGroup title="Closing">
+          <div className="website-section-fields">
             <SectionTypographyControls section={closing} theme={document?.theme} label="Closing" onChange={updateTypography} />
             <label htmlFor="invitation-closing">Message
               <textarea id="invitation-closing" value={contentText(closing?.content, 'message')} onChange={(input) => updateSection(closing?.id, 'message', input.target.value)} maxLength={280} rows={3} />
             </label>
-          </fieldset>
-          <fieldset className="website-theme-controls">
-            <legend>Style</legend>
+          </div>
+          </EditorGroup>
+          <EditorGroup title="Style">
+          <div className="website-theme-controls">
             <p>Choose a color palette and heading styles.</p>
             <span className="website-theme-label">Palette</span>
             <div className="website-palette-options" role="radiogroup" aria-label="Invitation color palette">
@@ -896,9 +918,10 @@ const WebsiteBuilder = () => {
               ].map(option => <button key={option.id} type="button" className={`font-option font-${option.id} ${(document?.theme.detail_font_id || 'default') === option.id ? 'selected' : ''}`} onClick={() => updateTheme('detail_font_id', option.id)} role="radio" aria-checked={(document?.theme.detail_font_id || 'default') === option.id}>{option.name}</button>)}
             </div>
             <FontSizeControl label="Global detail / subsection size" value={invitationFontSize(document?.theme.detail_size)} onChange={value => updateFontSize('detail_size', value)} />
-          </fieldset>
-          <fieldset className="website-section-manager">
-            <legend>Section order</legend>
+          </div>
+          </EditorGroup>
+          <EditorGroup title="Section order">
+          <div className="website-section-manager">
             <p>Choose what guests see, arrange the flow, and turn the wave above each section on or off.</p>
             <div>
               {document?.sections.map((section, index) => (
@@ -915,7 +938,8 @@ const WebsiteBuilder = () => {
                 </div>
               ))}
             </div>
-          </fieldset>
+          </div>
+          </EditorGroup>
           <div className="website-publish-fields">
             <label htmlFor="invitation-slug">Invitation URL
               <span className="website-slug-input"><span title={`${window.location.host}/${event.id}-`}>{window.location.host}/{event.id}-</span><input id="invitation-slug" value={slug} maxLength={83} onChange={(input) => { setSlug(slugifyInvitationName(input.target.value)); setHasEditedSlug(true); }} required /><button type="button" onClick={copyInvitationUrl} aria-label="Copy invitation URL" title="Copy invitation URL"><Copy size={16} aria-hidden="true" /></button></span>
