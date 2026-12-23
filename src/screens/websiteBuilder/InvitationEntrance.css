@@ -6,8 +6,10 @@
 .invitation-entrance.entrance-palette-classic { --opening-color-1: #8d5b48; --opening-color-2: #d2a67d; --opening-color-3: #e8bcb4; }
 
 .invitation-loading { align-content: center; background: var(--envelope-base); color: var(--envelope-ink); display: grid; gap: 18px; justify-items: center; min-height: 100dvh; padding: 24px; text-align: center; }
-.invitation-loading p { font-family: var(--font-editorial); font-size: 24px; margin: 0; }
-.invitation-loading-mark { font-size: 32px; }
+.invitation-loading-mark { display: block; height: auto; width: 100px; }
+.invitation-loading-brand { font-size: 14px; font-weight: 700; letter-spacing: .04em; }
+.invitation-loading-title { font-family: var(--font-editorial); font-size: 24px; margin: 0; }
+.invitation-loading-help { font-size: 13px; line-height: 1.5; margin: 0; max-width: 280px; }
 .invitation-loading-spinner { animation: invitation-loading-spin 1s linear infinite; border: 2px solid currentColor; border-radius: 50%; border-right-color: transparent; height: 24px; width: 24px; }
 @keyframes invitation-loading-spin { to { transform: rotate(360deg); } }
 

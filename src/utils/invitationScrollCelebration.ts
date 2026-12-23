@@ -16,6 +16,7 @@ export const observeInvitationScroll = (onCelebrate: () => void, onReducedMotion
     touchMoved = false;
   };
   const onTouchStart = () => {
+    onScroll();
     lastInput = -Infinity;
     lastTouchActivity = -Infinity;
     touchMoved = false;
@@ -24,9 +25,13 @@ export const observeInvitationScroll = (onCelebrate: () => void, onReducedMotion
   const onTouchMove = () => {
     touchMoved = true;
     lastTouchActivity = performance.now();
+    onScroll();
   };
   const onTouchEnd = () => {
-    if (touchMoved) lastTouchActivity = performance.now();
+    if (touchMoved) {
+      lastTouchActivity = performance.now();
+      onScroll();
+    }
     touchMoved = false;
   };
   const onPointerDown = (event: Event) => {

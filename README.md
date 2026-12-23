@@ -74,7 +74,8 @@ and use initials, custom letters, or an uploaded image for the seal. Guests see 
 by a textured envelope that opens and brings the invitation cover forward on
 every visit. If assets fail or take too long, guests can
 still open the invitation after 12 seconds; embedded maps load separately. The
-loading screen waits for selected visible invitation images up to that limit.
+loading screen shows the madeTogether camera and refresh guidance while waiting
+for selected visible invitation images up to that limit.
 Saving and publishing show a dismissible confirmation
 banner; failures show an error banner while keeping unsaved edits available.
 

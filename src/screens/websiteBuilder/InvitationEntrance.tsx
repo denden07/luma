@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
+import brandIcon from '../../assets/images/ico.png';
 import { getPhotoUrl } from '../../services/dataService';
 import type { WebsiteDocument, WebsiteTemplateId } from '../../services/websiteService';
 import { invitationCoverGeometry, invitationEntranceEffect, invitationEntranceHeading, invitationSealFont, observeInvitationReveal } from '../../utils/invitationEntrance';
@@ -39,9 +40,11 @@ export const InvitationSeal = ({ text, imagePath, font }: { text: string; imageP
 
 export const InvitationLoading = ({ theme }: { theme?: WebsiteTemplateId }) => (
   <main className={`invitation-loading invitation-entrance-theme-${theme || 'garden'}`} role="status" aria-live="polite">
-    <span className="invitation-loading-mark" aria-hidden="true">✦</span>
-    <p>Preparing your invitation</p>
+    <img className="invitation-loading-mark" src={brandIcon} alt="" width="100" height="82" />
+    <span className="invitation-loading-brand">madeTogether</span>
+    <p className="invitation-loading-title">Preparing your invitation</p>
     <span className="invitation-loading-spinner" aria-hidden="true" />
+    <p className="invitation-loading-help">If the invitation doesn't load properly, please refresh the page.</p>
   </main>
 );
 

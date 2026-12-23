@@ -161,6 +161,21 @@ test('opening celebration renders the selected dense effect or nothing', async (
   }
 });
 
+test('invitation loading screen includes the camera branding and refresh guidance', async () => {
+  const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
+  try {
+    const { InvitationLoading } = await server.ssrLoadModule('/src/screens/websiteBuilder/InvitationEntrance.tsx');
+    const loading = renderToStaticMarkup(createElement(InvitationLoading, { theme: 'modern' }));
+    assert.match(loading, /invitation-entrance-theme-modern/);
+    assert.match(loading, /role="status"/);
+    assert.match(loading, /ico\.png/);
+    assert.match(loading, /madeTogether/);
+    assert.match(loading, /If the invitation doesn&#x27;t load properly, please refresh the page\./);
+  } finally {
+    await server.close();
+  }
+});
+
 test('monogram font defaults to editorial and preloads selected scripts', () => {
   const document = draft();
   assert.equal(invitationSealFont(document), 'editorial');
