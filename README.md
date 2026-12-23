@@ -92,6 +92,15 @@ have separate image libraries. Images already used
 in older invitations remain available in their respective sections. After
 upgrading an existing installation, run `npm run db:migrate` to add the image
 destination column before starting the API.
+The photo gallery offers an interactive collage, a heart collage, the standard
+grid, and an automatic carousel. The heart has 18 overlapping photo prints;
+use 18 different photos for the fullest variety, or fewer photos will repeat. Other layouts show
+up to six photos; additional selections are kept when switching layouts. Guests
+can open any photo and navigate the preview with arrows, a swipe, or a mouse
+wheel. The interactive collage features the first selected photo among
+overlapping prints. The carousel can be paused and respects reduced-motion
+preferences. Existing photo strip layouts continue to work until another layout
+is chosen.
 The **Entourage & sponsors** editor keeps sponsors in a dedicated field group.
 On the invitation, sponsors appear after the wedding party within the same
 Entourage section; empty groups are not shown. Paper-style panels display the

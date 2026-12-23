@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { TouchEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, CircleAlert, MapPinned, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CircleAlert, MapPinned, Pause, Play, X } from 'lucide-react';
 import { getPhotoUrl } from '../../services/dataService';
 import type { WebsiteDocument } from '../../services/websiteService';
 import { hasInvitationAttire, invitationAttire, invitationSectionId, invitationWaveDivider, withLegacyInvitationSections } from '../../utils/invitationSections';
 import { invitationTimeline } from '../../utils/invitationTimeline';
 import type { TimelineEntry } from '../../utils/invitationTimeline';
+import { HEART_GALLERY_POSITIONS, invitationGalleryLayout, invitationGalleryPhotoLimit } from '../../utils/invitationGallery';
+import type { InvitationGalleryLayout } from '../../utils/invitationGallery';
 import type { InvitationColor } from '../../utils/invitationColors';
 import { countdownRemaining } from '../../utils/invitationCountdown';
 import { submitPublicGroupRsvp, submitPublicGuestRsvp, submitPublicRsvpLookup } from '../../services/rsvpService';
@@ -373,38 +376,126 @@ const PublicRsvpLookup = ({ eventId, eventName, buttonLabel, preview, dietaryEna
   </div>;
 };
 
-const InvitationGallery = ({ paths, layout }: { paths: string[]; layout: 'grid' | 'strip' | 'carousel' }) => {
+const InvitationGallery = ({ paths, layout }: { paths: string[]; layout: InvitationGalleryLayout }) => {
   const [activeIndex, setActiveIndex] = useState(0);
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
-  const galleryLimit = layout === 'grid' ? 6 : 5;
-  const galleryPaths = paths.slice(0, galleryLimit);
-  if (galleryPaths.length === 0) return <p>Photos from the celebration will appear here.</p>;
+  const [playing, setPlaying] = useState(() => typeof window === 'undefined' || !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [hovering, setHovering] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const lightboxRef = useRef<HTMLDivElement>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const suppressClickUntil = useRef(0);
+  const lastWheelAt = useRef(0);
+  const galleryPaths = paths.slice(0, invitationGalleryPhotoLimit(layout));
+  const count = galleryPaths.length;
+  const currentIndex = count ? activeIndex % count : 0;
+  const currentPreview = previewIndex !== null && count ? previewIndex % count : null;
+  const movePreview = useCallback((direction: -1 | 1) => {
+    if (count) setPreviewIndex(current => current === null ? null : (current + direction + count) % count);
+  }, [count]);
 
-  const movePreview = (direction: -1 | 1) => setPreviewIndex(current => current === null ? null : (current + direction + galleryPaths.length) % galleryPaths.length);
-  const openPreview = (index: number) => setPreviewIndex(index);
-  const renderLightbox = () => previewIndex !== null && <div className="invitation-gallery-lightbox" role="dialog" aria-modal="true" aria-label={`Gallery image ${previewIndex + 1} of ${galleryPaths.length}`}>
-    <button type="button" className="gallery-lightbox-close" onClick={() => setPreviewIndex(null)} aria-label="Close image preview"><X size={22} aria-hidden="true" /></button>
-    {galleryPaths.length > 1 && <button type="button" className="gallery-lightbox-previous" onClick={() => movePreview(-1)} aria-label="Previous image"><ChevronLeft size={28} aria-hidden="true" /></button>}
-    <img src={getPhotoUrl(galleryPaths[previewIndex])} alt={`Celebration memory ${previewIndex + 1} of ${galleryPaths.length}`} />
-    {galleryPaths.length > 1 && <button type="button" className="gallery-lightbox-next" onClick={() => movePreview(1)} aria-label="Next image"><ChevronRight size={28} aria-hidden="true" /></button>}
-    <p>{previewIndex + 1} / {galleryPaths.length}</p>
-  </div>;
+  useEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = (event: MediaQueryListEvent) => { if (event.matches) setPlaying(false); };
+    preference.addEventListener('change', onChange);
+    return () => preference.removeEventListener('change', onChange);
+  }, []);
 
-  if (layout !== 'carousel') {
-    return <><div className={`public-gallery-${layout}`}>{galleryPaths.map((path, index) => <button type="button" key={path} onClick={() => openPreview(index)} aria-label={`Preview gallery image ${index + 1}`}><img src={getPhotoUrl(path)} alt="Celebration memory" /></button>)}</div>{renderLightbox()}</>;
+  useEffect(() => {
+    if (layout !== 'carousel' || count < 2 || !playing || hovering || focused || previewIndex !== null) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) setActiveIndex(current => (current + 1) % count);
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [layout, count, playing, hovering, focused, previewIndex, activeIndex]);
+
+  useEffect(() => {
+    const lightbox = lightboxRef.current;
+    if (currentPreview === null || !lightbox) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        movePreview(event.key === 'ArrowLeft' ? -1 : 1);
+      }
+    };
+    const onWheel = (event: WheelEvent) => {
+      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+      if (Math.abs(delta) < 10) return;
+      event.preventDefault();
+      const now = Date.now();
+      if (now - lastWheelAt.current < 350) return;
+      lastWheelAt.current = now;
+      movePreview(delta > 0 ? 1 : -1);
+    };
+    lightbox.addEventListener('keydown', onKeyDown);
+    lightbox.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      lightbox.removeEventListener('keydown', onKeyDown);
+      lightbox.removeEventListener('wheel', onWheel);
+    };
+  }, [currentPreview, movePreview]);
+
+  const startTouch = (event: TouchEvent) => {
+    const touch = event.touches[0];
+    if (touch) touchStart.current = { x: touch.clientX, y: touch.clientY };
+  };
+  const endTouch = (event: TouchEvent, target: 'preview' | 'carousel') => {
+    const start = touchStart.current;
+    const touch = event.changedTouches[0];
+    touchStart.current = null;
+    if (!start || !touch) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) < 50 || Math.abs(dx) <= Math.abs(dy)) return;
+    const direction = dx < 0 ? 1 : -1;
+    if (target === 'preview') movePreview(direction);
+    else {
+      suppressClickUntil.current = Date.now() + 500;
+      setActiveIndex(current => (current + direction + count) % count);
+    }
+  };
+
+  if (count === 0) return <p>Photos from the celebration will appear here.</p>;
+  const lightbox = <Modal isOpen={currentPreview !== null} onClose={() => setPreviewIndex(null)} className="invitation-gallery-lightbox" ariaLabel={`Gallery image ${(currentPreview ?? 0) + 1} of ${count}`} contentRef={lightboxRef}>
+    {currentPreview !== null && <div className="gallery-lightbox-content" onTouchStart={startTouch} onTouchEnd={event => endTouch(event, 'preview')}>
+      <button type="button" className="gallery-lightbox-close" onClick={() => setPreviewIndex(null)} aria-label="Close image preview"><X size={22} aria-hidden="true" /></button>
+      {count > 1 && <button type="button" className="gallery-lightbox-previous" onClick={() => movePreview(-1)} aria-label="Previous image"><ChevronLeft size={28} aria-hidden="true" /></button>}
+      <img src={getPhotoUrl(galleryPaths[currentPreview])} alt={`Celebration memory ${currentPreview + 1} of ${count}`} />
+      {count > 1 && <button type="button" className="gallery-lightbox-next" onClick={() => movePreview(1)} aria-label="Next image"><ChevronRight size={28} aria-hidden="true" /></button>}
+      <p aria-live="polite" aria-atomic="true">{currentPreview + 1} / {count}</p>
+    </div>}
+  </Modal>;
+
+  if (layout === 'heart') {
+    return <><div className="public-gallery-heart" aria-label="Heart-shaped photo collage">
+      {HEART_GALLERY_POSITIONS.map(({ x, y, w, h, angle }, tileIndex) => {
+        const photoIndex = tileIndex % count;
+        return <button type="button" key={tileIndex} style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%`, rotate: `${angle}deg` }} onClick={() => setPreviewIndex(photoIndex)}
+          aria-label={`Preview gallery image ${photoIndex + 1}${tileIndex >= count ? ' (repeated)' : ''}`} tabIndex={tileIndex >= count ? -1 : undefined}>
+          <img src={getPhotoUrl(galleryPaths[photoIndex])} alt="" />
+        </button>;
+      })}
+    </div>{lightbox}</>;
   }
 
-  const activePath = galleryPaths[activeIndex] ?? galleryPaths[0];
-  const move = (direction: -1 | 1) => setActiveIndex(current => (current + direction + galleryPaths.length) % galleryPaths.length);
+  if (layout !== 'carousel') {
+    return <><div className={`public-gallery-${layout}`} data-photo-count={layout === 'collage' ? count : undefined}>{galleryPaths.map((path, index) => <button type="button" key={`${path}-${index}`} onClick={() => setPreviewIndex(index)} aria-label={`Preview gallery image ${index + 1}`}><img src={getPhotoUrl(path)} alt="" /></button>)}</div>{lightbox}</>;
+  }
+
+  const move = (direction: -1 | 1) => setActiveIndex(current => (current + direction + count) % count);
   return (
-    <div className="public-gallery-carousel">
-      <button type="button" className="gallery-carousel-image" onClick={() => openPreview(activeIndex)} aria-label={`Preview gallery image ${activeIndex + 1}`}><img key={activePath} src={getPhotoUrl(activePath)} alt={`Celebration memory ${activeIndex + 1} of ${galleryPaths.length}`} /></button>
-      {galleryPaths.length > 1 && <>
+    <div className="public-gallery-carousel" role="region" aria-label="Photo gallery" aria-roledescription="carousel"
+      onMouseEnter={() => setHovering(true)} onMouseLeave={() => setHovering(false)}
+      onFocusCapture={() => setFocused(true)} onBlurCapture={event => { if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}
+      onTouchStart={startTouch} onTouchEnd={event => endTouch(event, 'carousel')}>
+      <button type="button" className="gallery-carousel-image" onClick={() => { if (Date.now() >= suppressClickUntil.current) setPreviewIndex(currentIndex); }} aria-label={`Preview gallery image ${currentIndex + 1}`}><img key={galleryPaths[currentIndex]} src={getPhotoUrl(galleryPaths[currentIndex])} alt="" /></button>
+      {count > 1 && <>
         <button type="button" className="gallery-carousel-previous" onClick={() => move(-1)} aria-label="Previous gallery photo"><ChevronLeft size={22} aria-hidden="true" /></button>
         <button type="button" className="gallery-carousel-next" onClick={() => move(1)} aria-label="Next gallery photo"><ChevronRight size={22} aria-hidden="true" /></button>
-        <div className="gallery-carousel-dots" aria-label={`Photo ${activeIndex + 1} of ${galleryPaths.length}`}>{galleryPaths.map((path, index) => <button type="button" key={path} onClick={() => setActiveIndex(index)} className={index === activeIndex ? 'active' : ''} aria-label={`Show gallery photo ${index + 1}`} aria-current={index === activeIndex} />)}</div>
+        <div className="gallery-carousel-playback"><button type="button" onClick={() => setPlaying(current => !current)} aria-label={playing ? 'Pause slideshow' : 'Play slideshow'}>{playing ? <Pause size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}{playing ? 'Pause' : 'Play'}</button></div>
+        <div className="gallery-carousel-dots" aria-label={`Photo ${currentIndex + 1} of ${count}`}>{galleryPaths.map((path, index) => <button type="button" key={`${path}-${index}`} onClick={() => setActiveIndex(index)} className={index === currentIndex ? 'active' : ''} aria-label={`Show gallery photo ${index + 1}`} aria-current={index === currentIndex} />)}</div>
       </>}
-      {renderLightbox()}</div>
+      {lightbox}</div>
   );
 };
 
@@ -495,8 +586,7 @@ const InvitationDocument = ({ document, eventName, eventId, dietaryEnabled = tru
         }
         if (section.type === 'gallery') {
           const paths = Array.isArray(section.content.photo_paths) ? section.content.photo_paths.filter((path): path is string => typeof path === 'string') : [];
-          const selectedLayout = contentText(section.content, 'layout');
-          const layout = selectedLayout === 'strip' || selectedLayout === 'carousel' ? selectedLayout : 'grid';
+          const layout = invitationGalleryLayout(section.content.layout);
           return <section className={`public-invitation-section public-invitation-gallery${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id}><p className="public-invitation-section-kicker">{contentText(section.content, 'title')}</p><InvitationGallery paths={paths} layout={layout} /></section>;
         }
         if (section.type === 'entourage') {

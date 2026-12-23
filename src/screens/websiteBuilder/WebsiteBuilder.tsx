@@ -7,6 +7,7 @@ import { createWebsiteDraft, deleteWebsiteAsset, ensureWebsiteSections, getEvent
 import { invitationSlug, invitationSlugTitle, slugifyInvitationName } from '../../utils/invitationSlug';
 import { invitationWaveDivider } from '../../utils/invitationSections';
 import { invitationTimeline } from '../../utils/invitationTimeline';
+import { HEART_GALLERY_PHOTO_LIMIT, invitationGalleryLayout, invitationGalleryPhotoLimit } from '../../utils/invitationGallery';
 import type { TimelineEntry } from '../../utils/invitationTimeline';
 import { invitationColors } from '../../utils/invitationColors';
 import { countdownInputValue, countdownTarget } from '../../utils/invitationCountdown';
@@ -250,8 +251,8 @@ const WebsiteBuilder = () => {
   const galleryPhotoPaths = Array.isArray(gallery?.content.photo_paths) ? gallery.content.photo_paths.filter((path): path is string => typeof path === 'string') : [];
   const storyAssets = assetsForInvitationSection(websiteAssets, 'story', storyPhotoPaths, galleryPhotoPaths, shareImagePath);
   const galleryAssets = assetsForInvitationSection(websiteAssets, 'gallery', storyPhotoPaths, galleryPhotoPaths, shareImagePath);
-  const galleryLayout = contentText(gallery?.content, 'layout') || 'grid';
-  const galleryLimit = galleryLayout === 'strip' || galleryLayout === 'carousel' ? 5 : 6;
+  const galleryLayout = invitationGalleryLayout(gallery?.content.layout);
+  const galleryLimit = invitationGalleryPhotoLimit(galleryLayout);
   const currentEntourageGroups = entourageGroups(entourage?.content);
   const sponsorGroup = currentEntourageGroups.find(group => group.id === 'sponsors') ?? { id: 'sponsors', title: 'Sponsors', members: [] };
   const partyGroups = currentEntourageGroups.filter(group => group.id !== 'sponsors');
@@ -650,14 +651,19 @@ const WebsiteBuilder = () => {
               <input id="invitation-gallery-title" value={contentText(gallery?.content, 'title')} onChange={(input) => updateSection(gallery?.id, 'title', input.target.value)} maxLength={80} />
             </label>
             <label htmlFor="invitation-gallery-layout">Layout
-              <select id="invitation-gallery-layout" value={contentText(gallery?.content, 'layout') || 'grid'} onChange={(input) => updateSection(gallery?.id, 'layout', input.target.value)}>
-                <option value="grid">Grid</option>
-                <option value="strip">Photo strip</option>
-                <option value="carousel">Carousel</option>
+              <select id="invitation-gallery-layout" value={galleryLayout} onChange={(input) => updateSection(gallery?.id, 'layout', input.target.value)}>
+                <option value="collage">Interactive collage</option>
+                <option value="heart">Heart collage</option>
+                <option value="grid">Standard</option>
+                <option value="carousel">Automatic carousel</option>
+                {galleryLayout === 'strip' && <option value="strip">Photo strip (legacy)</option>}
               </select>
             </label>
             <label className="website-gallery-upload" htmlFor="invitation-gallery-upload"><PhotoUploadLabel uploading={uploadingAssetUsage === 'gallery'} label="Add gallery photos" /><input id="invitation-gallery-upload" type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingAssetUsage !== null} onChange={(input) => { void uploadInvitationImage(input.target.files?.[0] ?? null, 'gallery'); input.target.value = ''; }} /></label>
-            <p className="gallery-selection-count" role="status">{galleryPhotoPaths.length} of {galleryLimit} photos selected</p>
+            {galleryLayout === 'heart' && <p className="gallery-selection-count">For the full heart, choose {HEART_GALLERY_PHOTO_LIMIT} different photos. Fewer photos will repeat to fill the shape.</p>}
+            <p className="gallery-selection-count" role="status">{galleryPhotoPaths.length > galleryLimit
+              ? `${galleryPhotoPaths.length} photos selected; only the first ${galleryLimit} appear in this layout. Your other photos are kept for the heart layout.`
+              : `${galleryPhotoPaths.length} of ${galleryLimit} photos selected`}</p>
             <div className="website-gallery-picker" aria-label="Select invitation photos for the gallery">
               {galleryAssets.length === 0 ? <p>Upload engagement or pre-wedding photos for the gallery.</p> : galleryAssets.map(asset => <div className={`website-gallery-asset ${galleryPhotoPaths.includes(asset.storage_path) ? 'selected' : ''}`} key={asset.id}><button type="button" className="gallery-asset-select" disabled={uploadingAssetUsage !== null || deletingAssetId === asset.id} onClick={() => toggleGalleryPhoto(asset.storage_path)} aria-pressed={galleryPhotoPaths.includes(asset.storage_path)} title={galleryPhotoPaths.includes(asset.storage_path) ? 'Remove from invitation gallery' : 'Add to invitation gallery'}><img src={getPhotoUrl(asset.storage_path)} alt={asset.original_filename} onError={(image) => { image.currentTarget.style.display = 'none'; image.currentTarget.parentElement?.parentElement?.classList.add('unavailable'); }} /><span>{asset.original_filename}</span></button><div className="gallery-asset-actions"><button type="button" onClick={() => setPreviewedGalleryAsset(asset)} aria-label={`Preview ${asset.original_filename}`} title="Preview image"><Eye size={15} aria-hidden="true" /></button><button type="button" disabled={deletingAssetId !== null} onClick={() => deleteInvitationImage(asset)} aria-label={`Delete ${asset.original_filename}`} title="Delete image">{deletingAssetId === asset.id ? <LoaderCircle className="website-photo-spinner" size={15} aria-hidden="true" /> : <Trash2 size={15} aria-hidden="true" />}</button></div>{deletingAssetId === asset.id && <span className="website-asset-progress" role="status">Deleting...</span>}</div>)}
             </div>
