@@ -20,6 +20,8 @@ export interface WebsiteDocument {
     font_pair_id: string;
     section_font_id?: string;
     detail_font_id?: string;
+    heading_size?: number;
+    detail_size?: number;
   };
   sections: WebsiteSection[];
 }

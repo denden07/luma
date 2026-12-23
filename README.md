@@ -60,7 +60,10 @@ and classic). Selection cards show each look; the live preview uses the same
 layout as the published invitation. Cover photos, palette, and heading style
 remain editable after choosing a look. Section headings can match the heading
 style or use a separate style; section text and subheadings have their own font
-control. All three controls offer cursive. Each template includes entrance and
+control. All three controls offer cursive. Global heading and detail sizes range
+from 70% to 160% of each template's responsive defaults. Each section can follow
+the global typography or use its own fonts and sizes; switching back to global
+keeps its custom choices for later. Each template includes entrance and
 scroll motion, with ambient details where appropriate; motion is disabled
 when the visitor requests reduced motion.
 In **Event details**, edit the section title and enter the ceremony first, followed by the

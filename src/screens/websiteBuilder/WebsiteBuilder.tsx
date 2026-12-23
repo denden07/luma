@@ -8,13 +8,15 @@ import { invitationSlug, invitationSlugTitle, slugifyInvitationName } from '../.
 import { invitationWaveDivider } from '../../utils/invitationSections';
 import { invitationTimeline } from '../../utils/invitationTimeline';
 import { HEART_GALLERY_PHOTO_LIMIT, invitationGalleryLayout, invitationGalleryPhotoLimit } from '../../utils/invitationGallery';
+import { INVITATION_FONT_OPTIONS, MAX_FONT_SIZE, MIN_FONT_SIZE, invitationFontSize, sectionTypography } from '../../utils/invitationTypography';
+import type { SectionTypography } from '../../utils/invitationTypography';
 import type { TimelineEntry } from '../../utils/invitationTimeline';
 import { invitationColors } from '../../utils/invitationColors';
 import { countdownInputValue, countdownTarget } from '../../utils/invitationCountdown';
 import { assetsForInvitationSection } from '../../utils/websiteAssets';
 import type { InvitationColor } from '../../utils/invitationColors';
 import type { WebsiteAsset, WebsiteAssetUsage } from '../../services/websiteService';
-import type { WebsiteDocument, WebsiteTemplateId } from '../../services/websiteService';
+import type { WebsiteDocument, WebsiteSection, WebsiteTemplateId } from '../../services/websiteService';
 import { getHostCode } from '../../utils/hostAuth';
 import { copyTextToClipboard } from '../../utils/clipboard';
 import { useInvitationNotice } from '../../components/useInvitationNotice';
@@ -66,6 +68,46 @@ export const PhotoUploadLabel = ({ uploading, label }: { uploading: boolean; lab
     {uploading ? 'Uploading image...' : label}
   </span>
 );
+
+const FontSizeControl = ({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) => (
+  <label className="website-font-size">{label} <span aria-hidden="true">{value}%</span>
+    <input type="range" min={MIN_FONT_SIZE} max={MAX_FONT_SIZE} step={5} value={value} onChange={event => onChange(Number(event.target.value))} />
+  </label>
+);
+
+const SectionTypographyControls = ({ section, theme, label, onChange }: {
+  section: WebsiteSection | undefined;
+  theme: WebsiteDocument['theme'] | undefined;
+  label: string;
+  onChange: (id: string, value: SectionTypography) => void;
+}) => {
+  if (!section || !theme) return null;
+  const typography = sectionTypography(section, theme);
+  const update = (patch: Partial<SectionTypography>) => onChange(section.id, { ...typography, ...patch });
+  return <fieldset className="website-section-typography">
+    <legend>{label} typography</legend>
+    <label className="website-typography-toggle"><input type="checkbox" checked={!typography.custom} onChange={event => update({ custom: !event.target.checked })} /> Use global typography</label>
+    {typography.custom && <>
+      {section.type !== 'closing' && <>
+        <label>Heading font
+          <select value={typography.heading_font} onChange={event => {
+            const option = INVITATION_FONT_OPTIONS.find(item => item.id === event.target.value);
+            if (option) update({ heading_font: option.id });
+          }}>{INVITATION_FONT_OPTIONS.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}</select>
+        </label>
+        <FontSizeControl label="Heading size" value={typography.heading_size} onChange={heading_size => update({ heading_size })} />
+      </>}
+      <label>Detail / subsection font
+        <select value={typography.detail_font} onChange={event => {
+          const option = INVITATION_FONT_OPTIONS.find(item => item.id === event.target.value);
+          if (event.target.value === 'default') update({ detail_font: 'default' });
+          else if (option) update({ detail_font: option.id });
+        }}><option value="default">Template default</option>{INVITATION_FONT_OPTIONS.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}</select>
+      </label>
+      <FontSizeControl label="Detail / subsection size" value={typography.detail_size} onChange={detail_size => update({ detail_size })} />
+    </>}
+  </fieldset>;
+};
 
 const WebsiteBuilder = () => {
   const { eventId } = useParams<{ eventId: string }>();
@@ -286,6 +328,20 @@ const WebsiteBuilder = () => {
   };
 
   const updateTheme = (field: 'palette_id' | 'font_pair_id' | 'section_font_id' | 'detail_font_id', value: string) => {
+    if (!document) return;
+    setDocument({ ...document, theme: { ...document.theme, [field]: value } });
+    markDirty();
+  };
+
+  const updateTypography = (id: string, typography: SectionTypography) => {
+    if (!document) return;
+    setDocument({ ...document, sections: document.sections.map(section => section.id === id
+      ? { ...section, content: { ...section.content, typography } }
+      : section) });
+    markDirty();
+  };
+
+  const updateFontSize = (field: 'heading_size' | 'detail_size', value: number) => {
     if (!document) return;
     setDocument({ ...document, theme: { ...document.theme, [field]: value } });
     markDirty();
@@ -617,8 +673,10 @@ const WebsiteBuilder = () => {
               <option value="right center">Right</option>
             </select>
           </label>}
+          <SectionTypographyControls section={hero} theme={document?.theme} label="Cover" onChange={updateTypography} />
           <fieldset className="website-section-fields">
             <legend>Countdown</legend>
+            <SectionTypographyControls section={countdown} theme={document?.theme} label="Countdown" onChange={updateTypography} />
             <p>Counts down to the event start, or the event date if no start time was set. Set the exact date and time for guests here.</p>
             <label htmlFor="invitation-countdown-title">Section title
               <input id="invitation-countdown-title" value={contentText(countdown?.content, 'title')} onChange={input => updateSection(countdown?.id, 'title', input.target.value)} maxLength={80} />
@@ -629,6 +687,7 @@ const WebsiteBuilder = () => {
           </fieldset>
           <fieldset className="website-section-fields">
             <legend>Our Story</legend>
+            <SectionTypographyControls section={story} theme={document?.theme} label="Our Story" onChange={updateTypography} />
             <label htmlFor="invitation-story-title">Section title
               <input id="invitation-story-title" value={contentText(story?.content, 'title')} onChange={(input) => updateSection(story?.id, 'title', input.target.value)} maxLength={80} />
             </label>
@@ -647,6 +706,7 @@ const WebsiteBuilder = () => {
           </fieldset>
           <fieldset className="website-section-fields">
             <legend>Photo gallery</legend>
+            <SectionTypographyControls section={gallery} theme={document?.theme} label="Photo gallery" onChange={updateTypography} />
             <label htmlFor="invitation-gallery-title">Section title
               <input id="invitation-gallery-title" value={contentText(gallery?.content, 'title')} onChange={(input) => updateSection(gallery?.id, 'title', input.target.value)} maxLength={80} />
             </label>
@@ -670,6 +730,7 @@ const WebsiteBuilder = () => {
           </fieldset>
           <fieldset className="website-section-fields">
             <legend>Entourage &amp; sponsors</legend>
+            <SectionTypographyControls section={entourage} theme={document?.theme} label="Entourage" onChange={updateTypography} />
             <label htmlFor="invitation-entourage-title">Section title<input id="invitation-entourage-title" value={contentText(entourage?.content, 'title')} onChange={(input) => updateSection(entourage?.id, 'title', input.target.value)} maxLength={80} /></label>
             <div className="entourage-groups">
               {partyGroups.map(group => <div className="entourage-group" key={group.id}>
@@ -691,11 +752,13 @@ const WebsiteBuilder = () => {
           </fieldset>
           <fieldset className="website-section-fields">
             <legend>RSVP</legend>
+            <SectionTypographyControls section={rsvp} theme={document?.theme} label="RSVP" onChange={updateTypography} />
             <label htmlFor="invitation-rsvp-title">Section title<input id="invitation-rsvp-title" value={contentText(rsvp?.content, 'title')} onChange={(input) => updateSection(rsvp?.id, 'title', input.target.value)} maxLength={80} /></label>
             <label htmlFor="invitation-rsvp-button">Button label<input id="invitation-rsvp-button" value={contentText(rsvp?.content, 'button_label')} onChange={(input) => updateSection(rsvp?.id, 'button_label', input.target.value)} maxLength={40} /></label>
           </fieldset>
           <fieldset className="website-section-fields">
             <legend>Event details</legend>
+            <SectionTypographyControls section={details} theme={document?.theme} label="Event details" onChange={updateTypography} />
             <label htmlFor="invitation-details-title">Section title
               <input id="invitation-details-title" value={contentText(details?.content, 'title')} onChange={input => updateSection(details?.id, 'title', input.target.value)} maxLength={80} />
             </label>
@@ -720,6 +783,7 @@ const WebsiteBuilder = () => {
           </fieldset>
           <fieldset className="website-section-fields">
             <legend>Timeline</legend>
+            <SectionTypographyControls section={timelineSection} theme={document?.theme} label="Timeline" onChange={updateTypography} />
             <label htmlFor="invitation-timeline-title">Section title
               <input id="invitation-timeline-title" value={contentText(timelineSection?.content, 'title')} onChange={input => updateSection(timelineSection?.id, 'title', input.target.value)} maxLength={80} />
             </label>
@@ -745,6 +809,7 @@ const WebsiteBuilder = () => {
           </fieldset>
           <fieldset className="website-section-fields">
             <legend>Clothing motif &amp; colors</legend>
+            <SectionTypographyControls section={attire} theme={document?.theme} label="Attire" onChange={updateTypography} />
             <label htmlFor="invitation-attire-title">Section title
               <input id="invitation-attire-title" value={contentText(attire?.content, 'title')} onChange={input => updateSection(attire?.id, 'title', input.target.value)} maxLength={80} />
             </label>
@@ -773,6 +838,7 @@ const WebsiteBuilder = () => {
           </fieldset>
           <fieldset className="website-section-fields">
             <legend>Gift instructions</legend>
+            <SectionTypographyControls section={gifts} theme={document?.theme} label="Gifts" onChange={updateTypography} />
             <label htmlFor="invitation-gifts-title">Section title
               <input id="invitation-gifts-title" value={contentText(gifts?.content, 'title')} onChange={input => updateSection(gifts?.id, 'title', input.target.value)} maxLength={80} />
             </label>
@@ -782,6 +848,7 @@ const WebsiteBuilder = () => {
           </fieldset>
           <fieldset className="website-section-fields">
             <legend>Closing</legend>
+            <SectionTypographyControls section={closing} theme={document?.theme} label="Closing" onChange={updateTypography} />
             <label htmlFor="invitation-closing">Message
               <textarea id="invitation-closing" value={contentText(closing?.content, 'message')} onChange={(input) => updateSection(closing?.id, 'message', input.target.value)} maxLength={280} rows={3} />
             </label>
@@ -816,6 +883,7 @@ const WebsiteBuilder = () => {
                 { id: 'cursive', name: 'Cursive' },
               ].map(option => <button key={option.id} type="button" className={`font-option font-${option.id} ${(document?.theme.section_font_id || 'inherit') === option.id ? 'selected' : ''}`} onClick={() => updateTheme('section_font_id', option.id)} role="radio" aria-checked={(document?.theme.section_font_id || 'inherit') === option.id}>{option.name}</button>)}
             </div>
+            <FontSizeControl label="Global heading size" value={invitationFontSize(document?.theme.heading_size)} onChange={value => updateFontSize('heading_size', value)} />
             <span className="website-theme-label">Section detail / subsection font</span>
             <p>Changes section text and subheadings, independently of section titles.</p>
             <div className="website-font-options" role="radiogroup" aria-label="Section detail font">
@@ -827,6 +895,7 @@ const WebsiteBuilder = () => {
                 { id: 'cursive', name: 'Cursive' },
               ].map(option => <button key={option.id} type="button" className={`font-option font-${option.id} ${(document?.theme.detail_font_id || 'default') === option.id ? 'selected' : ''}`} onClick={() => updateTheme('detail_font_id', option.id)} role="radio" aria-checked={(document?.theme.detail_font_id || 'default') === option.id}>{option.name}</button>)}
             </div>
+            <FontSizeControl label="Global detail / subsection size" value={invitationFontSize(document?.theme.detail_size)} onChange={value => updateFontSize('detail_size', value)} />
           </fieldset>
           <fieldset className="website-section-manager">
             <legend>Section order</legend>

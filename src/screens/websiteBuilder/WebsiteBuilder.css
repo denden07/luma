@@ -224,6 +224,12 @@
 .website-editor-panel label { color: #41463e; display: grid; font-size: 13px; font-weight: 700; gap: 7px; }
 .website-editor-panel input, .website-editor-panel textarea, .website-editor-panel select { background: #fffdf7; border: 1px solid #bcb5a8; border-radius: 3px; color: #1d211c; font: inherit; font-size: 16px; font-weight: 400; padding: 10px; resize: vertical; width: 100%; }
 .website-editor-panel input:focus, .website-editor-panel textarea:focus, .website-editor-panel select:focus { border-color: #b64f37; outline: 2px solid rgba(182, 79, 55, .2); }
+.website-section-typography { border: 1px solid #d8d1c2; display: grid; gap: 12px; margin: 0; min-width: 0; padding: 12px; }
+.website-editor-panel .website-section-typography legend { color: #60665c; font-size: 12px; font-weight: 700; letter-spacing: 0; padding: 0 4px; text-transform: none; }
+.website-editor-panel .website-typography-toggle { align-items: center; display: flex; gap: 8px; }
+.website-editor-panel .website-typography-toggle input { accent-color: #b64f37; height: 18px; margin: 0; padding: 0; width: 18px; }
+.website-editor-panel .website-font-size { grid-template-columns: 1fr auto; }
+.website-editor-panel .website-font-size input { accent-color: #b64f37; grid-column: 1 / -1; padding: 0; }
 .website-cover-picker > span { background: #fffdf7; border: 1px solid #bcb5a8; border-radius: 3px; color: #1d211c; cursor: pointer; font-size: 16px; font-weight: 400; padding: 10px; }.website-cover-picker input { height: 1px; opacity: 0; overflow: hidden; padding: 0; position: absolute; width: 1px; }
 .website-cover-picker > span, .website-gallery-upload > span, .website-photo-progress { align-items: center; display: inline-flex; gap: 8px; }
 .website-cover-picker > span[role="status"], .website-gallery-upload > span[role="status"] { cursor: progress; }

@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { TouchEvent } from 'react';
+import type { CSSProperties, TouchEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, CircleAlert, MapPinned, Pause, Play, X } from 'lucide-react';
 import { getPhotoUrl } from '../../services/dataService';
-import type { WebsiteDocument } from '../../services/websiteService';
+import type { WebsiteDocument, WebsiteSection } from '../../services/websiteService';
 import { hasInvitationAttire, invitationAttire, invitationSectionId, invitationWaveDivider, withLegacyInvitationSections } from '../../utils/invitationSections';
 import { invitationTimeline } from '../../utils/invitationTimeline';
 import type { TimelineEntry } from '../../utils/invitationTimeline';
 import { HEART_GALLERY_POSITIONS, invitationGalleryLayout, invitationGalleryPhotoLimit } from '../../utils/invitationGallery';
 import type { InvitationGalleryLayout } from '../../utils/invitationGallery';
+import { invitationFontSize, sectionTypography } from '../../utils/invitationTypography';
 import type { InvitationColor } from '../../utils/invitationColors';
 import { countdownRemaining } from '../../utils/invitationCountdown';
 import { submitPublicGroupRsvp, submitPublicGuestRsvp, submitPublicRsvpLookup } from '../../services/rsvpService';
@@ -20,6 +21,29 @@ import Modal from '../../components/Modal';
 import './PublicInvitation.css';
 
 type EntourageGroup = { id: string; title: string; members: string[] };
+
+type TypographyStyle = CSSProperties & { '--invitation-heading-scale'?: number; '--invitation-detail-scale'?: number };
+type TypographyAttributes = {
+  style?: TypographyStyle;
+  'data-typography-custom'?: 'true';
+  'data-heading-font'?: string;
+  'data-detail-font'?: string;
+  'data-countdown-large'?: 'true';
+};
+
+const typographyAttributes = (section: WebsiteSection, theme: WebsiteDocument['theme']): TypographyAttributes => {
+  const typography = sectionTypography(section, theme);
+  const detailSize = typography.custom ? typography.detail_size : invitationFontSize(theme.detail_size);
+  const countdown: TypographyAttributes = section.type === 'countdown' && detailSize >= 120 ? { 'data-countdown-large': 'true' } : {};
+  if (!typography.custom) return countdown;
+  return {
+    ...countdown,
+    'data-typography-custom': 'true',
+    'data-heading-font': typography.heading_font,
+    'data-detail-font': typography.detail_font,
+    style: { '--invitation-heading-scale': typography.heading_size / 100, '--invitation-detail-scale': typography.detail_size / 100 },
+  };
+};
 
 const contentText = (content: Record<string, unknown> | undefined, field: string) => typeof content?.[field] === 'string' ? content[field] as string : '';
 const AttirePalette = ({ colors, label }: { colors: InvitationColor[]; label: string }) => colors.length > 0
@@ -55,7 +79,7 @@ interface InvitationDocumentProps {
   preview?: boolean;
 }
 
-const InvitationCountdown = ({ targetAt, title, id, waveDivider }: { targetAt: string; title: string; id: string; waveDivider: boolean }) => {
+const InvitationCountdown = ({ targetAt, title, id, waveDivider, typography }: { targetAt: string; title: string; id: string; waveDivider: boolean; typography: TypographyAttributes }) => {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const interval = window.setInterval(() => setNow(Date.now()), 1000);
@@ -69,7 +93,7 @@ const InvitationCountdown = ({ targetAt, title, id, waveDivider }: { targetAt: s
     { label: 'Minutes', value: remaining.minutes },
     { label: 'Seconds', value: remaining.seconds },
   ];
-  return <section className={`public-invitation-section public-invitation-countdown${waveDivider ? ' has-wave-divider' : ''}`} id={id} tabIndex={-1}>
+  return <section className={`public-invitation-section public-invitation-countdown${waveDivider ? ' has-wave-divider' : ''}`} id={id} tabIndex={-1} {...typography}>
     <p className="public-invitation-section-kicker">{title}</p>
     <div className="public-countdown-units" role="timer" aria-label={`${remaining.days} days, ${remaining.hours} hours, ${remaining.minutes} minutes, ${remaining.seconds} seconds remaining`}>
       {units.map(unit => <div key={unit.label}><strong>{String(unit.value).padStart(2, '0')}</strong><span>{unit.label}</span></div>)}
@@ -78,7 +102,7 @@ const InvitationCountdown = ({ targetAt, title, id, waveDivider }: { targetAt: s
   </section>;
 };
 
-const InvitationTimeline = ({ entries, title, id, waveDivider }: { entries: TimelineEntry[]; title: string; id: string; waveDivider: boolean }) => {
+const InvitationTimeline = ({ entries, title, id, waveDivider, typography }: { entries: TimelineEntry[]; title: string; id: string; waveDivider: boolean; typography: TypographyAttributes }) => {
   const listRef = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
@@ -99,7 +123,7 @@ const InvitationTimeline = ({ entries, title, id, waveDivider }: { entries: Time
     };
   }, [entries]);
 
-  return <section className={`public-invitation-section public-invitation-timeline-section${waveDivider ? ' has-wave-divider' : ''}`} id={id} tabIndex={-1}>
+  return <section className={`public-invitation-section public-invitation-timeline-section${waveDivider ? ' has-wave-divider' : ''}`} id={id} tabIndex={-1} {...typography}>
     <p className="public-invitation-section-kicker">{title}</p>
     <ol className="public-invitation-timeline" ref={listRef}>{entries.map(entry => <li key={entry.id}><div>
       {entry.time.trim() && <span className="public-timeline-time">{entry.time}</span>}
@@ -509,24 +533,29 @@ const InvitationDocument = ({ document, eventName, eventId, dietaryEnabled = tru
   const coverPhotoPath = contentText(heroContent, 'cover_photo_path');
   const coverPhotoUrl = coverPhotoPath ? getPhotoUrl(coverPhotoPath) : undefined;
   const coverPosition = contentText(heroContent, 'cover_position') || 'center';
+  const typographyStyle: TypographyStyle = {
+    '--invitation-heading-scale': invitationFontSize(document.theme.heading_size) / 100,
+    '--invitation-detail-scale': invitationFontSize(document.theme.detail_size) / 100,
+  };
 
   return (
-    <div key={`${document.template_id}-${document.theme.palette_id}-${document.theme.font_pair_id}`} className={`public-invitation public-invitation-${document.template_id} palette-${document.theme.palette_id} font-${document.theme.font_pair_id} section-font-${document.theme.section_font_id || 'inherit'} detail-font-${document.theme.detail_font_id || 'default'} ${preview ? 'invitation-document-preview' : ''}`}>
-      {hero?.visible && <section id={invitationSectionId(hero)} tabIndex={-1} className={`public-invitation-hero ${coverPhotoUrl ? 'has-cover' : ''}`}>
+    <div key={`${document.template_id}-${document.theme.palette_id}-${document.theme.font_pair_id}`} style={typographyStyle} className={`public-invitation public-invitation-${document.template_id} palette-${document.theme.palette_id} font-${document.theme.font_pair_id} section-font-${document.theme.section_font_id || 'inherit'} detail-font-${document.theme.detail_font_id || 'default'} ${preview ? 'invitation-document-preview' : ''}`}>
+      {hero?.visible && <section id={invitationSectionId(hero)} tabIndex={-1} className={`public-invitation-hero ${coverPhotoUrl ? 'has-cover' : ''}`} {...typographyAttributes(hero, document.theme)}>
         {coverPhotoUrl && <img className="public-invitation-cover-media" src={coverPhotoUrl} alt="" style={{ objectPosition: coverPosition }} />}
         <span className="public-invitation-ornament" aria-hidden="true" />
         <p className="public-invitation-date">{date}</p><h1>{names}</h1><p className="public-invitation-message">{message}</p><a href="#rsvp" className="public-invitation-rsvp-link">RSVP</a>
       </section>}
       {sections.filter(section => section.visible && section.type !== 'hero').map(section => {
         const waveClass = invitationWaveDivider(section) ? ' has-wave-divider' : '';
+        const typography = typographyAttributes(section, document.theme);
         if (section.type === 'countdown') {
           const targetAt = contentText(section.content, 'target_at');
-          return countdownRemaining(targetAt, 0) ? <InvitationCountdown key={section.id} id={invitationSectionId(section)} targetAt={targetAt} title={contentText(section.content, 'title') || 'Counting down'} waveDivider={invitationWaveDivider(section)} /> : null;
+          return countdownRemaining(targetAt, 0) ? <InvitationCountdown key={section.id} id={invitationSectionId(section)} targetAt={targetAt} title={contentText(section.content, 'title') || 'Counting down'} waveDivider={invitationWaveDivider(section)} typography={typography} /> : null;
         }
-        if (section.type === 'rsvp') return <section className={`public-invitation-rsvp is-visible${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id}><div><p className="public-invitation-rsvp-kicker">Celebrate with us</p><h2>{contentText(section.content, 'title')}</h2><p>Search your name to find your invitation and respond.</p><PublicRsvpLookup eventId={eventId} eventName={names} dietaryEnabled={dietaryEnabled} buttonLabel={contentText(section.content, 'button_label') || 'Respond'} preview={preview} /></div></section>;
+        if (section.type === 'rsvp') return <section className={`public-invitation-rsvp is-visible${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id} {...typography}><div><p className="public-invitation-rsvp-kicker">Celebrate with us</p><h2>{contentText(section.content, 'title')}</h2><p>Search your name to find your invitation and respond.</p><PublicRsvpLookup eventId={eventId} eventName={names} dietaryEnabled={dietaryEnabled} buttonLabel={contentText(section.content, 'button_label') || 'Respond'} preview={preview} /></div></section>;
         if (section.type === 'story') {
           const photos = Array.isArray(section.content.photo_paths) ? section.content.photo_paths.filter((path): path is string => typeof path === 'string' && Boolean(path.trim())).slice(0, 2) : [];
-          return <section className={`public-invitation-section public-invitation-story${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id}>
+          return <section className={`public-invitation-section public-invitation-story${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id} {...typography}>
             <p className="public-invitation-section-kicker">{contentText(section.content, 'title')}</p>
             <p>{contentText(section.content, 'body')}</p>
             {photos.length > 0 && <div className={`public-story-collage ${photos.length === 1 ? 'single' : ''}`} aria-label="Our Story photos">
@@ -543,7 +572,7 @@ const InvitationDocument = ({ document, eventName, eventId, dietaryEnabled = tru
             { label: 'Ceremony', place: ceremonyPlace, time: contentText(section.content, 'ceremony_time'), directions: ceremonyDirections },
             { label: 'Reception', place: venue, time: contentText(section.content, 'venue_time'), directions: venueDirections },
           ].filter(location => location.place || location.time);
-          return <section className={`public-invitation-section public-invitation-details${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id}>
+          return <section className={`public-invitation-section public-invitation-details${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id} {...typography}>
             <p className="public-invitation-section-kicker">{contentText(section.content, 'title')}</p>
             {locations.length > 0 && <div className="public-invitation-locations">{locations.map(location => {
               const mapEmbedUrl = googleMapsEmbedUrl(location.place);
@@ -560,12 +589,12 @@ const InvitationDocument = ({ document, eventName, eventId, dietaryEnabled = tru
         if (section.type === 'timeline') {
           const entries = invitationTimeline(section.content).filter(entry => entry.time.trim() || entry.title.trim() || entry.details?.trim());
           if (entries.length === 0) return null;
-          return <InvitationTimeline key={section.id} id={invitationSectionId(section)} title={contentText(section.content, 'title')} entries={entries} waveDivider={invitationWaveDivider(section)} />;
+          return <InvitationTimeline key={section.id} id={invitationSectionId(section)} title={contentText(section.content, 'title')} entries={entries} waveDivider={invitationWaveDivider(section)} typography={typography} />;
         }
         if (section.type === 'attire') {
           const { motif, male, female, note, colors, maleColors, femaleColors } = invitationAttire(section.content);
           if (!hasInvitationAttire(section.content)) return null;
-          return <section className={`public-invitation-section public-invitation-attire${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id}>
+          return <section className={`public-invitation-section public-invitation-attire${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id} {...typography}>
             <p className="public-invitation-section-kicker">{contentText(section.content, 'title')}</p>
             {motif && <p className="public-attire-motif">{motif}</p>}
             {(male || female || maleColors.length > 0 || femaleColors.length > 0) && <div className="public-attire-types">
@@ -579,7 +608,7 @@ const InvitationDocument = ({ document, eventName, eventId, dietaryEnabled = tru
         if (section.type === 'gifts') {
           const instructions = contentText(section.content, 'instructions');
           if (!instructions.trim()) return null;
-          return <section className={`public-invitation-section public-invitation-gifts${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id}>
+          return <section className={`public-invitation-section public-invitation-gifts${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id} {...typography}>
             <p className="public-invitation-section-kicker">{contentText(section.content, 'title')}</p>
             <p>{instructions}</p>
           </section>;
@@ -587,13 +616,13 @@ const InvitationDocument = ({ document, eventName, eventId, dietaryEnabled = tru
         if (section.type === 'gallery') {
           const paths = Array.isArray(section.content.photo_paths) ? section.content.photo_paths.filter((path): path is string => typeof path === 'string') : [];
           const layout = invitationGalleryLayout(section.content.layout);
-          return <section className={`public-invitation-section public-invitation-gallery${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id}><p className="public-invitation-section-kicker">{contentText(section.content, 'title')}</p><InvitationGallery paths={paths} layout={layout} /></section>;
+          return <section className={`public-invitation-section public-invitation-gallery${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id} {...typography}><p className="public-invitation-section-kicker">{contentText(section.content, 'title')}</p><InvitationGallery paths={paths} layout={layout} /></section>;
         }
         if (section.type === 'entourage') {
           const groups = entourageGroups(section.content).map(group => ({ ...group, members: group.members.map(member => member.trim()).filter(Boolean) }));
           const sponsors = groups.find(group => group.id === 'sponsors');
           const party = groups.filter(group => group.id !== 'sponsors' && group.members.length > 0);
-          return <section className={`public-invitation-section public-invitation-entourage${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id}>
+          return <section className={`public-invitation-section public-invitation-entourage${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id} {...typography}>
             {(party.length > 0 || !sponsors?.members.length) && <p className="public-invitation-section-kicker">{contentText(section.content, 'title')}</p>}
             {party.length > 0 && <div className="public-entourage-party">{party.map(group => <article key={group.id}>
               <h2>{group.title}</h2>
@@ -605,7 +634,7 @@ const InvitationDocument = ({ document, eventName, eventId, dietaryEnabled = tru
             </div>}
           </section>;
         }
-        if (section.type === 'closing') return <section className={`public-invitation-section public-invitation-closing${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id}><p>{contentText(section.content, 'message')}</p></section>;
+        if (section.type === 'closing') return <section className={`public-invitation-section public-invitation-closing${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id} {...typography}><p>{contentText(section.content, 'message')}</p></section>;
         return null;
       })}
       <CopyrightFooter className="public-invitation-footer" />
