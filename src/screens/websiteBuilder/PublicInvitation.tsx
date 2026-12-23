@@ -5,7 +5,7 @@ import { getPublishedWebsite } from '../../services/websiteService';
 import { getPhotoUrl } from '../../services/dataService';
 import type { PublishedWebsite, WebsiteDocument } from '../../services/websiteService';
 import { invitationSectionId, invitationSectionLabel, visibleInvitationSections, withLegacyInvitationSections } from '../../utils/invitationSections';
-import { invitationEntranceAssetPaths, invitationEntranceFontRequests, invitationEnvelopeContent, invitationSeal } from '../../utils/invitationEntrance';
+import { invitationEntranceAssetPaths, invitationEntranceFontRequests, invitationSeal } from '../../utils/invitationEntrance';
 import { preloadInvitationAssets } from '../../utils/preloadInvitationAssets';
 import InvitationDocument from './InvitationDocument';
 import { InvitationEntrance, InvitationLoading } from './InvitationEntrance';
@@ -179,12 +179,12 @@ const PublishedInvitationPage = ({ slug }: { slug: string | undefined }) => {
   if (!assetsReady) return <InvitationLoading theme={website.published_document.template_id} />;
   if (!opened) {
     const seal = invitationSeal(website.published_document, website.event_name);
-    return <InvitationEntrance theme={website.published_document.template_id} text={seal.text} imagePath={seal.imagePath} card={invitationEnvelopeContent(website.published_document, website.event_name)} assetWarning={assetWarning} onOpen={() => setOpened(true)} />;
+    return <InvitationEntrance document={website.published_document} eventName={website.event_name} text={seal.text} imagePath={seal.imagePath} assetWarning={assetWarning} onOpen={() => setOpened(true)} />;
   }
 
   return (
     <main ref={invitationRef} id="published-invitation" tabIndex={-1} aria-label="Published invitation">
-      <InvitationDocument document={website.published_document} eventName={website.event_name} eventId={website.event_id} dietaryEnabled={website.rsvp_dietary_notes_enabled} />
+      <InvitationDocument document={website.published_document} eventName={website.event_name} eventId={website.event_id} dietaryEnabled={website.rsvp_dietary_notes_enabled} fromEnvelope />
       <PublishedSectionMenu publishedDocument={website.published_document} />
     </main>
   );

@@ -55,8 +55,8 @@ In Step 2, expand or collapse each section, style, or section-order group to
 focus on the options you need; save and publish controls remain available.
 Under **Envelope & seal**, preview the opening and use initials, custom letters,
 or an uploaded image for the seal. Guests see a themed loading screen followed
-by a textured envelope that opens to reveal a glimpse of the visible cover
-details on every visit. If assets fail or take too long, guests can
+by a textured envelope that opens and brings the invitation cover forward on
+every visit. If assets fail or take too long, guests can
 still open the invitation; embedded maps load separately.
 Saving and publishing show a dismissible confirmation
 banner; failures show an error banner while keeping unsaved edits available.

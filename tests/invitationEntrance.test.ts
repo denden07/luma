@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { invitationEntranceAssetPaths, invitationEntranceFontRequests, invitationEnvelopeContent, invitationSeal } from '../src/utils/invitationEntrance';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createServer } from 'vite';
+import { invitationCoverGeometry, invitationEntranceAssetPaths, invitationEntranceFontRequests, invitationSeal } from '../src/utils/invitationEntrance';
 import { preloadInvitationAssets } from '../src/utils/preloadInvitationAssets';
 import type { WebsiteDocument } from '../src/services/websiteService';
 
@@ -27,15 +30,44 @@ test('seal defaults to initials and retains custom letters and selected images',
   assert.equal(invitationSeal(document, 'Alex Smith').text, 'A & S');
 });
 
-test('envelope card shows visible cover details and does not expose a hidden cover', () => {
-  const document = draft();
-  document.sections[0].content.date = 'June 2, 2030';
-  document.sections[0].content.message = 'Please join us';
-  assert.deepEqual(invitationEnvelopeContent(document, 'Fallback'), { names: 'Avery & Jordan', date: 'June 2, 2030', message: 'Please join us' });
-  document.sections[0].content.couple_names = '  ';
-  assert.equal(invitationEnvelopeContent(document, 'Fallback').names, 'Fallback');
-  document.sections[0].visible = false;
-  assert.deepEqual(invitationEnvelopeContent(document, 'Fallback'), { names: '', date: '', message: '' });
+test('cover fills the envelope without distortion or showing below it', () => {
+  for (const [bounds, paper] of [
+    [{ width: 375, height: 667, left: 0, top: 0 }, { width: 315, height: 203, left: 30, top: 240 }],
+    [{ width: 1365, height: 768, left: 0, top: 0 }, { width: 560, height: 361, left: 402, top: 230 }],
+  ]) {
+    const geometry = invitationCoverGeometry(bounds, paper);
+    assert.equal(bounds.width * geometry.scale, paper.width);
+    assert.ok(geometry.startY + (bounds.height - geometry.startInset) * geometry.scale <= paper.height + .001);
+    assert.ok(geometry.raisedY + (bounds.height - geometry.raisedInset) * geometry.scale <= paper.height + .001);
+    assert.ok(geometry.raisedInset <= geometry.startInset);
+    assert.equal(geometry.endX, bounds.left - paper.left);
+    assert.equal(geometry.endY, bounds.top - paper.top);
+  }
+});
+
+test('envelope renders the same visible cover and typography as the invitation', async () => {
+  const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
+  try {
+    const { InvitationCoverPreview, default: InvitationDocument } = await server.ssrLoadModule('/src/screens/websiteBuilder/InvitationDocument.tsx');
+    const document = draft();
+    document.sections[0].content.date = 'June 2, 2030';
+    document.sections[0].content.message = 'Please join us';
+    document.sections[0].content.cover_position = 'top';
+    document.sections[0].content.typography = { custom: true, heading_font: 'cursive', detail_font: 'classic', heading_size: 120, detail_size: 90 };
+    const cover = renderToStaticMarkup(createElement(InvitationCoverPreview, { document, eventName: 'Fallback' }));
+    const invitation = renderToStaticMarkup(createElement(InvitationDocument, { document, eventName: 'Fallback' }));
+    for (const value of ['Avery &amp; Jordan', 'June 2, 2030', 'Please join us', '/cover.jpg', 'object-position:top', 'data-heading-font="cursive"']) {
+      assert.ok(cover.includes(value), `cover missing ${value}`);
+      assert.ok(invitation.includes(value), `invitation missing ${value}`);
+    }
+    assert.doesNotMatch(cover, / id="/);
+    assert.match(cover, /tabindex="-1"/);
+    document.sections[0].visible = false;
+    const hidden = renderToStaticMarkup(createElement(InvitationCoverPreview, { document, eventName: 'Fallback' }));
+    assert.doesNotMatch(hidden, /Avery|cover\.jpg|Please join us/);
+  } finally {
+    await server.close();
+  }
 });
 
 test('preloads only selected, visible invitation photos and the active seal', () => {

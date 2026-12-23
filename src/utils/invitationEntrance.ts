@@ -3,13 +3,22 @@ import { invitationGalleryLayout, invitationGalleryPhotoLimit } from './invitati
 
 const text = (value: unknown) => typeof value === 'string' ? value.trim() : '';
 
-export const invitationEnvelopeContent = (document: WebsiteDocument, eventName: string) => {
-  const hero = document.sections.find(section => section.type === 'hero');
-  if (!hero?.visible) return { names: '', date: '', message: '' };
+export const invitationCoverGeometry = (
+  bounds: Pick<DOMRectReadOnly, 'width' | 'height' | 'left' | 'top'>,
+  paper: Pick<DOMRectReadOnly, 'width' | 'height' | 'left' | 'top'>,
+) => {
+  const scale = paper.width / bounds.width;
+  const startY = paper.height * .06;
+  const raisedY = -paper.height * .49;
+  const bottomInset = (y: number) => Math.max(0, bounds.height - (paper.height - y) / scale);
   return {
-    names: text(hero.content.couple_names) || eventName.trim(),
-    date: text(hero.content.date),
-    message: text(hero.content.message),
+    scale,
+    startY,
+    raisedY,
+    startInset: bottomInset(startY),
+    raisedInset: bottomInset(raisedY),
+    endX: bounds.left - paper.left,
+    endY: bounds.top - paper.top,
   };
 };
 

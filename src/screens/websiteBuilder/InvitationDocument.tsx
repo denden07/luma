@@ -46,6 +46,30 @@ const typographyAttributes = (section: WebsiteSection, theme: WebsiteDocument['t
 };
 
 const contentText = (content: Record<string, unknown> | undefined, field: string) => typeof content?.[field] === 'string' ? content[field] as string : '';
+const invitationAppearance = (document: WebsiteDocument, preview: boolean): { style: TypographyStyle; className: string } => ({
+  style: {
+    '--invitation-heading-scale': invitationFontSize(document.theme.heading_size) / 100,
+    '--invitation-detail-scale': invitationFontSize(document.theme.detail_size) / 100,
+  },
+  className: `public-invitation public-invitation-${document.template_id} palette-${document.theme.palette_id} font-${document.theme.font_pair_id} section-font-${document.theme.section_font_id || 'inherit'} detail-font-${document.theme.detail_font_id || 'default'} ${preview ? 'invitation-document-preview' : ''}`,
+});
+
+const InvitationCover = ({ document, eventName, decorative = false }: { document: WebsiteDocument; eventName: string; decorative?: boolean }) => {
+  const hero = document.sections.find(section => section.type === 'hero');
+  if (!hero?.visible) return null;
+  const coverPhotoPath = contentText(hero.content, 'cover_photo_path');
+  const coverPhotoUrl = coverPhotoPath ? getPhotoUrl(coverPhotoPath) : undefined;
+  const coverPosition = contentText(hero.content, 'cover_position') || 'center';
+  return <section id={decorative ? undefined : invitationSectionId(hero)} tabIndex={decorative ? undefined : -1} className={`public-invitation-hero ${coverPhotoUrl ? 'has-cover' : ''}`} {...typographyAttributes(hero, document.theme)}>
+    {coverPhotoUrl && <img className="public-invitation-cover-media" src={coverPhotoUrl} alt="" style={{ objectPosition: coverPosition }} />}
+    <span className="public-invitation-ornament" aria-hidden="true" />
+    <p className="public-invitation-date">{contentText(hero.content, 'date')}</p><h1>{contentText(hero.content, 'couple_names') || eventName}</h1><p className="public-invitation-message">{contentText(hero.content, 'message')}</p><a href="#rsvp" tabIndex={decorative ? -1 : undefined} className="public-invitation-rsvp-link">RSVP</a>
+  </section>;
+};
+
+export const InvitationCoverPreview = ({ document, eventName }: { document: WebsiteDocument; eventName: string }) =>
+  <div {...invitationAppearance(document, true)}><InvitationCover document={document} eventName={eventName} decorative /></div>;
+
 const AttirePalette = ({ colors, label }: { colors: InvitationColor[]; label: string }) => colors.length > 0
   ? <div className="public-attire-palette" aria-label={label}>{colors.map((color, index) => <div key={index}><span style={{ backgroundColor: color.hex }} role="img" aria-label={color.name.trim() || `${label} color ${index + 1}`} />{color.name.trim() && <small>{color.name.trim()}</small>}</div>)}</div>
   : null;
@@ -77,6 +101,7 @@ interface InvitationDocumentProps {
   eventId?: string;
   dietaryEnabled?: boolean;
   preview?: boolean;
+  fromEnvelope?: boolean;
 }
 
 const InvitationCountdown = ({ targetAt, title, id, waveDivider, typography }: { targetAt: string; title: string; id: string; waveDivider: boolean; typography: TypographyAttributes }) => {
@@ -566,28 +591,16 @@ const InvitationGallery = ({ paths, layout }: { paths: string[]; layout: Invitat
   );
 };
 
-const InvitationDocument = ({ document, eventName, eventId, dietaryEnabled = true, preview = false }: InvitationDocumentProps) => {
+const InvitationDocument = ({ document, eventName, eventId, dietaryEnabled = true, preview = false, fromEnvelope = false }: InvitationDocumentProps) => {
   const sections = withLegacyInvitationSections(document).sections;
   const hero = document.sections.find(section => section.type === 'hero');
   const heroContent = hero?.content ?? {};
   const names = contentText(heroContent, 'couple_names') || eventName;
-  const date = contentText(heroContent, 'date');
-  const message = contentText(heroContent, 'message');
-  const coverPhotoPath = contentText(heroContent, 'cover_photo_path');
-  const coverPhotoUrl = coverPhotoPath ? getPhotoUrl(coverPhotoPath) : undefined;
-  const coverPosition = contentText(heroContent, 'cover_position') || 'center';
-  const typographyStyle: TypographyStyle = {
-    '--invitation-heading-scale': invitationFontSize(document.theme.heading_size) / 100,
-    '--invitation-detail-scale': invitationFontSize(document.theme.detail_size) / 100,
-  };
+  const appearance = invitationAppearance(document, preview);
 
   return (
-    <div key={`${document.template_id}-${document.theme.palette_id}-${document.theme.font_pair_id}`} style={typographyStyle} className={`public-invitation public-invitation-${document.template_id} palette-${document.theme.palette_id} font-${document.theme.font_pair_id} section-font-${document.theme.section_font_id || 'inherit'} detail-font-${document.theme.detail_font_id || 'default'} ${preview ? 'invitation-document-preview' : ''}`}>
-      {hero?.visible && <section id={invitationSectionId(hero)} tabIndex={-1} className={`public-invitation-hero ${coverPhotoUrl ? 'has-cover' : ''}`} {...typographyAttributes(hero, document.theme)}>
-        {coverPhotoUrl && <img className="public-invitation-cover-media" src={coverPhotoUrl} alt="" style={{ objectPosition: coverPosition }} />}
-        <span className="public-invitation-ornament" aria-hidden="true" />
-        <p className="public-invitation-date">{date}</p><h1>{names}</h1><p className="public-invitation-message">{message}</p><a href="#rsvp" className="public-invitation-rsvp-link">RSVP</a>
-      </section>}
+    <div key={`${document.template_id}-${document.theme.palette_id}-${document.theme.font_pair_id}`} {...appearance} className={`${appearance.className} ${fromEnvelope ? 'invitation-document-from-envelope' : ''}`}>
+      <InvitationCover document={document} eventName={eventName} />
       {sections.filter(section => section.visible && section.type !== 'hero').map(section => {
         const waveClass = invitationWaveDivider(section) ? ' has-wave-divider' : '';
         const typography = typographyAttributes(section, document.theme);

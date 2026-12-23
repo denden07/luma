@@ -288,6 +288,7 @@
 
 /* Keep preview typography and spacing identical at the same invitation width. */
 .invitation-document-preview { min-height: 0; width: 100%; }
+.invitation-document-from-envelope .public-invitation-hero :is(.public-invitation-date, h1, .public-invitation-message, a) { animation: none !important; }
 
 @container (max-width: 640px) {
   .public-invitation-hero { min-height: min(680px, 100svh); padding-inline: 20px; }

@@ -1,7 +1,9 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { getPhotoUrl } from '../../services/dataService';
-import type { WebsiteTemplateId } from '../../services/websiteService';
+import type { WebsiteDocument, WebsiteTemplateId } from '../../services/websiteService';
+import { invitationCoverGeometry } from '../../utils/invitationEntrance';
+import { InvitationCoverPreview } from './InvitationDocument';
 import './InvitationEntrance.css';
 
 export const InvitationSeal = ({ text, imagePath }: { text: string; imagePath: string }) => {
@@ -22,19 +24,58 @@ export const InvitationLoading = ({ theme }: { theme?: WebsiteTemplateId }) => (
 
 type ConfettiStyle = CSSProperties & { '--confetti-x': string; '--confetti-y': string; '--confetti-rotate': string; '--confetti-delay': string };
 
-export const InvitationEntrance = ({ theme, text, imagePath, card, assetWarning, onOpen, preview = false }: {
-  theme: WebsiteTemplateId;
+export const InvitationEntrance = ({ document, eventName, text, imagePath, assetWarning, onOpen, preview = false }: {
+  document: WebsiteDocument;
+  eventName: string;
   text: string;
   imagePath: string;
-  card: { names: string; date: string; message: string };
   assetWarning: boolean;
   onOpen: () => void;
   preview?: boolean;
 }) => {
   const [opening, setOpening] = useState(false);
   const timer = useRef<number | null>(null);
+  const sceneRef = useRef<HTMLDivElement>(null);
+  const envelopeRef = useRef<HTMLDivElement>(null);
   const warningId = useId();
   useEffect(() => () => { if (timer.current !== null) window.clearTimeout(timer.current); }, []);
+  useLayoutEffect(() => {
+    const scene = sceneRef.current;
+    const envelope = envelopeRef.current;
+    if (!scene || !envelope) return;
+    const measure = () => {
+      const bounds = scene.getBoundingClientRect();
+      const paper = envelope.getBoundingClientRect();
+      if (!bounds.width || !bounds.height || !paper.width || !paper.height) return;
+      const sceneStyle = getComputedStyle(scene);
+      const paperStyle = getComputedStyle(envelope);
+      const width = parseFloat(sceneStyle.width);
+      const height = parseFloat(sceneStyle.height);
+      const paperWidth = parseFloat(paperStyle.width);
+      const paperHeight = parseFloat(paperStyle.height);
+      if (!width || !height || !paperWidth || !paperHeight) return;
+      const geometry = invitationCoverGeometry(
+        { width, height, left: 0, top: 0 },
+        { width: paperWidth, height: paperHeight, left: (paper.left - bounds.left) * width / bounds.width, top: (paper.top - bounds.top) * height / bounds.height },
+      );
+      scene.style.setProperty('--cover-width', `${width}px`);
+      scene.style.setProperty('--cover-height', `${height}px`);
+      scene.style.setProperty('--cover-scale', String(geometry.scale));
+      scene.style.setProperty('--cover-start-y', `${geometry.startY}px`);
+      scene.style.setProperty('--cover-raised-y', `${geometry.raisedY}px`);
+      scene.style.setProperty('--cover-start-inset', `${geometry.startInset}px`);
+      scene.style.setProperty('--cover-raised-inset', `${geometry.raisedInset}px`);
+      scene.style.setProperty('--cover-end-x', `${geometry.endX}px`);
+      scene.style.setProperty('--cover-end-y', `${geometry.endY}px`);
+      scene.classList.add('has-cover-geometry');
+    };
+    measure();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(scene);
+    observer?.observe(envelope);
+    window.addEventListener('resize', measure);
+    return () => { observer?.disconnect(); window.removeEventListener('resize', measure); };
+  }, []);
 
   const open = () => {
     if (opening) return;
@@ -43,27 +84,26 @@ export const InvitationEntrance = ({ theme, text, imagePath, card, assetWarning,
       return;
     }
     setOpening(true);
-    timer.current = window.setTimeout(onOpen, 2400);
+    timer.current = window.setTimeout(onOpen, 3300);
   };
 
   const Container = preview ? 'div' : 'main';
-  return <Container className={`invitation-entrance invitation-entrance-theme-${theme} ${opening ? 'is-opening' : ''} ${preview ? 'is-preview' : ''}`}>
+  return <Container className={`invitation-entrance invitation-entrance-theme-${document.template_id} ${opening ? 'is-opening' : ''} ${preview ? 'is-preview' : ''}`}>
     <button className="invitation-envelope-button" type="button" onClick={open} aria-label="Open invitation" aria-describedby={assetWarning ? warningId : undefined} autoFocus>
-      <span className="invitation-envelope" aria-hidden="true">
-        <span className="invitation-envelope-back" />
-        <span className="invitation-envelope-card">
-          <span className="invitation-card-kicker">An invitation</span>
-          {card.names && <span className="invitation-card-names">{card.names}</span>}
-          {card.date && <span className="invitation-card-date">{card.date}</span>}
-          {card.message && <span className="invitation-card-message">{card.message}</span>}
-        </span>
-        <span className="invitation-envelope-pocket" />
-        <span className="invitation-envelope-flap" />
-        <span className="invitation-envelope-seal"><InvitationSeal text={text} imagePath={imagePath} /></span>
-      </span>
       <span className="invitation-envelope-prompt">Tap anywhere to open</span>
       {assetWarning && <span id={warningId} className="invitation-envelope-warning">Some invitation assets could not be loaded. You can still open the invitation.</span>}
     </button>
+    <div className="invitation-envelope-scene" ref={sceneRef} aria-hidden="true" inert>
+      <div className="invitation-envelope" ref={envelopeRef}>
+        <div className="invitation-envelope-open-flap" />
+        <div className="invitation-envelope-back" />
+        <div className="invitation-envelope-card"><InvitationCoverPreview document={document} eventName={eventName} /></div>
+        <div className="invitation-envelope-pocket" />
+        <div className="invitation-envelope-edge" />
+        <div className="invitation-envelope-flap" />
+        <div className="invitation-envelope-seal"><InvitationSeal text={text} imagePath={imagePath} /></div>
+      </div>
+    </div>
     {opening && <span className="invitation-confetti" aria-hidden="true">
       {Array.from({ length: 22 }, (_, index) => {
         const style: ConfettiStyle = {

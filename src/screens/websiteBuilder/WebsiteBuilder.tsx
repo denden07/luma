@@ -13,7 +13,7 @@ import { INVITATION_FONT_OPTIONS, MAX_FONT_SIZE, MIN_FONT_SIZE, invitationFontSi
 import type { SectionTypography } from '../../utils/invitationTypography';
 import type { TimelineEntry } from '../../utils/invitationTimeline';
 import { invitationColors } from '../../utils/invitationColors';
-import { invitationEnvelopeContent, invitationSeal } from '../../utils/invitationEntrance';
+import { invitationSeal } from '../../utils/invitationEntrance';
 import { countdownInputValue, countdownTarget } from '../../utils/invitationCountdown';
 import { assetsForInvitationSection } from '../../utils/websiteAssets';
 import type { InvitationColor } from '../../utils/invitationColors';
@@ -990,7 +990,7 @@ const WebsiteBuilder = () => {
         {coverPhotoUrl && <div className="website-image-preview"><img src={coverPhotoUrl} alt="Invitation cover preview" /><div><p>Cover photo</p><button type="button" onClick={() => setIsCoverPreviewOpen(false)}><X size={16} aria-hidden="true" /> Close preview</button><button type="button" className="delete-preview-image" disabled={isUploadingCover || isRemovingCover} onClick={removeCover}>{isRemovingCover ? <span className="website-photo-progress" role="status"><LoaderCircle size={16} aria-hidden="true" /> Removing cover...</span> : <><Trash2 size={16} aria-hidden="true" /> Remove cover</>}</button></div></div>}
       </Modal>
       <Modal isOpen={isEnvelopePreviewOpen} onClose={() => setIsEnvelopePreviewOpen(false)} className="website-envelope-preview-modal" ariaLabel="Preview envelope opening">
-        {document && <InvitationEntrance theme={document.template_id} text={seal.text} imagePath={seal.imagePath} card={invitationEnvelopeContent(document, event.name)} assetWarning={false} onOpen={() => setIsEnvelopePreviewOpen(false)} preview />}
+        {document && <InvitationEntrance document={document} eventName={event.name} text={seal.text} imagePath={seal.imagePath} assetWarning={false} onOpen={() => setIsEnvelopePreviewOpen(false)} preview />}
         <button type="button" className="website-envelope-preview-close" onClick={() => setIsEnvelopePreviewOpen(false)}>Close preview</button>
       </Modal>
       <Modal isOpen={blocker.state === 'blocked'} onClose={() => { if (blocker.state === 'blocked') blocker.reset(); }} className="website-unsaved-modal" ariaLabel="Unsaved invitation changes">
