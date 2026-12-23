@@ -25,6 +25,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import ErrorPopup from './components/ErrorPopup';
 import CopySuccessPopup from './components/CopySuccessPopup';
 import CopyrightFooter from './components/CopyrightFooter';
+import MessengerBrowserGate from './components/MessengerBrowserGate';
 import { getParticipant, createParticipant, updatePhotosRemaining, saveParticipant } from './utils/participant';
 import { createParticipant as createParticipantAPI, getEvent, getPhotoUrl } from './services/dataService';
 import type { Event } from './services/dataService';
@@ -81,6 +82,46 @@ function EventRoute() {
     return () => { isCurrent = false; };
   }, [eventToken]);
 
+  useEffect(() => {
+    if (!eventToken || !event?.start_time || new Date(event.start_time).getTime() <= Date.now()) return;
+    let active = true;
+    let requestId = 0;
+    const refresh = async () => {
+      const currentRequest = ++requestId;
+      try {
+        const latest = await getEvent(eventToken);
+        if (!active || currentRequest !== requestId) return;
+        setEvent(latest);
+        setEventError(null);
+        cacheEvent(latest).catch(error => console.error('[App] Event cache write failed:', error));
+      } catch (error) {
+        console.error('[App] Could not refresh camera schedule:', error);
+        if (active && currentRequest === requestId && Date.now() >= new Date(event.start_time!).getTime()) {
+          setEventError('Connect to the internet to check when the camera opens.');
+        }
+      }
+    };
+    const onVisibilityChange = () => { if (document.visibilityState === 'visible') void refresh(); };
+    const openingTime = new Date(event.start_time).getTime();
+    let timer: number;
+    const scheduleRefresh = () => {
+      const delay = Math.max(0, Math.min(openingTime - Date.now() + 100, 2147483647));
+      timer = window.setTimeout(() => {
+        if (Date.now() < openingTime) scheduleRefresh();
+        else void refresh();
+      }, delay);
+    };
+    scheduleRefresh();
+    const interval = window.setInterval(() => void refresh(), 30000);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [eventToken, event?.start_time]);
+
   const handleNameSubmit = async (name: string) => {
     if (eventToken && event) {
       try {
@@ -119,11 +160,11 @@ function EventRoute() {
     }
   };
 
-  const handlePhotoDeleted = () => {
+  const handlePhotoDeleted = (count: number) => {
     // Photo deleted - increment shots back
     console.log('Photo deleted, incrementing shots');
     
-    const newShotsLeft = shotsLeft + 1;
+    const newShotsLeft = shotsLeft + count;
     setShotsLeft(newShotsLeft);
     
     if (eventToken) {
@@ -248,7 +289,7 @@ function AppContent() {
       className={`app ${isAdminRoute ? 'admin-app' : ''}`}
       onContextMenu={isAdminRoute ? undefined : (event) => event.preventDefault()}
       onCopy={isAdminRoute ? undefined : (event) => {
-        if (event.isTrusted) event.preventDefault();
+        if (event.isTrusted && !(event.target instanceof HTMLInputElement) && !(event.target instanceof HTMLTextAreaElement)) event.preventDefault();
       }}
     >
       <AppRoutes />
@@ -298,7 +339,7 @@ function AppRoutes() {
         ) */}
         
         <Routes>
-          <Route path="/e/:eventToken/*" element={<EventRoute />} />
+          <Route path="/e/:eventToken/*" element={<MessengerBrowserGate><EventRoute /></MessengerBrowserGate>} />
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/admin" element={<ProtectedAdminRoute><AdminDashboard /></ProtectedAdminRoute>} />
           <Route element={<HostPage />}>
@@ -329,9 +370,9 @@ function AppRoutes() {
             <Route path="seating" element={<SeatingPlan />} />
           </Route>
           </Route>
-          <Route path="/rsvp/:token" element={<PrivateRsvp />} />
+          <Route path="/rsvp/:token" element={<MessengerBrowserGate><PrivateRsvp /></MessengerBrowserGate>} />
           <Route path="/" element={<Navigate to="/host/login" replace />} />
-          <Route path="/:slug" element={<PublicInvitation />} />
+          <Route path="/:slug" element={<MessengerBrowserGate><PublicInvitation /></MessengerBrowserGate>} />
         </Routes>
     </>
   );

@@ -11,7 +11,7 @@ import './PhotoGallery.css';
 
 interface PhotoGalleryProps {
   eventToken: string;
-  onPhotoDeleted?: () => void;
+  onPhotoDeleted?: (count: number) => void;
 }
 
 const PhotoGallery: React.FC<PhotoGalleryProps> = ({ eventToken, onPhotoDeleted }) => {
@@ -66,7 +66,7 @@ const PhotoGallery: React.FC<PhotoGalleryProps> = ({ eventToken, onPhotoDeleted 
       
       // Notify parent that a photo was deleted (increments shotsLeft)
       if (onPhotoDeleted) {
-        onPhotoDeleted();
+        onPhotoDeleted(1);
       }
     }
   };
@@ -197,10 +197,7 @@ const PhotoGallery: React.FC<PhotoGalleryProps> = ({ eventToken, onPhotoDeleted 
       
       // Notify parent about deletions
       if (onPhotoDeleted) {
-        // Call once per deleted photo to increment shotsLeft properly
-        for (let i = 0; i < count; i++) {
-          onPhotoDeleted();
-        }
+        onPhotoDeleted(count);
       }
       
       alert(`✅ Deleted ${count} photo(s)`);
@@ -350,9 +347,10 @@ const PhotoGallery: React.FC<PhotoGalleryProps> = ({ eventToken, onPhotoDeleted 
       </div>
 
       {/* Upload Panel - Manual Upload UI */}
-      {!selectionMode && (
+      {!selectionMode && photos.length > 0 && (
         <UploadPanel 
-          eventId={eventToken} 
+          eventId={eventToken}
+          photos={photos}
           onUploadComplete={loadPhotos}
         />
       )}

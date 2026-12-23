@@ -95,6 +95,19 @@ export async function createEvent(
   return response.json();
 }
 
+export async function updateCameraSettings(eventId: string, hostCode: string, startTime: string, filter: FilterId): Promise<Event> {
+  const response = await fetch(`${API_BASE_URL}/api/events/${eventId}/camera-settings`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ host_code: hostCode, start_time: startTime, enabled_filters: [filter] }),
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: 'Failed to update camera settings' }));
+    throw new Error(error.error || 'Failed to update camera settings');
+  }
+  return response.json();
+}
+
 export async function uploadEventCover(eventId: string, hostCode: string, cover: File): Promise<Event> {
   const formData = new FormData();
   formData.append('cover', cover);

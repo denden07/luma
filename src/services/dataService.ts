@@ -9,6 +9,7 @@ const provider = isSupabaseMode() ? supabase : local;
 export const getPhotoUrl = provider.getPhotoUrl;
 export const getPhotoDownloadUrl = isSupabaseMode() ? supabase.getPhotoUrl : local.getPhotoDownloadUrl;
 export const createEvent = provider.createEvent;
+export const updateCameraSettings = provider.updateCameraSettings;
 export const uploadEventCover = provider.uploadEventCover;
 export const deleteEventCover = provider.deleteEventCover;
 export const getEvent = provider.getEvent;

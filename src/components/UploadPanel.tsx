@@ -1,34 +1,27 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { getUploadStats, uploadPendingPhotos, type UploadProgress } from '../services/uploadService';
+import { uploadPendingPhotos, type UploadProgress } from '../services/uploadService';
+import type { Photo } from '../utils/indexedDBStorage';
 import Modal from './Modal';
 import './UploadPanel.css';
 
 interface UploadPanelProps {
   eventId: string;
-  onUploadComplete?: () => void;
+  photos: Photo[];
+  onUploadComplete: () => Promise<void>;
 }
 
-const UploadPanel: React.FC<UploadPanelProps> = ({ eventId, onUploadComplete }) => {
-  const [stats, setStats] = useState({ pendingCount: 0, failedCount: 0, totalPending: 0 });
+const UploadPanel: React.FC<UploadPanelProps> = ({ eventId, photos, onUploadComplete }) => {
+  const pendingPhotos = photos.filter(photo => photo.status === 'local' || photo.status === 'failed' || photo.status === 'uploading');
+  const stats = {
+    failedCount: pendingPhotos.filter(photo => photo.status === 'failed').length,
+    totalPending: pendingPhotos.length,
+  };
   const [isUploading, setIsUploading] = useState(false);
   const [progress, setProgress] = useState<UploadProgress | null>(null);
   const [uploadResult, setUploadResult] = useState<'success' | 'partial' | 'error' | null>(null);
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [showUploadConfirm, setShowUploadConfirm] = useState(false);
-
-  useEffect(() => {
-    loadStats();
-  }, [eventId]);
-
-  const loadStats = async () => {
-    try {
-      const uploadStats = await getUploadStats(eventId);
-      setStats(uploadStats);
-    } catch (error) {
-      console.error('Failed to load upload stats:', error);
-    }
-  };
 
   const handleUpload = async () => {
     // Prevent duplicate uploads
@@ -66,12 +59,7 @@ const UploadPanel: React.FC<UploadPanelProps> = ({ eventId, onUploadComplete }) 
         setErrorMessage(`Upload failed: ${failedErrors}`);
       }
 
-      // Reload stats after upload
-      await loadStats();
-
-      if (onUploadComplete) {
-        onUploadComplete();
-      }
+      await onUploadComplete();
     } catch (error) {
       console.error('[UploadPanel] ❌ Upload exception:', error);
       if (error instanceof Error) {
@@ -169,7 +157,7 @@ const UploadPanel: React.FC<UploadPanelProps> = ({ eventId, onUploadComplete }) 
         </div>
       )}
 
-      {uploadResult === 'partial' && (
+      {uploadResult === 'partial' && stats.totalPending > 0 && (
         <div className="upload-status error">
           ⚠ {errorMessage}
           <button className="retry-button" onClick={handleRetry}>
@@ -178,7 +166,7 @@ const UploadPanel: React.FC<UploadPanelProps> = ({ eventId, onUploadComplete }) 
         </div>
       )}
 
-      {uploadResult === 'error' && (
+      {uploadResult === 'error' && stats.totalPending > 0 && (
         <div className="upload-status error">
           ✗ {errorMessage}
           <button className="retry-button" onClick={handleRetry}>

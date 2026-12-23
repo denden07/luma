@@ -116,6 +116,36 @@ router.post('/', async (req, res) => {
   }
 });
 
+// Update camera settings only while the existing and new opening times are in the future.
+router.patch('/:id/camera-settings', async (req, res) => {
+  const { host_code: hostCode, start_time: startTime, enabled_filters: filters } = req.body;
+  if (typeof hostCode !== 'string' || !hostCode) return res.status(401).json({ error: 'Host code is required' });
+  if (typeof startTime !== 'string' || !Number.isFinite(Date.parse(startTime))) {
+    return res.status(400).json({ error: 'Choose a valid opening time' });
+  }
+  if (!Array.isArray(filters) || filters.length !== 1 || !allowedFilters.has(filters[0])) {
+    return res.status(400).json({ error: 'Select exactly one valid filter' });
+  }
+
+  try {
+    const result = await pool.query<Event>(
+      `UPDATE events SET start_time = $1, enabled_filters = $2
+       WHERE id = $3 AND host_code = $4 AND is_active = TRUE
+         AND start_time > NOW() AND $1::timestamptz > NOW()
+         AND (end_time IS NULL OR end_time > $1::timestamptz)
+       RETURNING *`,
+      [startTime, JSON.stringify(filters), req.params.id, hostCode],
+    );
+    if (!result.rows.length) {
+      return res.status(409).json({ error: 'Camera settings could not be updated. Check the opening time, end time, and host code; the camera may already be open.' });
+    }
+    return res.json(result.rows[0]);
+  } catch (error) {
+    console.error('Error updating camera settings:', error);
+    return res.status(500).json({ error: 'Failed to update camera settings' });
+  }
+});
+
 // POST /api/events/:id/cover - Upload or replace an event landing-page background.
 router.post('/:id/cover', coverUpload.single('cover'), async (req, res) => {
   const { id: eventId } = req.params;

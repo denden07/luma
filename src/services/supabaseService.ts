@@ -42,6 +42,21 @@ export async function createEvent(name: string, date: string, guestLimit: number
   return data as Event;
 }
 
+export async function updateCameraSettings(eventId: string, hostCode: string, startTime: string, filter: FilterId): Promise<Event> {
+  const now = new Date().toISOString();
+  if (!Number.isFinite(Date.parse(startTime)) || new Date(startTime).getTime() <= Date.now()) {
+    throw new Error('Choose a future opening time.');
+  }
+  const { data, error } = await getClient().from('events')
+    .update({ start_time: startTime, enabled_filters: [filter] })
+    .eq('id', eventId).eq('host_code', hostCode).eq('is_active', true)
+    .gt('start_time', now).or(`end_time.is.null,end_time.gt.${startTime}`)
+    .select().maybeSingle();
+  throwOnError(error);
+  if (!data) throw new Error('Camera settings could not be updated. Check the opening time, end time, and host code; the camera may already be open.');
+  return data as Event;
+}
+
 export async function getEvent(eventId: string): Promise<Event> {
   const { data, error } = await getClient().from('events').select('*').eq('id', eventId).single();
   throwOnError(error);

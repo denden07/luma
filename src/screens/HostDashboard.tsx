@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import QRCode from 'qrcode';
-import { downloadEventPhotosZip, getEvent, getEventPhotos, getPhotoDownloadUrl, getPhotoUrl } from '../services/dataService';
+import { downloadEventPhotosZip, getEvent, getEventPhotos, getPhotoDownloadUrl, getPhotoUrl, updateCameraSettings } from '../services/dataService';
 import type { Event, PhotoMetadata } from '../services/dataService';
-import { getFilter } from '../utils/filters';
+import { FILTERS, getFilter, isFilterId, type FilterId } from '../utils/filters';
 import { copyTextToClipboard } from '../utils/clipboard';
 import { getHostCode } from '../utils/hostAuth';
 import Modal from '../components/Modal';
 import { showErrorPopup } from '../components/ErrorPopup';
+import filterPreviewImage from '../assets/images/pwa_camera_assets/example-filter-photo.jpg';
 import './HostDashboard.css';
 
 const HostDashboard: React.FC = () => {
@@ -29,6 +30,11 @@ const HostDashboard: React.FC = () => {
   const [isPreparingDownload, setIsPreparingDownload] = useState(false);
   const [usedShareSheet, setUsedShareSheet] = useState(false);
   const [isFilteredView, setIsFilteredView] = useState(true);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [settingsStart, setSettingsStart] = useState('');
+  const [settingsFilter, setSettingsFilter] = useState<FilterId | ''>('');
+  const [isSavingSettings, setIsSavingSettings] = useState(false);
+  const [clock, setClock] = useState(() => Date.now());
   const [hasSeenSwipeTutorial, setHasSeenSwipeTutorial] = useState(() => {
     return localStorage.getItem('luma-host-swipe-tutorial') === 'seen';
   });
@@ -66,6 +72,7 @@ const HostDashboard: React.FC = () => {
       console.log('[HostDashboard] Event loaded:', event);
       setEventName(event.name);
       setEventDetails(event);
+      setClock(Date.now());
 
       // Load photos from server (photos uploaded from all devices)
       const serverPhotos = await getEventPhotos(eventId);
@@ -100,9 +107,65 @@ const HostDashboard: React.FC = () => {
   const canShowFilteredView = eventFilterId !== undefined && eventFilterId !== 'original';
   const displayFilter = isFilteredView && canShowFilteredView ? selectedFilter?.previewFilter : 'none';
   const selectedPhotoIndex = selectedPhoto ? displayedPhotos.findIndex(photo => photo.id === selectedPhoto.id) : -1;
+  const canEditCamera = !!eventDetails?.start_time && new Date(eventDetails.start_time).getTime() > clock;
+
+  useEffect(() => {
+    if (!eventDetails?.start_time) return;
+    const openingTime = new Date(eventDetails.start_time).getTime();
+    let timer: number;
+    const schedule = () => {
+      const delay = Math.max(0, Math.min(openingTime - Date.now() + 100, 2147483647));
+      timer = window.setTimeout(() => {
+        setClock(Date.now());
+        if (Date.now() < openingTime) schedule();
+      }, delay);
+    };
+    if (openingTime > Date.now()) schedule();
+    const onVisibilityChange = () => { if (document.visibilityState === 'visible') setClock(Date.now()); };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [eventDetails?.start_time]);
 
   const guestLink = eventId ? `${window.location.origin}/e/${eventId}` : '';
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+
+  const openCameraSettings = () => {
+    if (!eventDetails?.start_time) return;
+    const date = new Date(eventDetails.start_time);
+    setSettingsStart(new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16));
+    const filter = eventDetails.enabled_filters[0];
+    setSettingsFilter(filter && isFilterId(filter) ? filter : '');
+    setIsSettingsOpen(true);
+  };
+
+  const saveCameraSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const hostCode = getHostCode();
+    const start = new Date(settingsStart);
+    if (!eventId || !hostCode) {
+      showErrorPopup('Host session unavailable. Please log in again.');
+      return;
+    }
+    if (!settingsFilter || !Number.isFinite(start.getTime()) || start.getTime() <= Date.now()) {
+      showErrorPopup('Choose a filter and a future opening time.');
+      return;
+    }
+    setIsSavingSettings(true);
+    try {
+      const updated = await updateCameraSettings(eventId, hostCode, start.toISOString(), settingsFilter);
+      setEventDetails(updated);
+      setClock(Date.now());
+      setIsSettingsOpen(false);
+    } catch (error) {
+      console.error('[HostDashboard] Could not update camera settings:', error);
+      showErrorPopup(error instanceof Error ? error.message : 'Could not update camera settings.');
+    } finally {
+      setIsSavingSettings(false);
+    }
+  };
 
   const setQrPreviewCanvas = (canvas: HTMLCanvasElement | null) => {
     qrCanvasRef.current = canvas;
@@ -384,7 +447,12 @@ const HostDashboard: React.FC = () => {
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
               </button>
             </div>
-            {eventDetails && <div className="event-health"><span>{participants.length} / {eventDetails.guest_limit} guests</span><span>{photos.length} photos</span><span>{eventDetails.start_time ? 'Scheduled' : 'Open'}</span></div>}
+            {eventDetails && <div className="event-health"><span>{participants.length} / {eventDetails.guest_limit} guests</span><span>{photos.length} photos</span><span>{canEditCamera ? 'Scheduled' : 'Open'}</span></div>}
+            {canEditCamera && (
+              <button className="camera-settings-trigger" type="button" onClick={openCameraSettings}>
+                Edit camera schedule &amp; filter
+              </button>
+            )}
             <button className="dashboard-games-link" type="button" onClick={() => navigate(`/host/dashboard/${eventId}/games`)}>
               <span><strong>Games &amp; name picker</strong><small>Spin a wheel or pick a name at random</small></span>
               <span aria-hidden="true">→</span>
@@ -392,6 +460,31 @@ const HostDashboard: React.FC = () => {
           </>
         )}
       </div>
+
+      <Modal isOpen={isSettingsOpen} onClose={() => { if (!isSavingSettings) setIsSettingsOpen(false); }} className="camera-settings-modal" ariaLabel="Edit camera schedule and filter">
+        <form onSubmit={saveCameraSettings}>
+          <h2>Camera settings</h2>
+          <p>Changes are available until the camera opens. The event date and invitation stay unchanged.</p>
+          <label htmlFor="camera-settings-start">Camera opens</label>
+          <input id="camera-settings-start" type="datetime-local" value={settingsStart} onChange={event => setSettingsStart(event.target.value)} required disabled={isSavingSettings} />
+          <fieldset disabled={isSavingSettings}>
+            <legend>Choose a filter</legend>
+            <div className="camera-settings-filters">
+              {FILTERS.map(filter => (
+                <label key={filter.id} className={settingsFilter === filter.id ? 'selected' : ''}>
+                  <input type="radio" name="camera-settings-filter" value={filter.id} checked={settingsFilter === filter.id} onChange={() => setSettingsFilter(filter.id)} required />
+                  <img src={filterPreviewImage} alt="" style={{ filter: filter.previewFilter }} />
+                  <span>{filter.label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div className="camera-settings-actions">
+            <button type="button" onClick={() => setIsSettingsOpen(false)} disabled={isSavingSettings}>Cancel</button>
+            <button type="submit" disabled={isSavingSettings}>{isSavingSettings ? 'Saving...' : 'Save changes'}</button>
+          </div>
+        </form>
+      </Modal>
 
       <div className="dashboard-content">
         {isLoading ? (

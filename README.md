@@ -38,6 +38,15 @@ The PWA is available at `https://localhost:5173` and the API at
 Run `npm run db:migrate` before the API for a new database. Use `npm run dev` or
 `npm run dev:server` when only one process is needed.
 
+## Camera settings
+
+Before a scheduled camera opens, the host can use **Edit camera schedule & filter**
+on its dashboard. The new opening time must be in the future and before any
+existing closing time. Changing it does not change the event date or published
+invitation. Guests waiting for the camera refresh its schedule periodically,
+when the opening time arrives, or when they return to the page. Messenger visitors are prompted to open
+the camera, invitation, or private RSVP link in their regular browser.
+
 ## Seating plan
 
 From an event card on **My Events** (`/host`), open **Manage invitation** beneath

@@ -1,0 +1,28 @@
+.messenger-browser-gate {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 32px 24px;
+  background: #f7f1e9;
+  color: #29221f;
+  text-align: center;
+}
+
+.messenger-browser-gate > div { max-width: 420px; }
+.messenger-browser-gate h1 { font-family: var(--font-editorial); font-size: 2rem; margin: 20px 0; }
+.messenger-browser-gate p { line-height: 1.6; }
+.messenger-browser-brand { text-transform: uppercase; letter-spacing: .18em; font-weight: 700; }
+.messenger-browser-gate button, .messenger-browser-primary {
+  display: block;
+  width: 100%;
+  margin: 12px 0;
+  padding: 14px;
+  border: 1px solid #29221f;
+  border-radius: 6px;
+  color: #29221f;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+.messenger-browser-primary { background: #29221f; color: #fff; }
