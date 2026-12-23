@@ -150,6 +150,8 @@ const WebsiteBuilder = () => {
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const pendingSave = useRef<{ revision: number; promise: Promise<void> } | null>(null);
   const backgroundGroupRef = useRef<HTMLDetailsElement>(null);
+  const editorHeadingRef = useRef<HTMLHeadingElement>(null);
+  const livePreviewRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const blocker = useBlocker(({ currentLocation, nextLocation }) =>
     isDirty && currentLocation.pathname !== nextLocation.pathname);
@@ -162,6 +164,13 @@ const WebsiteBuilder = () => {
     revision.current += 1;
     setIsDirty(true);
     setSaveState('idle');
+  };
+
+  const goToBuilderSection = (target: HTMLElement | null) => {
+    if (!target) return;
+    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+    target.scrollIntoView({ behavior, block: 'start' });
+    target.focus({ preventScroll: true });
   };
 
   const saveDraft = useCallback(async (draft: WebsiteDocument, snapshot: number) => {
@@ -685,7 +694,7 @@ const WebsiteBuilder = () => {
           <div className="website-editor-panel-heading">
             <div>
               <p className="website-builder-kicker">Step 2</p>
-              <h2>Make it yours</h2>
+              <h2 id="website-editor-heading" ref={editorHeadingRef} tabIndex={-1}>Make it yours</h2>
             </div>
             <LayoutTemplate size={21} aria-hidden="true" />
             <button type="button" className="editor-collapse-button" onClick={() => setIsEditorCollapsed(collapsed => !collapsed)} aria-expanded={!isEditorCollapsed} aria-label={isEditorCollapsed ? 'Expand editor controls' : 'Minimize editor controls'}>{isEditorCollapsed ? <ChevronDown size={20} aria-hidden="true" /> : <ChevronUp size={20} aria-hidden="true" />}</button>
@@ -1047,7 +1056,7 @@ const WebsiteBuilder = () => {
           </div>
         </form>
 
-        <div className="website-live-preview" aria-label="Live invitation preview">
+        <div id="website-live-preview" ref={livePreviewRef} tabIndex={-1} className="website-live-preview" aria-label="Live invitation preview">
           <div className="website-preview-toolbar"><span className="website-preview-label"><Eye size={16} aria-hidden="true" /> Live preview</span><span><button type="button" className={previewMode === 'desktop' ? 'active' : ''} onClick={() => setPreviewMode('desktop')} aria-label="Desktop preview" title="Desktop preview" aria-pressed={previewMode === 'desktop'}><Monitor size={17} aria-hidden="true" /></button><button type="button" className={previewMode === 'tablet' ? 'active' : ''} onClick={() => setPreviewMode('tablet')} aria-label="Tablet preview" title="Tablet preview" aria-pressed={previewMode === 'tablet'}><Tablet size={17} aria-hidden="true" /></button><button type="button" className={previewMode === 'mobile' ? 'active' : ''} onClick={() => setPreviewMode('mobile')} aria-label="Mobile preview" title="Mobile preview" aria-pressed={previewMode === 'mobile'}><Smartphone size={17} aria-hidden="true" /></button></span></div>
           <button type="button" className="website-preview-replay" onClick={() => { previewElement?.scrollTo({ top: 0, behavior: 'instant' }); setPreviewOpened(false); setPreviewReplay(current => current + 1); }}>Replay opening</button>
           <div ref={setPreviewElement} className={`invitation-preview-device ${previewMode}`} tabIndex={0} aria-label={`${previewMode} invitation preview; scroll to see all sections`}>
@@ -1058,6 +1067,10 @@ const WebsiteBuilder = () => {
           </div>
         </div>
       </section>
+      <nav className="website-mobile-shortcuts" aria-label="Quick navigation">
+        <button type="button" aria-controls="website-editor-heading" onClick={() => { setIsEditorCollapsed(false); goToBuilderSection(editorHeadingRef.current); }}><LayoutTemplate size={16} aria-hidden="true" /> Editor</button>
+        <button type="button" aria-controls="website-live-preview" onClick={() => goToBuilderSection(livePreviewRef.current)}><Eye size={16} aria-hidden="true" /> Preview</button>
+      </nav>
       <Modal isOpen={Boolean(previewedGalleryAsset)} onClose={() => setPreviewedGalleryAsset(null)} className="website-image-preview-modal">
         {previewedGalleryAsset && <div className="website-image-preview"><img src={getPhotoUrl(previewedGalleryAsset.storage_path)} alt={previewedGalleryAsset.original_filename} /><div><p>{previewedGalleryAsset.original_filename}</p><button type="button" onClick={() => setPreviewedGalleryAsset(null)}><X size={16} aria-hidden="true" /> Close preview</button><button type="button" className="delete-preview-image" disabled={deletingAssetId !== null} onClick={() => { setAssetToDelete(previewedGalleryAsset); setPreviewedGalleryAsset(null); }}><Trash2 size={16} aria-hidden="true" /> Delete image</button></div></div>}
       </Modal>

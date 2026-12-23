@@ -298,6 +298,8 @@
 .website-unsaved-modal button { background: #fffdf7; border: 1px solid #49604b; color: #264333; flex: 1 1 150px; font: inherit; padding: 12px; }
 .website-unsaved-modal button:last-child { background: #1d211c; border-color: #1d211c; color: #fffdf7; }
 .website-live-preview { background: #e5eee2; min-height: 620px; padding: 24px; }
+.website-mobile-shortcuts { display: none; }
+#website-editor-heading, #website-live-preview { scroll-margin-top: max(16px, env(safe-area-inset-top)); }
 .website-preview-label { align-items: center; color: #49604b; display: flex; font-size: 12px; font-weight: 700; gap: 6px; letter-spacing: .08em; text-transform: uppercase; }
 .invitation-preview { align-content: center; display: grid; justify-items: center; margin: 24px auto 0; min-height: 420px; overflow: hidden; padding: 32px; position: relative; text-align: center; }
 .invitation-preview.has-cover { background-position: center; background-size: cover; color: #fffdf7; text-shadow: 0 1px 12px rgba(0, 0, 0, .7); }.invitation-preview.has-cover::after { background: rgba(20, 25, 20, .32); content: ''; inset: 0; position: absolute; }.invitation-preview.has-cover > * { z-index: 1; }
@@ -428,4 +430,10 @@
   .website-editor-scroll { overflow: visible; }
   .website-live-preview { min-height: 0; padding: 12px; }
   .website-preview-toolbar { flex-wrap: wrap; gap: 8px; }
+  .website-mobile-shortcuts { background: #263a32; border: 1px solid #d9bf72; border-radius: 999px; bottom: max(16px, env(safe-area-inset-bottom)); box-shadow: 0 6px 20px rgba(0, 0, 0, .25); display: flex; padding: 4px; position: fixed; right: max(16px, env(safe-area-inset-right)); z-index: 40; }
+  .website-mobile-shortcuts button { align-items: center; border-radius: 999px; color: #fffdf7; display: flex; font-size: 13px; font-weight: 700; gap: 6px; justify-content: center; min-height: 44px; padding: 0 12px; }
+  .website-mobile-shortcuts button:focus-visible { outline: 2px solid #d9bf72; outline-offset: -2px; }
+  .website-builder { padding-bottom: max(80px, calc(env(safe-area-inset-bottom) + 64px)); }
 }
+
+@media print { .website-mobile-shortcuts { display: none !important; } }
