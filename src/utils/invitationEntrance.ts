@@ -65,13 +65,14 @@ export const invitationEntranceAssetPaths = (document: WebsiteDocument, eventNam
     if (section.type === 'hero') paths.push(text(section.content.cover_photo_path));
     if (section.type === 'story' || section.type === 'gallery') {
       const selected = Array.isArray(section.content.photo_paths)
-        ? section.content.photo_paths.map(text).filter(Boolean)
+        ? section.content.photo_paths.filter((path): path is string => typeof path === 'string')
         : [];
+      const photos = section.type === 'story' ? selected.filter(path => Boolean(path.trim())) : selected;
       const limit = section.type === 'story' ? 2 : invitationGalleryPhotoLimit(invitationGalleryLayout(section.content.layout));
-      paths.push(...selected.slice(0, limit));
+      paths.push(...photos.slice(0, limit));
     }
   }
-  return [...new Set(paths.filter(Boolean))];
+  return [...new Set(paths.filter(path => Boolean(path.trim())))];
 };
 
 export const invitationEntranceFontRequests = (document: WebsiteDocument): string[] => {

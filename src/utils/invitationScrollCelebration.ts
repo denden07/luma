@@ -1,3 +1,5 @@
+import { observeMediaQuery } from './mediaQuery';
+
 export const observeInvitationScroll = (onCelebrate: () => void, onReducedMotion: () => void, scrollContainer?: EventTarget & { scrollTop: number }) => {
   const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
   const scrollPosition = () => scrollContainer ? scrollContainer.scrollTop : Math.max(window.scrollY, document.body.scrollTop, document.documentElement.scrollTop);
@@ -46,7 +48,7 @@ export const observeInvitationScroll = (onCelebrate: () => void, onReducedMotion
     window.addEventListener('scroll', onScroll, { passive: true });
     document.body.addEventListener('scroll', onScroll, { passive: true });
   }
-  preference.addEventListener('change', onPreferenceChange);
+  const stopObservingPreference = observeMediaQuery(preference, onPreferenceChange);
   return () => {
     inputTarget.removeEventListener('wheel', noteInput);
     inputTarget.removeEventListener('touchmove', noteInput);
@@ -61,6 +63,6 @@ export const observeInvitationScroll = (onCelebrate: () => void, onReducedMotion
       window.removeEventListener('scroll', onScroll);
       document.body.removeEventListener('scroll', onScroll);
     }
-    preference.removeEventListener('change', onPreferenceChange);
+    stopObservingPreference();
   };
 };

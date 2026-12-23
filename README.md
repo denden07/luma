@@ -51,6 +51,8 @@ with unsaved changes shows a warning; leaving without saving discards those
 edits. Photo uploads and cover changes still call the API immediately so images
 can appear in the preview. Uploads and deletions show progress and a success or
 error notification; save the draft to keep photo selections and removals.
+New cover, story, gallery, seal, and background images are resized and compressed
+in the host's browser before upload. Previously uploaded images are unchanged.
 Uploaded story, gallery, seal, and background photos can be permanently deleted
 from their pickers. Deletion removes the stored file immediately, including from
 R2 when configured, and may affect the published invitation before republishing.
@@ -71,7 +73,8 @@ Under **Envelope & seal**, customize the animated heading, preview the opening,
 and use initials, custom letters, or an uploaded image for the seal. Guests see a themed loading screen followed
 by a textured envelope that opens and brings the invitation cover forward on
 every visit. If assets fail or take too long, guests can
-still open the invitation; embedded maps load separately.
+still open the invitation after 12 seconds; embedded maps load separately. The
+loading screen waits for selected visible invitation images up to that limit.
 Saving and publishing show a dismissible confirmation
 banner; failures show an error banner while keeping unsaved edits available.
 

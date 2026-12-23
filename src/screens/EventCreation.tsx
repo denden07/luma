@@ -5,6 +5,7 @@ import { createEvent, getEventsByHostCode, uploadEventCover } from '../services/
 import { getHostCode } from '../utils/hostAuth';
 import { FILTERS, type FilterId } from '../utils/filters';
 import { copyTextToClipboard } from '../utils/clipboard';
+import { optimizeInvitationImage } from '../utils/optimizeInvitationImage';
 import Modal from '../components/Modal';
 import { showErrorPopup } from '../components/ErrorPopup';
 import filterPreviewImage from '../assets/images/pwa_camera_assets/example-filter-photo.jpg';
@@ -69,14 +70,11 @@ const EventCreation: React.FC = () => {
       }
 
       const startTime = eventStartAsIso();
+      if (backgroundPhoto) setIsUploadingBackground(true);
+      const optimizedBackground = backgroundPhoto ? await optimizeInvitationImage(backgroundPhoto) : null;
       let event = await createEvent(eventName, startTime, guestLimit, hostCode, startTime, undefined, photoLimit, enabledFilters);
-      if (backgroundPhoto) {
-        setIsUploadingBackground(true);
-        try {
-          event = await uploadEventCover(event.id, hostCode, backgroundPhoto);
-        } finally {
-          setIsUploadingBackground(false);
-        }
+      if (optimizedBackground) {
+        event = await uploadEventCover(event.id, hostCode, optimizedBackground);
       }
       console.log('[EventCreation] Event created:', event);
       setCreatedEventId(event.id);
@@ -88,6 +86,8 @@ const EventCreation: React.FC = () => {
       const message = err instanceof Error ? err.message : 'Failed to create event';
       showErrorPopup(message);
       setIsCreating(false);
+    } finally {
+      setIsUploadingBackground(false);
     }
   };
 
@@ -296,7 +296,7 @@ const EventCreation: React.FC = () => {
           <div className="background-photo-step">
             <h2>Background Photo</h2>
             <p>Add an optional image for the guest landing page.</p>
-            {isUploadingBackground && <p className="background-upload-status" role="status">Uploading background photo...</p>}
+            {isUploadingBackground && <p className="background-upload-status" role="status">Preparing and uploading background photo...</p>}
             {backgroundPreviewUrl ? (
               <div className="background-preview">
                 <img src={backgroundPreviewUrl} alt="Selected landing page background" />
@@ -326,7 +326,7 @@ const EventCreation: React.FC = () => {
               className="primary-button"
               disabled={isCreating || isUploadingBackground || (creationStep === 1 && (!eventName || !eventStart))}
             >
-              {creationStep === 1 ? 'Next: Filters' : creationStep === 2 ? 'Next: Background Photo' : isUploadingBackground ? 'Uploading background...' : isCreating ? 'Creating...' : 'Create Event'}
+              {creationStep === 1 ? 'Next: Filters' : creationStep === 2 ? 'Next: Background Photo' : isUploadingBackground ? 'Preparing and uploading...' : isCreating ? 'Creating...' : 'Create Event'}
             </button>
           </div>
         </form>

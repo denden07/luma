@@ -12,6 +12,7 @@ import type { InvitationGalleryLayout } from '../../utils/invitationGallery';
 import { invitationFontSize, sectionTypography } from '../../utils/invitationTypography';
 import type { InvitationColor } from '../../utils/invitationColors';
 import { countdownRemaining } from '../../utils/invitationCountdown';
+import { observeMediaQuery } from '../../utils/mediaQuery';
 import { submitPublicGroupRsvp, submitPublicGuestRsvp, submitPublicRsvpLookup } from '../../services/rsvpService';
 import type { CompanionChoice, PublicGuestMatch, ReservedSeatChoice, RsvpStatus } from '../../services/rsvpService';
 import { downloadRsvpReceiptPdf, prepareRsvpReceiptPdf, rsvpAttendingGuests, rsvpNameWithSeating, rsvpStatusLabel } from '../../utils/rsvpReceiptPdf';
@@ -159,7 +160,7 @@ const StoryCollage = ({ photos }: { photos: string[] }) => {
   }, [firstPhoto, secondPhoto]);
 
   return <div ref={collageRef} className={`public-story-collage ${photos.length === 1 ? 'single' : ''}`} aria-label="Our Story photos">
-    {photos.map((path, index) => <div className="public-story-photo" key={`${path}-${index}`}><img src={getPhotoUrl(path)} alt={`Our Story photo ${index + 1}`} loading="lazy" /></div>)}
+    {photos.map((path, index) => <div className="public-story-photo" key={`${path}-${index}`}><img src={getPhotoUrl(path)} alt={`Our Story photo ${index + 1}`} loading="lazy" decoding="async" /></div>)}
   </div>;
 };
 
@@ -496,9 +497,7 @@ const InvitationGallery = ({ paths, layout }: { paths: string[]; layout: Invitat
 
   useEffect(() => {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const onChange = (event: MediaQueryListEvent) => { if (event.matches) setPlaying(false); };
-    preference.addEventListener('change', onChange);
-    return () => preference.removeEventListener('change', onChange);
+    return observeMediaQuery(preference, () => { if (preference.matches) setPlaying(false); });
   }, []);
 
   useEffect(() => {
@@ -572,14 +571,14 @@ const InvitationGallery = ({ paths, layout }: { paths: string[]; layout: Invitat
         const photoIndex = tileIndex % count;
         return <button type="button" key={tileIndex} style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%`, rotate: `${angle}deg` }} onClick={() => setPreviewIndex(photoIndex)}
           aria-label={`Preview gallery image ${photoIndex + 1}${tileIndex >= count ? ' (repeated)' : ''}`} tabIndex={tileIndex >= count ? -1 : undefined}>
-          <img src={getPhotoUrl(galleryPaths[photoIndex])} alt="" />
+          <img src={getPhotoUrl(galleryPaths[photoIndex])} alt="" loading="lazy" decoding="async" />
         </button>;
       })}
     </div>{lightbox}</>;
   }
 
   if (layout !== 'carousel') {
-    return <><div className={`public-gallery-${layout}`} data-photo-count={layout === 'collage' ? count : undefined}>{galleryPaths.map((path, index) => <button type="button" key={`${path}-${index}`} onClick={() => setPreviewIndex(index)} aria-label={`Preview gallery image ${index + 1}`}><img src={getPhotoUrl(path)} alt="" /></button>)}</div>{lightbox}</>;
+    return <><div className={`public-gallery-${layout}`} data-photo-count={layout === 'collage' ? count : undefined}>{galleryPaths.map((path, index) => <button type="button" key={`${path}-${index}`} onClick={() => setPreviewIndex(index)} aria-label={`Preview gallery image ${index + 1}`}><img src={getPhotoUrl(path)} alt="" loading="lazy" decoding="async" /></button>)}</div>{lightbox}</>;
   }
 
   const move = (direction: -1 | 1) => setActiveIndex(current => (current + direction + count) % count);
@@ -588,7 +587,7 @@ const InvitationGallery = ({ paths, layout }: { paths: string[]; layout: Invitat
       onMouseEnter={() => setHovering(true)} onMouseLeave={() => setHovering(false)}
       onFocusCapture={() => setFocused(true)} onBlurCapture={event => { if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}
       onTouchStart={startTouch} onTouchEnd={event => endTouch(event, 'carousel')}>
-      <button type="button" className="gallery-carousel-image" onClick={() => { if (Date.now() >= suppressClickUntil.current) setPreviewIndex(currentIndex); }} aria-label={`Preview gallery image ${currentIndex + 1}`}><img key={galleryPaths[currentIndex]} src={getPhotoUrl(galleryPaths[currentIndex])} alt="" /></button>
+      <button type="button" className="gallery-carousel-image" onClick={() => { if (Date.now() >= suppressClickUntil.current) setPreviewIndex(currentIndex); }} aria-label={`Preview gallery image ${currentIndex + 1}`}><img key={galleryPaths[currentIndex]} src={getPhotoUrl(galleryPaths[currentIndex])} alt="" loading="lazy" decoding="async" /></button>
       {count > 1 && <>
         <button type="button" className="gallery-carousel-previous" onClick={() => move(-1)} aria-label="Previous gallery photo"><ChevronLeft size={22} aria-hidden="true" /></button>
         <button type="button" className="gallery-carousel-next" onClick={() => move(1)} aria-label="Next gallery photo"><ChevronRight size={22} aria-hidden="true" /></button>

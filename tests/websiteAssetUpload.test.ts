@@ -35,7 +35,7 @@ test('photo upload controls show an accessible pending state and restore their l
     const { PhotoUploadLabel } = await server.ssrLoadModule('/src/screens/websiteBuilder/WebsiteBuilder.tsx');
     const pending = renderToStaticMarkup(createElement(PhotoUploadLabel, { uploading: true, label: 'Add story photo' }));
     assert.match(pending, /role="status"/);
-    assert.match(pending, /Uploading image\.\.\./);
+    assert.match(pending, /Preparing and uploading image\.\.\./);
     assert.match(pending, /<svg/);
     const idle = renderToStaticMarkup(createElement(PhotoUploadLabel, { uploading: false, label: 'Add story photo' }));
     assert.match(idle, /Add story photo/);

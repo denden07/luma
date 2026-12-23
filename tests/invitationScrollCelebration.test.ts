@@ -1,6 +1,21 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { observeInvitationScroll } from '../src/utils/invitationScrollCelebration';
+import { observeMediaQuery } from '../src/utils/mediaQuery';
+
+test('media query listeners support the legacy mobile browser API and cleanup', () => {
+  const target = new EventTarget();
+  const legacyQuery = {
+    addListener: (listener: EventListener) => target.addEventListener('change', listener),
+    removeListener: (listener: EventListener) => target.removeEventListener('change', listener),
+  } as unknown as MediaQueryList;
+  let changes = 0;
+  const stop = observeMediaQuery(legacyQuery, () => { changes++; });
+  target.dispatchEvent(new Event('change'));
+  stop();
+  target.dispatchEvent(new Event('change'));
+  assert.equal(changes, 1);
+});
 
 test('celebration follows user scrolling, throttles bursts, and respects motion changes', () => {
   const preference = Object.assign(new EventTarget(), { matches: false });

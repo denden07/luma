@@ -124,20 +124,22 @@ test('monogram font defaults to editorial and preloads selected scripts', () => 
   assert.equal(invitationSealFont(document), 'editorial');
 });
 
-test('preloads only selected, visible invitation photos and the active seal', () => {
+test('preloads selected visible cover, seal, story and gallery images', () => {
   const document = draft();
   assert.deepEqual(invitationEntranceAssetPaths(document, ''), [
     '/seal.jpg', '/cover.jpg', '/story.jpg',
     '/gallery-0.jpg', '/gallery-1.jpg', '/gallery-2.jpg',
     '/gallery-3.jpg', '/gallery-4.jpg', '/gallery-5.jpg',
   ]);
+  document.sections[2].content.layout = 'heart';
+  assert.equal(invitationEntranceAssetPaths(document, '').filter(path => path.startsWith('/gallery-')).length, 8);
   document.sections[0].content.seal_mode = 'text';
   document.sections[0].visible = false;
-  assert.ok(!invitationEntranceAssetPaths(document, '').includes('/seal.jpg'));
-  assert.ok(invitationEntranceAssetPaths(document, '').includes('/cover.jpg'));
+  document.sections[1].visible = false;
+  assert.deepEqual(invitationEntranceAssetPaths(document, ''), Array.from({ length: 8 }, (_, i) => `/gallery-${i}.jpg`));
 });
 
-test('preloads the background only when a visible section uses it', () => {
+test('preloads the background when a visible section uses it', () => {
   const document = draft();
   document.theme.background_photo_path = '/background.jpg';
   document.sections[1].content.transparent_background = true;
@@ -148,9 +150,9 @@ test('preloads the background only when a visible section uses it', () => {
 
 test('uses the cover as a background only when none was explicitly selected', () => {
   const document = draft();
+  document.sections[0].visible = false;
   document.sections[1].content.transparent_background = true;
   document.sections[1].content.photo_paths = [];
-  document.sections[0].visible = false;
   assert.ok(invitationEntranceAssetPaths(document, '').includes('/cover.jpg'));
   document.theme.background_photo_path = '';
   assert.ok(!invitationEntranceAssetPaths(document, '').includes('/cover.jpg'));
@@ -167,11 +169,13 @@ test('preloads selected custom fonts without requesting unused scripts', () => {
 
 test('asset preloading reports success, failure, timeout and cancellation', async () => {
   const originals = ['window', 'document', 'Image'].map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const);
+  let releaseSlow: (() => void) | undefined;
   class FakeImage {
     onload: (() => void) | null = null;
     onerror: (() => void) | null = null;
     set src(value: string) {
-      if (value !== 'slow') queueMicrotask(() => value === 'bad' ? this.onerror?.() : this.onload?.());
+      if (value === 'slow') releaseSlow = () => this.onload?.();
+      else queueMicrotask(() => value === 'bad' ? this.onerror?.() : this.onload?.());
     }
     decode() { return Promise.resolve(); }
   }
@@ -181,6 +185,12 @@ test('asset preloading reports success, failure, timeout and cancellation', asyn
   try {
     assert.equal(await preloadInvitationAssets(['good'], [], new AbortController().signal), 'ready');
     assert.equal(await preloadInvitationAssets(['bad'], [], new AbortController().signal), 'incomplete');
+    let settled = false;
+    const waiting = preloadInvitationAssets(['good', 'slow'], [], new AbortController().signal).then(status => { settled = true; return status; });
+    await new Promise(resolve => setTimeout(resolve, 10));
+    assert.equal(settled, false);
+    releaseSlow?.();
+    assert.equal(await waiting, 'ready');
     assert.equal(await preloadInvitationAssets(['slow'], [], new AbortController().signal, 10), 'incomplete');
     const controller = new AbortController();
     const pending = preloadInvitationAssets(['slow'], [], controller.signal);

@@ -27,6 +27,7 @@ test('collage, standard and carousel render the same selected photos in preview 
         gallery.content = { ...gallery.content, layout, photo_paths: paths };
         const html = renderToStaticMarkup(createElement(InvitationDocument, { document: draft, eventName: 'A & B', preview }));
         assert.match(html, new RegExp(`class="public-gallery-${layout}"`));
+        assert.match(html, /<img[^>]+loading="lazy"[^>]+decoding="async"/);
         if (layout === 'carousel') {
           assert.match(html, /aria-label="Pause slideshow"/);
           assert.match(html, /aria-label="Show gallery photo 6"/);
@@ -46,6 +47,7 @@ test('collage, standard and carousel render the same selected photos in preview 
         gallery.content = { ...gallery.content, layout: 'heart', photo_paths: heartPaths.slice(0, count) };
         const html = renderToStaticMarkup(createElement(InvitationDocument, { document: draft, eventName: 'A & B', preview }));
         assert.match(html, /class="public-gallery-heart"/);
+        assert.match(html, /<img[^>]+loading="lazy"[^>]+decoding="async"/);
         assert.equal((html.match(/aria-label="Preview gallery image /g) ?? []).length, HEART_GALLERY_PHOTO_LIMIT);
         assert.equal((html.match(/ \(repeated\)/g) ?? []).length, HEART_GALLERY_PHOTO_LIMIT - count);
         assert.match(html, new RegExp(`aria-label="Preview gallery image ${count}"`));

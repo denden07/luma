@@ -16,6 +16,7 @@ import { invitationColors } from '../../utils/invitationColors';
 import { DEFAULT_ENTRANCE_HEADING, invitationEntranceEffect, invitationSeal, invitationSealFont } from '../../utils/invitationEntrance';
 import { countdownInputValue, countdownTarget } from '../../utils/invitationCountdown';
 import { assetsForInvitationSection, removeInvitationAssetReferences } from '../../utils/websiteAssets';
+import { ImageOptimizationError, optimizeInvitationImage } from '../../utils/optimizeInvitationImage';
 import type { InvitationColor } from '../../utils/invitationColors';
 import type { WebsiteAsset, WebsiteAssetUsage } from '../../services/websiteService';
 import type { WebsiteDocument, WebsiteSection, WebsiteTemplateId } from '../../services/websiteService';
@@ -69,7 +70,7 @@ const AttirePaletteFields = ({ id, label, colors, onChange }: { id: string; labe
 export const PhotoUploadLabel = ({ uploading, label }: { uploading: boolean; label: string }) => (
   <span role={uploading ? 'status' : undefined}>
     {uploading && <LoaderCircle size={16} aria-hidden="true" />}
-    {uploading ? 'Uploading image...' : label}
+    {uploading ? 'Preparing and uploading image...' : label}
   </span>
 );
 
@@ -454,7 +455,8 @@ const WebsiteBuilder = () => {
     }
     setUploadingAssetUsage(destination);
     try {
-      const asset = await uploadWebsiteAsset(event.id, hostCode, file, destination);
+      const optimized = await optimizeInvitationImage(file);
+      const asset = await uploadWebsiteAsset(event.id, hostCode, optimized, destination);
       setWebsiteAssets(current => [asset, ...current]);
       setDocument(current => current ? destination === 'background'
         ? { ...current, theme: { ...current.theme, background_photo_path: asset.storage_path } }
@@ -469,8 +471,9 @@ const WebsiteBuilder = () => {
       markDirty();
       const location = destination === 'story' ? 'Story photo' : destination === 'seal' ? 'Seal image' : destination === 'background' ? 'Background photo' : 'Gallery photo';
       notifySuccess(`${location} uploaded. Save Draft to keep your selection.`);
-    } catch {
-      notifyError('Could not upload the invitation image. Please try again.');
+    } catch (error) {
+      console.error('Could not prepare or upload the invitation image:', error);
+      notifyError(error instanceof ImageOptimizationError ? error.message : 'Could not prepare or upload the invitation image. Please try again.');
     } finally {
       setUploadingAssetUsage(null);
     }
@@ -559,12 +562,14 @@ const WebsiteBuilder = () => {
 
     setIsUploadingCover(true);
     try {
-      const updatedEvent = await uploadEventCover(event.id, hostCode, file);
+      const optimized = await optimizeInvitationImage(file);
+      const updatedEvent = await uploadEventCover(event.id, hostCode, optimized);
       setEvent(updatedEvent);
       updateHero('cover_photo_path', updatedEvent.cover_photo_path ?? '');
       notifySuccess('Cover photo uploaded. Save Draft to keep it on the invitation.');
-    } catch {
-      notifyError('Could not upload the cover photo. Please try again.');
+    } catch (error) {
+      console.error('Could not prepare or upload the cover photo:', error);
+      notifyError(error instanceof ImageOptimizationError ? error.message : 'Could not prepare or upload the cover photo. Please try again.');
     } finally {
       setIsUploadingCover(false);
     }
