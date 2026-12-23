@@ -17,86 +17,56 @@ test('media query listeners support the legacy mobile browser API and cleanup', 
   assert.equal(changes, 1);
 });
 
-test('celebration follows user scrolling, throttles bursts, and respects motion changes', () => {
+test('scrolling anywhere triggers throttled celebrations and respects visibility and motion', () => {
   const preference = Object.assign(new EventTarget(), { matches: false });
-  const body = Object.assign(new EventTarget(), { scrollTop: 0 });
-  const documentElement = { scrollTop: 0 };
-  const fakeDocument = { body, documentElement, visibilityState: 'visible' };
+  const body = Object.assign(new EventTarget(), { scrollTop: 1500 });
+  const fakeDocument = { body, documentElement: { scrollTop: 0 }, visibilityState: 'visible' };
   const fakeWindow = Object.assign(new EventTarget(), { scrollY: 0, matchMedia: () => preference });
   let now = 0;
-  const originals = new Map(['window', 'document', 'performance', 'HTMLElement'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  const originals = new Map(['window', 'document', 'performance'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   Object.defineProperty(globalThis, 'window', { configurable: true, value: fakeWindow });
   Object.defineProperty(globalThis, 'document', { configurable: true, value: fakeDocument });
   Object.defineProperty(globalThis, 'performance', { configurable: true, value: { now: () => now } });
-  Object.defineProperty(globalThis, 'HTMLElement', { configurable: true, value: class {} });
   let bursts = 0;
   let cleared = 0;
   const stop = observeInvitationScroll(() => { bursts++; }, () => { cleared++; });
+  const scroll = (position: number) => {
+    body.scrollTop = position;
+    body.dispatchEvent(new Event('scroll'));
+  };
   try {
-    body.scrollTop = 100;
-    body.dispatchEvent(new Event('scroll'));
-    assert.equal(bursts, 0, 'programmatic scrolling does not trigger a burst');
-
-    fakeWindow.dispatchEvent(new Event('wheel'));
-    body.scrollTop = 200;
-    body.dispatchEvent(new Event('scroll'));
-    assert.equal(bursts, 1);
+    scroll(1700);
+    assert.equal(bursts, 1, 'scrolling down in the middle needs no preceding input');
     now = 100;
-    body.scrollTop = 300;
+    scroll(1800);
+    assert.equal(bursts, 1, 'continuous scrolling is throttled');
+    now = 1000;
+    scroll(1200);
+    assert.equal(bursts, 2, 'scrolling up triggers a new burst');
+    now = 2000;
     body.dispatchEvent(new Event('scroll'));
-    assert.equal(bursts, 1, 'bursts are throttled during continuous scrolling');
+    assert.equal(bursts, 2, 'an unchanged position does not trigger a burst');
 
     preference.matches = true;
     preference.dispatchEvent(new Event('change'));
+    scroll(1000);
     assert.equal(cleared, 1);
-    now = 1000;
-    fakeWindow.dispatchEvent(new Event('wheel'));
-    body.scrollTop = 400;
-    body.dispatchEvent(new Event('scroll'));
-    assert.equal(bursts, 1, 'reduced motion disables bursts');
-
+    assert.equal(bursts, 2, 'reduced motion disables bursts');
     preference.matches = false;
-    now = 2000;
-    fakeWindow.dispatchEvent(new Event('touchmove'));
-    body.scrollTop = 500;
-    body.dispatchEvent(new Event('scroll'));
-    assert.equal(bursts, 2);
-
+    fakeDocument.visibilityState = 'hidden';
     now = 3000;
-    const key = new Event('keydown');
-    Object.defineProperty(key, 'key', { value: 'PageDown' });
-    fakeWindow.dispatchEvent(key);
-    body.scrollTop = 600;
-    body.dispatchEvent(new Event('scroll'));
-    assert.equal(bursts, 3, 'keyboard scrolling triggers a burst');
-
-    now = 4000;
-    fakeWindow.dispatchEvent(new Event('wheel'));
-    now = 4800;
-    body.scrollTop = 700;
-    body.dispatchEvent(new Event('scroll'));
-    assert.equal(bursts, 3, 'old user input does not trigger programmatic scrolling');
-
-    now = 5000;
-    const down = new Event('pointerdown');
-    Object.defineProperty(down, 'target', { value: body });
-    fakeWindow.dispatchEvent(down);
-    now = 6000;
-    const move = new Event('pointermove');
-    Object.defineProperty(move, 'buttons', { value: 1 });
-    fakeWindow.dispatchEvent(move);
-    body.scrollTop = 800;
-    body.dispatchEvent(new Event('scroll'));
-    assert.equal(bursts, 4, 'continued scrollbar dragging remains user input');
+    scroll(900);
+    assert.equal(bursts, 2, 'hidden documents do not celebrate');
+    fakeDocument.visibilityState = 'visible';
+    scroll(800);
+    assert.equal(bursts, 3);
 
     stop();
-    now = 7000;
-    fakeWindow.dispatchEvent(new Event('wheel'));
-    body.scrollTop = 900;
-    body.dispatchEvent(new Event('scroll'));
+    now = 4000;
+    scroll(700);
     preference.matches = true;
     preference.dispatchEvent(new Event('change'));
-    assert.equal(bursts, 4);
+    assert.equal(bursts, 3);
     assert.equal(cleared, 1, 'listeners are removed on cleanup');
   } finally {
     stop();
@@ -110,35 +80,30 @@ test('celebration follows user scrolling, throttles bursts, and respects motion 
 test('a preview observes its own scrolling rather than the surrounding page', () => {
   const preference = Object.assign(new EventTarget(), { matches: false });
   const body = Object.assign(new EventTarget(), { scrollTop: 0 });
-  const preview = Object.assign(new EventTarget(), { scrollTop: 0 });
+  const preview = Object.assign(new EventTarget(), { scrollTop: 1000 });
   const fakeWindow = Object.assign(new EventTarget(), { scrollY: 0, matchMedia: () => preference });
   let now = 0;
-  const originals = new Map(['window', 'document', 'performance', 'HTMLElement'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  const originals = new Map(['window', 'document', 'performance'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   Object.defineProperty(globalThis, 'window', { configurable: true, value: fakeWindow });
   Object.defineProperty(globalThis, 'document', { configurable: true, value: { body, documentElement: { scrollTop: 0 }, visibilityState: 'visible' } });
   Object.defineProperty(globalThis, 'performance', { configurable: true, value: { now: () => now } });
-  Object.defineProperty(globalThis, 'HTMLElement', { configurable: true, value: class {} });
   let bursts = 0;
   const stop = observeInvitationScroll(() => { bursts++; }, () => {}, preview);
   try {
-    fakeWindow.dispatchEvent(new Event('wheel'));
     body.scrollTop = 100;
     body.dispatchEvent(new Event('scroll'));
     assert.equal(bursts, 0);
-    preview.dispatchEvent(new Event('wheel'));
-    preview.scrollTop = 100;
+    preview.scrollTop = 1100;
     preview.dispatchEvent(new Event('scroll'));
     assert.equal(bursts, 1);
     now = 1000;
-    preview.dispatchEvent(new Event('touchstart'));
-    preview.dispatchEvent(new Event('touchmove'));
+    preview.scrollTop = 900;
     preview.dispatchEvent(new Event('touchend'));
-    now = 2200;
-    preview.scrollTop = 200;
+    assert.equal(bursts, 2, 'touch activity detects scrolling before a delayed scroll event');
     preview.dispatchEvent(new Event('scroll'));
-    assert.equal(bursts, 2, 'delayed touch momentum is recognized in the preview');
+    assert.equal(bursts, 2, 'a delayed scroll event does not duplicate the burst');
     stop();
-    preview.scrollTop = 300;
+    preview.scrollTop = 800;
     preview.dispatchEvent(new Event('scroll'));
     assert.equal(bursts, 2);
   } finally {
@@ -150,97 +115,35 @@ test('a preview observes its own scrolling rather than the surrounding page', ()
   }
 });
 
-test('touch momentum remains eligible for bursts without making later scrolls user-driven', () => {
+test('touch events detect delayed scroll movement but do not celebrate a tap alone', () => {
   const preference = Object.assign(new EventTarget(), { matches: false });
   const body = Object.assign(new EventTarget(), { scrollTop: 0 });
   const fakeWindow = Object.assign(new EventTarget(), { scrollY: 0, matchMedia: () => preference });
   let now = 0;
-  const originals = new Map(['window', 'document', 'performance', 'HTMLElement'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  const originals = new Map(['window', 'document', 'performance'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   Object.defineProperty(globalThis, 'window', { configurable: true, value: fakeWindow });
   Object.defineProperty(globalThis, 'document', { configurable: true, value: { body, documentElement: { scrollTop: 0 }, visibilityState: 'visible' } });
   Object.defineProperty(globalThis, 'performance', { configurable: true, value: { now: () => now } });
-  Object.defineProperty(globalThis, 'HTMLElement', { configurable: true, value: class {} });
-  let bursts = 0;
-  const stop = observeInvitationScroll(() => { bursts++; }, () => {});
-  const scroll = (position: number) => {
-    body.scrollTop = position;
-    body.dispatchEvent(new Event('scroll'));
-  };
-  try {
-    fakeWindow.dispatchEvent(new Event('touchstart'));
-    fakeWindow.dispatchEvent(new Event('touchmove'));
-    now = 1000;
-    fakeWindow.dispatchEvent(new Event('touchend'));
-    now = 2200;
-    scroll(100);
-    assert.equal(bursts, 1, 'a delayed scroll following a swipe is recognized');
-    now = 2500;
-    scroll(200);
-    assert.equal(bursts, 1, 'momentum bursts remain throttled');
-    now = 4300;
-    scroll(300);
-    assert.equal(bursts, 2, 'continuing momentum remains eligible after the original touch');
-    now = 6801;
-    scroll(400);
-    assert.equal(bursts, 2, 'the momentum window expires after scrolling stops');
-
-    now = 7000;
-    fakeWindow.dispatchEvent(new Event('touchstart'));
-    fakeWindow.dispatchEvent(new Event('touchmove'));
-    scroll(500);
-    assert.equal(bursts, 3);
-    now = 8000;
-    fakeWindow.dispatchEvent(new Event('touchstart'));
-    fakeWindow.dispatchEvent(new Event('touchend'));
-    scroll(600);
-    assert.equal(bursts, 3, 'a new tap does not attribute programmatic scrolling to the previous swipe');
-  } finally {
-    stop();
-    for (const [key, descriptor] of originals) {
-      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
-      else Reflect.deleteProperty(globalThis, key);
-    }
-  }
-});
-
-test('touch activity detects changed scroll positions before a delayed scroll event', () => {
-  const preference = Object.assign(new EventTarget(), { matches: false });
-  const body = Object.assign(new EventTarget(), { scrollTop: 0 });
-  const fakeWindow = Object.assign(new EventTarget(), { scrollY: 0, matchMedia: () => preference });
-  let now = 0;
-  const originals = new Map(['window', 'document', 'performance', 'HTMLElement'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
-  Object.defineProperty(globalThis, 'window', { configurable: true, value: fakeWindow });
-  Object.defineProperty(globalThis, 'document', { configurable: true, value: { body, documentElement: { scrollTop: 0 }, visibilityState: 'visible' } });
-  Object.defineProperty(globalThis, 'performance', { configurable: true, value: { now: () => now } });
-  Object.defineProperty(globalThis, 'HTMLElement', { configurable: true, value: class {} });
   let bursts = 0;
   const stop = observeInvitationScroll(() => { bursts++; }, () => {});
   try {
-    fakeWindow.dispatchEvent(new Event('touchmove'));
+    fakeWindow.dispatchEvent(new Event('touchstart'));
+    fakeWindow.dispatchEvent(new Event('touchend'));
+    assert.equal(bursts, 0);
     body.scrollTop = 100;
     fakeWindow.dispatchEvent(new Event('touchend'));
-    assert.equal(bursts, 1, 'a swipe that starts before observation still reports movement at touchend');
+    assert.equal(bursts, 1);
     body.dispatchEvent(new Event('scroll'));
-    assert.equal(bursts, 1, 'the delayed scroll event does not duplicate the burst');
-
+    assert.equal(bursts, 1);
     now = 1000;
-    fakeWindow.dispatchEvent(new Event('touchstart'));
-    fakeWindow.dispatchEvent(new Event('touchmove'));
-    fakeWindow.dispatchEvent(new Event('touchend'));
     body.scrollTop = 200;
-    now = 1200;
     fakeWindow.dispatchEvent(new Event('touchstart'));
-    assert.equal(bursts, 2, 'movement from the previous swipe is recognized before a new touch resets it');
-    fakeWindow.dispatchEvent(new Event('touchend'));
-    body.dispatchEvent(new Event('scroll'));
-    assert.equal(bursts, 2);
-
-    now = 5000;
-    fakeWindow.dispatchEvent(new Event('touchstart'));
-    fakeWindow.dispatchEvent(new Event('touchend'));
+    assert.equal(bursts, 2, 'pending movement is detected when another swipe starts');
+    stop();
+    now = 2000;
     body.scrollTop = 300;
-    body.dispatchEvent(new Event('scroll'));
-    assert.equal(bursts, 2, 'a tap alone does not make a subsequent scroll user-driven');
+    fakeWindow.dispatchEvent(new Event('touchstart'));
+    assert.equal(bursts, 2, 'touch listeners are removed on cleanup');
   } finally {
     stop();
     for (const [key, descriptor] of originals) {
