@@ -194,7 +194,9 @@ guest names still use friend numbers. The public search list shows only the invi
 holder's name, even when a named additional guest matches the search. The
 RSVP modal highlights the total reserved seats; guests first respond for
 themselves, then respond for every reserved additional seat. Additional guests
-can be marked **Attend all** or **Decline all** at the top of the second step.
+can be marked **Attend all** or **Decline all** at the top of the second step;
+these also update the invited guest's response. The selected bulk option reflects
+everyone's current responses and clears when they differ.
 For a family invitation, add each named member to the group and mark one or
 two of them as **RSVP responder** in the guest list. Public RSVP search accepts
 the group name or a responder's name, but not the name of a non-responder.

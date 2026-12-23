@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, TouchEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, CircleAlert, MapPinned, Pause, Play, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, CircleAlert, MapPinned, Pause, Play, X } from 'lucide-react';
 import { getPhotoUrl } from '../../services/dataService';
 import type { WebsiteDocument, WebsiteSection } from '../../services/websiteService';
 import { hasInvitationAttire, invitationAttire, invitationBackgroundPath, invitationSectionId, invitationWaveDivider, withLegacyInvitationSections } from '../../utils/invitationSections';
@@ -212,6 +212,15 @@ const InvitationTimeline = ({ entries, title, id, waveDivider, typography }: { e
   </section>;
 };
 
+export const RsvpBulkActions = ({ statuses, onSelect }: { statuses: RsvpStatus[]; onSelect: (status: RsvpStatus) => void }) => {
+  const allAttending = statuses.length > 0 && statuses.every(status => status === 'attending');
+  const allDeclined = statuses.length > 0 && statuses.every(status => status === 'declined');
+  return <div className="public-rsvp-bulk" role="group" aria-label="Set attendance for everyone">
+    <button type="button" aria-pressed={allAttending} onClick={() => onSelect('attending')}>{allAttending && <Check size={18} aria-hidden="true" />}Attend all</button>
+    <button type="button" aria-pressed={allDeclined} onClick={() => onSelect('declined')}>{allDeclined && <Check size={18} aria-hidden="true" />}Decline all</button>
+  </div>;
+};
+
 const PublicRsvpLookup = ({ eventId, eventName, buttonLabel, preview, dietaryEnabled = true }: { eventId?: string; eventName: string; buttonLabel: string; preview: boolean; dietaryEnabled?: boolean }) => {
   const [name, setName] = useState('');
   const [matches, setMatches] = useState<PublicGuestMatch[]>([]);
@@ -366,6 +375,9 @@ const PublicRsvpLookup = ({ eventId, eventName, buttonLabel, preview, dietaryEna
     setMessage('');
   };
   const additionalCount = selectedGuest?.group_id ? (selectedGuest.members?.length ?? 0) : (selectedGuest?.plus_limit ?? 0);
+  const bulkStatuses = selectedGuest?.group_id
+    ? groupChoices.map(choice => choice.status)
+    : [status, ...namedChoices.map(choice => choice.status), ...reservedSeats.map(seat => seat.status)];
   const attendingOptions = [
     ...(selectedGuest?.companions ?? []).filter((_, index) => namedChoices[index]?.status === 'attending').map(companion => ({ value: `named:${companion.id}`, label: companion.full_name })),
     ...reservedSeats.map((seat, index) => ({ value: `seat:${index}`, label: seat.name.trim() || `${selectedGuest?.full_name ?? name.trim()} friend #${index + 1}`, status: seat.status })).filter(seat => seat.status === 'attending'),
@@ -408,7 +420,8 @@ const PublicRsvpLookup = ({ eventId, eventName, buttonLabel, preview, dietaryEna
             <button type="submit">Review RSVP</button>
           </>}</>}
         </> : <>
-          <div className="public-rsvp-bulk"><button type="button" onClick={() => setAllSeats('attending')}>Attend all</button><button type="button" onClick={() => setAllSeats('declined')}>Decline all</button></div>
+          <RsvpBulkActions statuses={bulkStatuses} onSelect={setAllSeats} />
+          {!selectedGuest.group_id && <p>These buttons also update your own attendance response.</p>}
           <p>Choose an attendance response for each {selectedGuest.group_id ? 'group member' : 'additional seat'}.</p>
           {selectedGuest.group_id && selectedGuest.members?.map((member, index) => <div className="public-rsvp-seat" key={member.id}>
             <strong>{member.full_name}</strong><label>Attendance<select value={groupChoices[index]?.status ?? 'undecided'} onChange={input => setGroupChoices(current => current.map((choice, position) => position === index ? { ...choice, status: input.target.value as RsvpStatus } : choice))}><option value="attending">Attending</option><option value="declined">Not attending</option><option value="undecided">Still deciding</option></select></label>
