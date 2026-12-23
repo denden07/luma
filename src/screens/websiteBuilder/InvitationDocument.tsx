@@ -63,16 +63,18 @@ const InvitationBackground = ({ document }: { document: WebsiteDocument }) => {
   return path ? <div className="public-invitation-background" aria-hidden="true"><img src={getPhotoUrl(path)} alt="" /></div> : null;
 };
 
-const InvitationCover = ({ document, eventName, decorative = false }: { document: WebsiteDocument; eventName: string; decorative?: boolean }) => {
+const InvitationCover = ({ document, eventName, decorative = false, onRsvp }: { document: WebsiteDocument; eventName: string; decorative?: boolean; onRsvp?: () => void }) => {
   const hero = document.sections.find(section => section.type === 'hero');
   if (!hero?.visible) return null;
+  const hasRsvp = document.sections.some(section => section.type === 'rsvp' && section.visible);
   const coverPhotoPath = contentText(hero.content, 'cover_photo_path');
   const coverPhotoUrl = coverPhotoPath ? getPhotoUrl(coverPhotoPath) : undefined;
   const coverPosition = contentText(hero.content, 'cover_position') || 'center';
   return <section id={decorative ? undefined : invitationSectionId(hero)} tabIndex={decorative ? undefined : -1} className={`public-invitation-hero ${coverPhotoUrl ? 'has-cover' : ''}`} {...typographyAttributes(hero, { ...document.theme, background_photo_path: invitationBackgroundPath(document) })}>
     {coverPhotoUrl && <img className="public-invitation-cover-media" src={coverPhotoUrl} alt="" style={{ objectPosition: coverPosition }} />}
     <span className="public-invitation-ornament" aria-hidden="true" />
-    <p className="public-invitation-date">{contentText(hero.content, 'date')}</p><h1>{contentText(hero.content, 'couple_names') || eventName}</h1><p className="public-invitation-message">{contentText(hero.content, 'message')}</p><a href="#rsvp" tabIndex={decorative ? -1 : undefined} className="public-invitation-rsvp-link">RSVP</a>
+    <p className="public-invitation-date">{contentText(hero.content, 'date')}</p><h1>{contentText(hero.content, 'couple_names') || eventName}</h1><p className="public-invitation-message">{contentText(hero.content, 'message')}</p>
+    {hasRsvp && (decorative ? <span className="public-invitation-rsvp-link" aria-hidden="true">RSVP</span> : <button type="button" className="public-invitation-rsvp-link" onClick={onRsvp}>RSVP</button>)}
   </section>;
 };
 
@@ -599,17 +601,28 @@ const InvitationGallery = ({ paths, layout }: { paths: string[]; layout: Invitat
 };
 
 const InvitationDocument = ({ document, eventName, eventId, dietaryEnabled = true, preview = false, fromEnvelope = false }: InvitationDocumentProps) => {
+  const rsvpRef = useRef<HTMLElement>(null);
   const sections = withLegacyInvitationSections(document).sections;
   const hero = document.sections.find(section => section.type === 'hero');
   const heroContent = hero?.content ?? {};
   const names = contentText(heroContent, 'couple_names') || eventName;
   const appearance = invitationAppearance(document, preview);
   const sectionTheme = { ...document.theme, background_photo_path: invitationBackgroundPath(document) };
+  const goToRsvp = () => {
+    const target = rsvpRef.current;
+    if (!target) {
+      console.error('Invitation RSVP section is unavailable.');
+      return;
+    }
+    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+    target.scrollIntoView({ behavior, block: 'start' });
+    target.focus({ preventScroll: true });
+  };
 
   return (
     <div key={`${document.template_id}-${document.theme.palette_id}-${document.theme.font_pair_id}`} {...appearance} className={`${appearance.className} ${fromEnvelope ? 'invitation-document-from-envelope' : ''}`}>
       <InvitationBackground document={document} />
-      <InvitationCover document={document} eventName={eventName} />
+      <InvitationCover document={document} eventName={eventName} onRsvp={goToRsvp} />
       {sections.filter(section => section.visible && section.type !== 'hero').map(section => {
         const waveClass = invitationWaveDivider(section) ? ' has-wave-divider' : '';
         const typography = typographyAttributes(section, sectionTheme);
@@ -617,7 +630,7 @@ const InvitationDocument = ({ document, eventName, eventId, dietaryEnabled = tru
           const targetAt = contentText(section.content, 'target_at');
           return countdownRemaining(targetAt, 0) ? <InvitationCountdown key={section.id} id={invitationSectionId(section)} targetAt={targetAt} title={contentText(section.content, 'title') || 'Counting down'} waveDivider={invitationWaveDivider(section)} typography={typography} /> : null;
         }
-        if (section.type === 'rsvp') return <section className={`public-invitation-rsvp is-visible${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id} {...typography}><div><p className="public-invitation-rsvp-kicker">Celebrate with us</p><h2>{contentText(section.content, 'title')}</h2><p>Search your name to find your invitation and respond.</p><PublicRsvpLookup eventId={eventId} eventName={names} dietaryEnabled={dietaryEnabled} buttonLabel={contentText(section.content, 'button_label') || 'Respond'} preview={preview} /></div></section>;
+        if (section.type === 'rsvp') return <section ref={rsvpRef} className={`public-invitation-rsvp is-visible${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id} {...typography}><div><p className="public-invitation-rsvp-kicker">Celebrate with us</p><h2>{contentText(section.content, 'title')}</h2><p>Search your name to find your invitation and respond.</p><PublicRsvpLookup eventId={eventId} eventName={names} dietaryEnabled={dietaryEnabled} buttonLabel={contentText(section.content, 'button_label') || 'Respond'} preview={preview} /></div></section>;
         if (section.type === 'story') {
           const photos = Array.isArray(section.content.photo_paths) ? section.content.photo_paths.filter((path): path is string => typeof path === 'string' && Boolean(path.trim())).slice(0, 2) : [];
           return <section className={`public-invitation-section public-invitation-story${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id} {...typography}>

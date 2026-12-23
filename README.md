@@ -89,7 +89,8 @@ from 70% to 160% of each template's responsive defaults. Each section can follow
 the global typography or use its own fonts and sizes; switching back to global
 keeps its custom choices for later. Each template includes entrance and
 scroll motion, with ambient details where appropriate; motion is disabled
-when the visitor requests reduced motion.
+when the visitor requests reduced motion. The cover's RSVP button scrolls to
+the RSVP section without changing the invitation URL.
 In **Event details**, edit the section title and enter the ceremony first, followed by the
 reception; both locations support a map link. Separate **Timeline**, **Clothing
 motif & colors**, and **Gift instructions** sections let you add and reorder

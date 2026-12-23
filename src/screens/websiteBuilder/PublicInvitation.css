@@ -57,12 +57,12 @@
 .public-invitation-date,
 .public-invitation-message,
 .public-invitation-hero h1,
-.public-invitation-hero a { position: relative; z-index: 2; }
+.public-invitation-hero .public-invitation-rsvp-link { position: relative; z-index: 2; }
 .public-invitation-date { animation: invitation-rise 700ms ease-out both; font-size: calc(12px * var(--invitation-detail-scale, 1)); font-weight: 700; letter-spacing: .16em; margin: 0; }
 .public-invitation-hero h1 { animation: invitation-rise 850ms 100ms cubic-bezier(.2, .8, .2, 1) both; font-family: var(--font-editorial); font-size: calc(clamp(54px, 13vw, 116px) * var(--invitation-heading-scale, 1)); line-height: .88; margin: 26px 0; max-width: 900px; white-space: pre-line; }
 .public-invitation-message { animation: invitation-rise 750ms 220ms ease-out both; font-size: calc(19px * var(--invitation-detail-scale, 1)); line-height: 1.6; margin: 0; max-width: 500px; }
-.public-invitation-hero a { animation: invitation-rise 700ms 340ms ease-out both; border-bottom: 1px solid currentColor; color: inherit; font-size: 13px; font-weight: 700; letter-spacing: .14em; margin-top: 44px; padding-bottom: 5px; text-decoration: none; text-transform: uppercase; transition: letter-spacing 180ms ease, transform 180ms ease; }
-.public-invitation-hero a:hover { letter-spacing: .2em; transform: translateY(-3px); }.public-invitation-hero a:active { transform: translateY(1px) scale(.97); }
+.public-invitation-hero .public-invitation-rsvp-link { animation: invitation-rise 700ms 340ms ease-out both; border-bottom: 1px solid currentColor; color: inherit; cursor: pointer; font-size: 13px; font-weight: 700; letter-spacing: .14em; margin-top: 44px; padding-bottom: 5px; text-decoration: none; text-transform: uppercase; transition: letter-spacing 180ms ease, transform 180ms ease; }
+.public-invitation-hero .public-invitation-rsvp-link:hover { letter-spacing: .2em; transform: translateY(-3px); }.public-invitation-hero .public-invitation-rsvp-link:active { transform: translateY(1px) scale(.97); }
 @keyframes invitation-rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }
 .public-invitation-rsvp { align-content: center; box-sizing: border-box; display: grid; min-height: 330px; padding: 72px 24px; text-align: center; }.public-invitation-rsvp > div { opacity: 0; transform: translateY(30px); transition: opacity 700ms ease, transform 700ms cubic-bezier(.2, .8, .2, 1); }.public-invitation-rsvp.is-visible > div { opacity: 1; transform: translateY(0); }.public-invitation-rsvp p, .public-invitation-rsvp h2 { margin: 0; }.public-invitation-rsvp h2 { font-family: var(--font-editorial); font-size: calc(clamp(34px, 8vw, 60px) * var(--invitation-heading-scale, 1)); margin: 12px 0; }.public-invitation-rsvp-kicker { font-size: calc(12px * var(--invitation-detail-scale, 1)); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }.public-invitation-rsvp button { background: transparent; border: 1px solid currentColor; color: inherit; font: inherit; font-weight: 700; margin-top: 28px; padding: 12px 20px; }.public-invitation-rsvp button:active { transform: scale(.97); }
 .public-rsvp-lookup { display: grid; gap: 12px; margin: 28px auto 0; max-width: 360px; text-align: left; }.public-rsvp-lookup form { display: grid; gap: 12px; }.public-rsvp-lookup label { display: grid; font-size: 13px; font-weight: 700; gap: 6px; }.public-rsvp-lookup input { background: rgba(255,253,247,.96); border: 0; color: #202820; font: inherit; padding: 12px; }.public-rsvp-lookup button { justify-self: start; margin-top: 0; }.public-rsvp-lookup p { font-size: 14px; line-height: 1.5; margin-top: 8px; }
@@ -369,7 +369,7 @@
 .public-invitation-hero h1, .public-invitation-message { max-width: 100%; overflow-wrap: anywhere; }
 .public-invitation-message { width: 100%; }
 .public-invitation-ornament { pointer-events: none; position: absolute; z-index: 2; }
-.public-invitation-hero a:focus-visible,
+.public-invitation-hero .public-invitation-rsvp-link:focus-visible,
 .public-invitation-section a:focus-visible,
 .public-invitation-section button:focus-visible,
 .public-invitation-rsvp button:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
@@ -405,7 +405,7 @@
   letter-spacing: -.055em;
 }
 .public-invitation-garden .public-invitation-date { letter-spacing: .34em; }
-.public-invitation-garden .public-invitation-hero a { border-bottom: 0; border-top: 1px solid currentColor; padding: 10px 16px 0; }
+.public-invitation-garden .public-invitation-hero .public-invitation-rsvp-link { border-bottom: 0; border-top: 1px solid currentColor; padding: 10px 16px 0; }
 .public-invitation-garden .public-invitation-section-kicker { font-style: italic; font-weight: 500; }
 .public-invitation-garden .public-invitation-story { background-image: radial-gradient(circle at 0 0, rgba(93, 127, 89, .14), transparent 52%); }
 .public-invitation-garden .public-invitation-hero:not(.has-cover) .public-invitation-ornament { animation: garden-breathe 8s ease-in-out infinite alternate; }
@@ -449,12 +449,12 @@
   text-transform: uppercase;
 }
 .public-invitation-modern .public-invitation-date { color: #e1c86b; }
-.public-invitation-modern .public-invitation-hero a {
+.public-invitation-modern .public-invitation-hero .public-invitation-rsvp-link {
   border: 1px solid #e1c86b;
   color: #e1c86b;
   padding: 13px 26px;
 }
-.public-invitation-modern .public-invitation-hero a:hover { background: #e1c86b; color: #1d211c; }
+.public-invitation-modern .public-invitation-hero .public-invitation-rsvp-link:hover { background: #e1c86b; color: #1d211c; }
 .public-invitation-modern .public-invitation-section-kicker {
   font-family: var(--font-primary);
   font-size: calc(clamp(30px, 6cqw, 64px) * var(--invitation-heading-scale, 1));
@@ -497,7 +497,7 @@
   line-height: 1.04;
 }
 .public-invitation-classic .public-invitation-message { font-family: var(--font-editorial); font-size: calc(clamp(20px, 3cqw, 27px) * var(--invitation-detail-scale, 1)); }
-.public-invitation-classic .public-invitation-hero a { border: 1px solid currentColor; letter-spacing: .23em; padding: 12px 28px; }
+.public-invitation-classic .public-invitation-hero .public-invitation-rsvp-link { border: 1px solid currentColor; letter-spacing: .23em; padding: 12px 28px; }
 .public-invitation-classic .public-invitation-section-kicker { font-family: Georgia, serif; font-size: calc(clamp(30px, 6cqw, 48px) * var(--invitation-heading-scale, 1)); font-weight: 400; }
 .public-invitation-classic .public-invitation-story,
 .public-invitation-classic .public-invitation-gallery { background-image: repeating-linear-gradient(0deg, transparent 0 3px, rgba(111, 73, 42, .025) 3px 4px); }
