@@ -43,6 +43,22 @@ const entourageGroups = (content: Record<string, unknown> | undefined): Entourag
   return defaultEntourageGroups();
 };
 
+const AttirePaletteFields = ({ id, label, colors, onChange }: { id: string; label: string; colors: InvitationColor[]; onChange: (colors: InvitationColor[]) => void }) => (
+  <div className="website-attire-palette">
+    <span className="website-detail-heading">{label}</span>
+    {colors.map((color, index) => <div className="website-attire-color" key={index}>
+      <label htmlFor={`${id}-color-${index}`}>Color {index + 1}
+        <input id={`${id}-color-${index}`} type="color" value={color.hex} onChange={input => onChange(colors.map((current, position) => position === index ? { ...current, hex: input.target.value } : current))} />
+      </label>
+      <label htmlFor={`${id}-color-name-${index}`}>Name (optional)
+        <input id={`${id}-color-name-${index}`} value={color.name} onChange={input => onChange(colors.map((current, position) => position === index ? { ...current, name: input.target.value } : current))} maxLength={40} placeholder="e.g. Sage" />
+      </label>
+      <button type="button" onClick={() => onChange(colors.filter((_, position) => position !== index))} aria-label={`Remove ${label} color ${index + 1}`}><Trash2 size={16} aria-hidden="true" /></button>
+    </div>)}
+    <button type="button" className="add-entourage-group" disabled={colors.length >= 6} onClick={() => onChange([...colors, { hex: '#8a9b79', name: '' }])}><Plus size={16} aria-hidden="true" /> Add color to {label.toLowerCase()}</button>
+  </div>
+);
+
 const WebsiteBuilder = () => {
   const { eventId } = useParams<{ eventId: string }>();
   const { success: notifySuccess, error: notifyError } = useInvitationNotice();
@@ -249,7 +265,10 @@ const WebsiteBuilder = () => {
   };
 
   const updateSection = (sectionId: string | undefined, field: string, value: string) => {
-    if (!document || !sectionId) return;
+    if (!document || !sectionId) {
+      notifyError('This section is unavailable. Reload the editor and try again.');
+      return;
+    }
     setDocument({
       ...document,
       sections: document.sections.map(section => section.id === sectionId
@@ -259,7 +278,7 @@ const WebsiteBuilder = () => {
     markDirty();
   };
 
-  const updateTheme = (field: 'palette_id' | 'font_pair_id' | 'section_font_id', value: string) => {
+  const updateTheme = (field: 'palette_id' | 'font_pair_id' | 'section_font_id' | 'detail_font_id', value: string) => {
     if (!document) return;
     setDocument({ ...document, theme: { ...document.theme, [field]: value } });
     markDirty();
@@ -311,10 +330,10 @@ const WebsiteBuilder = () => {
     markDirty();
   };
 
-  const updateAttireColors = (colors: InvitationColor[]) => {
+  const updateAttireColors = (field: 'colors' | 'male_colors' | 'female_colors', colors: InvitationColor[]) => {
     if (!document || !attire?.id) return;
     setDocument({ ...document, sections: document.sections.map(section => section.id === attire.id
-      ? { ...section, content: { ...section.content, colors } }
+      ? { ...section, content: { ...section.content, [field]: colors } }
       : section) });
     markDirty();
   };
@@ -723,28 +742,18 @@ const WebsiteBuilder = () => {
               <label htmlFor="invitation-attire-male">Male attire
                 <input id="invitation-attire-male" value={contentText(attire?.content, 'male_attire')} onChange={input => updateSection(attire?.id, 'male_attire', input.target.value)} maxLength={160} placeholder="e.g. Suit and tie" />
               </label>
+              <AttirePaletteFields id="male-attire" label="Male attire palette" colors={invitationColors(attire?.content, 'male_colors')} onChange={colors => updateAttireColors('male_colors', colors)} />
               <label htmlFor="invitation-attire-female">Female attire
                 <input id="invitation-attire-female" value={contentText(attire?.content, 'female_attire')} onChange={input => updateSection(attire?.id, 'female_attire', input.target.value)} maxLength={160} placeholder="e.g. Formal dress" />
               </label>
+              <AttirePaletteFields id="female-attire" label="Female attire palette" colors={invitationColors(attire?.content, 'female_colors')} onChange={colors => updateAttireColors('female_colors', colors)} />
             </> : <label htmlFor="invitation-attire-motif">Clothing motif or dress code
               <input id="invitation-attire-motif" value={contentText(attire?.content, 'motif')} onChange={input => updateSection(attire?.id, 'motif', input.target.value)} maxLength={160} placeholder="e.g. Garden formal" />
             </label>}
-            <label htmlFor="invitation-attire-colors">Color guidance (optional)
+            <label htmlFor="invitation-attire-colors">Shared color guidance (optional)
               <input id="invitation-attire-colors" value={contentText(attire?.content, 'color_note')} onChange={input => updateSection(attire?.id, 'color_note', input.target.value)} maxLength={160} placeholder="e.g. Sage, cream, and blush" />
             </label>
-            <div className="website-attire-palette">
-              <span className="website-detail-heading">Clothing color palette</span>
-              {attireColors.map((color, index) => <div className="website-attire-color" key={index}>
-                <label htmlFor={`attire-color-${index}`}>Color {index + 1}
-                  <input id={`attire-color-${index}`} type="color" value={color.hex} onChange={input => updateAttireColors(attireColors.map((current, position) => position === index ? { ...current, hex: input.target.value } : current))} />
-                </label>
-                <label htmlFor={`attire-color-name-${index}`}>Name (optional)
-                  <input id={`attire-color-name-${index}`} value={color.name} onChange={input => updateAttireColors(attireColors.map((current, position) => position === index ? { ...current, name: input.target.value } : current))} maxLength={40} placeholder="e.g. Sage" />
-                </label>
-                <button type="button" onClick={() => updateAttireColors(attireColors.filter((_, position) => position !== index))} aria-label={`Remove color ${index + 1}`}><Trash2 size={16} aria-hidden="true" /></button>
-              </div>)}
-              <button type="button" className="add-entourage-group" disabled={attireColors.length >= 6} onClick={() => updateAttireColors([...attireColors, { hex: '#8a9b79', name: '' }])}><Plus size={16} aria-hidden="true" /> Add color</button>
-            </div>
+            <AttirePaletteFields id="attire" label="Shared attire palette" colors={attireColors} onChange={colors => updateAttireColors('colors', colors)} />
           </fieldset>
           <fieldset className="website-section-fields">
             <legend>Gift instructions</legend>
@@ -772,7 +781,7 @@ const WebsiteBuilder = () => {
                 { id: 'classic', name: 'Heirloom' },
               ].map(option => <button key={option.id} type="button" className={`palette-swatch palette-${option.id} ${document?.theme.palette_id === option.id ? 'selected' : ''}`} onClick={() => updateTheme('palette_id', option.id)} role="radio" aria-checked={document?.theme.palette_id === option.id}><span aria-hidden="true" /><small>{option.name}</small></button>)}
             </div>
-            <span className="website-theme-label">Heading style</span>
+            <span className="website-theme-label">Cover heading style</span>
             <div className="website-font-options" role="radiogroup" aria-label="Invitation heading style">
               {[
                 { id: 'modern', name: 'Clean' },
@@ -790,6 +799,17 @@ const WebsiteBuilder = () => {
                 { id: 'classic', name: 'Classic' },
                 { id: 'cursive', name: 'Cursive' },
               ].map(option => <button key={option.id} type="button" className={`font-option font-${option.id} ${(document?.theme.section_font_id || 'inherit') === option.id ? 'selected' : ''}`} onClick={() => updateTheme('section_font_id', option.id)} role="radio" aria-checked={(document?.theme.section_font_id || 'inherit') === option.id}>{option.name}</button>)}
+            </div>
+            <span className="website-theme-label">Section detail / subsection font</span>
+            <p>Changes section text and subheadings, independently of section titles.</p>
+            <div className="website-font-options" role="radiogroup" aria-label="Section detail font">
+              {[
+                { id: 'default', name: 'Template default' },
+                { id: 'modern', name: 'Clean' },
+                { id: 'editorial', name: 'Editorial' },
+                { id: 'classic', name: 'Classic' },
+                { id: 'cursive', name: 'Cursive' },
+              ].map(option => <button key={option.id} type="button" className={`font-option font-${option.id} ${(document?.theme.detail_font_id || 'default') === option.id ? 'selected' : ''}`} onClick={() => updateTheme('detail_font_id', option.id)} role="radio" aria-checked={(document?.theme.detail_font_id || 'default') === option.id}>{option.name}</button>)}
             </div>
           </fieldset>
           <fieldset className="website-section-manager">

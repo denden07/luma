@@ -59,6 +59,7 @@ export interface WebsiteDocument {
     palette_id: string;
     font_pair_id: string;
     section_font_id?: string;
+    detail_font_id?: string;
   };
   sections: WebsiteSection[];
 }

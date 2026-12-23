@@ -6,6 +6,7 @@ import type { WebsiteDocument } from '../../services/websiteService';
 import { hasInvitationAttire, invitationAttire, invitationSectionId, invitationWaveDivider, withLegacyInvitationSections } from '../../utils/invitationSections';
 import { invitationTimeline } from '../../utils/invitationTimeline';
 import type { TimelineEntry } from '../../utils/invitationTimeline';
+import type { InvitationColor } from '../../utils/invitationColors';
 import { countdownRemaining } from '../../utils/invitationCountdown';
 import { submitPublicGroupRsvp, submitPublicGuestRsvp, submitPublicRsvpLookup } from '../../services/rsvpService';
 import type { CompanionChoice, PublicGuestMatch, ReservedSeatChoice, RsvpStatus } from '../../services/rsvpService';
@@ -18,6 +19,9 @@ import './PublicInvitation.css';
 type EntourageGroup = { id: string; title: string; members: string[] };
 
 const contentText = (content: Record<string, unknown> | undefined, field: string) => typeof content?.[field] === 'string' ? content[field] as string : '';
+const AttirePalette = ({ colors, label }: { colors: InvitationColor[]; label: string }) => colors.length > 0
+  ? <div className="public-attire-palette" aria-label={label}>{colors.map((color, index) => <div key={index}><span style={{ backgroundColor: color.hex }} role="img" aria-label={color.name.trim() || `${label} color ${index + 1}`} />{color.name.trim() && <small>{color.name.trim()}</small>}</div>)}</div>
+  : null;
 const safeDirectionsUrl = (value: string): string | null => {
   try {
     const url = new URL(value);
@@ -416,7 +420,7 @@ const InvitationDocument = ({ document, eventName, eventId, dietaryEnabled = tru
   const coverPosition = contentText(heroContent, 'cover_position') || 'center';
 
   return (
-    <div key={`${document.template_id}-${document.theme.palette_id}-${document.theme.font_pair_id}`} className={`public-invitation public-invitation-${document.template_id} palette-${document.theme.palette_id} font-${document.theme.font_pair_id} section-font-${document.theme.section_font_id || 'inherit'} ${preview ? 'invitation-document-preview' : ''}`}>
+    <div key={`${document.template_id}-${document.theme.palette_id}-${document.theme.font_pair_id}`} className={`public-invitation public-invitation-${document.template_id} palette-${document.theme.palette_id} font-${document.theme.font_pair_id} section-font-${document.theme.section_font_id || 'inherit'} detail-font-${document.theme.detail_font_id || 'default'} ${preview ? 'invitation-document-preview' : ''}`}>
       {hero?.visible && <section id={invitationSectionId(hero)} tabIndex={-1} className={`public-invitation-hero ${coverPhotoUrl ? 'has-cover' : ''}`}>
         {coverPhotoUrl && <img className="public-invitation-cover-media" src={coverPhotoUrl} alt="" style={{ objectPosition: coverPosition }} />}
         <span className="public-invitation-ornament" aria-hidden="true" />
@@ -468,17 +472,17 @@ const InvitationDocument = ({ document, eventName, eventId, dietaryEnabled = tru
           return <InvitationTimeline key={section.id} id={invitationSectionId(section)} title={contentText(section.content, 'title')} entries={entries} waveDivider={invitationWaveDivider(section)} />;
         }
         if (section.type === 'attire') {
-          const { motif, male, female, note, colors } = invitationAttire(section.content);
+          const { motif, male, female, note, colors, maleColors, femaleColors } = invitationAttire(section.content);
           if (!hasInvitationAttire(section.content)) return null;
           return <section className={`public-invitation-section public-invitation-attire${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id}>
             <p className="public-invitation-section-kicker">{contentText(section.content, 'title')}</p>
             {motif && <p className="public-attire-motif">{motif}</p>}
-            {(male || female) && <div className="public-attire-types">
-              {male && <div><h3>Male attire</h3><p>{male}</p></div>}
-              {female && <div><h3>Female attire</h3><p>{female}</p></div>}
+            {(male || female || maleColors.length > 0 || femaleColors.length > 0) && <div className="public-attire-types">
+              {(male || maleColors.length > 0) && <div><h3>Male attire</h3>{male && <p>{male}</p>}<AttirePalette colors={maleColors} label="Male attire palette" /></div>}
+              {(female || femaleColors.length > 0) && <div><h3>Female attire</h3>{female && <p>{female}</p>}<AttirePalette colors={femaleColors} label="Female attire palette" /></div>}
             </div>}
             {note && <p>{note}</p>}
-            {colors.length > 0 && <div className="public-attire-palette" aria-label="Clothing color palette">{colors.map((color, index) => <div key={index}><span style={{ backgroundColor: color.hex }} role="img" aria-label={color.name.trim() || `Clothing color ${index + 1}`} />{color.name.trim() && <small>{color.name.trim()}</small>}</div>)}</div>}
+            <AttirePalette colors={colors} label="Clothing color palette" />
           </section>;
         }
         if (section.type === 'gifts') {

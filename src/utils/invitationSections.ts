@@ -38,12 +38,14 @@ export const invitationAttire = (content: Record<string, unknown>) => {
     female: separate ? text('female_attire') : '',
     note: text('color_note'),
     colors: invitationColors(content),
+    maleColors: separate ? invitationColors(content, 'male_colors') : [],
+    femaleColors: separate ? invitationColors(content, 'female_colors') : [],
   };
 };
 
 export const hasInvitationAttire = (content: Record<string, unknown>): boolean => {
   const attire = invitationAttire(content);
-  return Boolean(attire.motif || attire.male || attire.female || attire.note || attire.colors.length);
+  return Boolean(attire.motif || attire.male || attire.female || attire.note || attire.colors.length || attire.maleColors.length || attire.femaleColors.length);
 };
 
 export const withLegacyInvitationSections = (document: WebsiteDocument): WebsiteDocument => {

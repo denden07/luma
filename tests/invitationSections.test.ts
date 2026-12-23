@@ -63,6 +63,9 @@ test('attire navigation follows the selected mode and ignores hidden or blank gu
   assert.equal(visibleInvitationSections({ ...document, sections: [together] }).length, 1);
   const femaleOnly = { ...blankSeparate, content: { ...blankSeparate.content, female_attire: 'Formal dress' } };
   assert.equal(visibleInvitationSections({ ...document, sections: [femaleOnly] }).length, 1);
+  const colorsOnly = { ...blankSeparate, content: { ...blankSeparate.content, male_colors: ['#123456'] } };
+  assert.equal(visibleInvitationSections({ ...document, sections: [colorsOnly] }).length, 1);
+  assert.equal(visibleInvitationSections({ ...document, sections: [{ ...colorsOnly, content: { ...colorsOnly.content, attire_mode: 'together', motif: '' } }] }).length, 0);
 });
 
 test('previously published detail content renders as separate sections without changing the saved document', () => {

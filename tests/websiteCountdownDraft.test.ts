@@ -21,6 +21,18 @@ test('new and existing invitations have one reorderable countdown with a publish
     assert.deepEqual(migrated.sections.slice(0, 3).map((section: { type: string }) => section.type), ['hero', 'countdown', 'story']);
     assert.equal(ensureWebsiteSections(migrated, eventDate, startTime), migrated);
     assert.equal(migrated.sections.filter((section: { type: string }) => section.type === 'countdown').length, 1);
+    const withoutDetails = { ...draft, sections: draft.sections.filter((section: { type: string }) => section.type !== 'details') };
+    const restoredDetails = ensureWebsiteSections(withoutDetails, eventDate, startTime);
+    assert.equal(restoredDetails.sections.filter((section: { type: string }) => section.type === 'details').length, 1);
+    assert.equal(restoredDetails.sections.find((section: { type: string }) => section.type === 'details').content.venue, '');
+    assert.equal(ensureWebsiteSections(restoredDetails, eventDate, startTime), restoredDetails);
+    const conflictingId = { ...withoutDetails, sections: withoutDetails.sections.map((section: { type: string }) => section.type === 'story' ? { ...section, id: 'details' } : section) };
+    const resolved = ensureWebsiteSections(conflictingId, eventDate, startTime);
+    assert.equal(resolved.sections.find((section: { type: string }) => section.type === 'details').id, 'details-2');
+    const sparse = { ...draft, sections: draft.sections.filter((section: { type: string }) => !['story', 'details', 'closing'].includes(section.type)) };
+    const restored = ensureWebsiteSections(sparse, eventDate, startTime);
+    assert.deepEqual(restored.sections.slice(0, 4).map((section: { type: string }) => section.type), ['hero', 'countdown', 'story', 'details']);
+    assert.equal(restored.sections.filter((section: { type: string }) => section.type === 'closing').length, 1);
 
     const countdown = migrated.sections[1];
     const reordered = { ...migrated, sections: [migrated.sections[0], migrated.sections[2], countdown] };

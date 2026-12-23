@@ -25,6 +25,7 @@ function isWebsiteDocument(value: unknown): value is WebsiteDocument {
   if (!isRecord(value) || value.schema_version !== 1 || typeof value.template_id !== 'string' || !templateIds.has(value.template_id)) return false;
   if (!isRecord(value.theme) || typeof value.theme.palette_id !== 'string' || !paletteIds.has(value.theme.palette_id) || typeof value.theme.font_pair_id !== 'string' || !fontPairIds.has(value.theme.font_pair_id)) return false;
   if (value.theme.section_font_id !== undefined && (typeof value.theme.section_font_id !== 'string' || (value.theme.section_font_id !== 'inherit' && !fontPairIds.has(value.theme.section_font_id)))) return false;
+  if (value.theme.detail_font_id !== undefined && (typeof value.theme.detail_font_id !== 'string' || (value.theme.detail_font_id !== 'default' && !fontPairIds.has(value.theme.detail_font_id)))) return false;
   if (!Array.isArray(value.sections) || value.sections.length === 0 || value.sections.length > 20) return false;
 
   return value.sections.every((section): section is WebsiteSection => (

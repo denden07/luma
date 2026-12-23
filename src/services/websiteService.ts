@@ -19,6 +19,7 @@ export interface WebsiteDocument {
     palette_id: string;
     font_pair_id: string;
     section_font_id?: string;
+    detail_font_id?: string;
   };
   sections: WebsiteSection[];
 }
@@ -125,6 +126,11 @@ export function ensureWebsiteSections(document: WebsiteDocument, eventDate?: str
   const details = document.sections.find(section => section.type === 'details');
   const requiredSections: WebsiteSection[] = [
     { id: 'countdown', type: 'countdown', visible: true, content: { title: 'Until our day', target_at: countdownTarget(eventStartTime || eventDate || '') } },
+    { id: 'story', type: 'story', visible: true, content: { title: 'Our Story', body: '', photo_paths: [] } },
+    { id: 'details', type: 'details', visible: true, content: {
+      title: 'Event Details', ceremony_place: '', ceremony_time: '', ceremony_directions_url: '',
+      venue: '', venue_time: '', venue_directions_url: '',
+    } },
     { id: 'timeline', type: 'timeline', visible: details?.visible ?? true, content: { title: 'Timeline', timeline: details?.content.timeline ?? [] } },
     { id: 'attire', type: 'attire', visible: details?.visible ?? true, content: {
       title: 'Attire', motif: details?.content.attire_motif ?? '', color_note: details?.content.attire_colors ?? '', colors: [],
@@ -133,16 +139,34 @@ export function ensureWebsiteSections(document: WebsiteDocument, eventDate?: str
     { id: 'gallery', type: 'gallery', visible: true, content: { title: 'Photo Gallery', photo_paths: [], layout: 'grid' } },
     { id: 'entourage', type: 'entourage', visible: true, content: { title: 'Our Entourage', category: 'Wedding Party', members: '' } },
     { id: 'rsvp', type: 'rsvp', visible: true, content: { title: 'RSVP', button_label: 'Respond' } },
+    { id: 'closing', type: 'closing', visible: true, content: { message: '' } },
   ];
-  const missing = requiredSections.filter(required => !document.sections.some(section => section.type === required.type));
+  const usedIds = new Set(document.sections.map(section => section.id));
+  const missing = requiredSections.filter(required => !document.sections.some(section => section.type === required.type)).map(section => {
+    let id = section.id;
+    let suffix = 2;
+    while (usedIds.has(id)) id = `${section.id}-${suffix++}`;
+    usedIds.add(id);
+    return { ...section, id };
+  });
   if (missing.length === 0) return document;
   const sections = [...document.sections];
   const countdown = missing.find(section => section.type === 'countdown');
   const heroIndex = sections.findIndex(section => section.type === 'hero');
   if (countdown) sections.splice(heroIndex < 0 ? 0 : heroIndex + 1, 0, countdown);
+  const missingStory = missing.find(section => section.type === 'story');
+  if (missingStory) {
+    const countdownIndex = sections.findIndex(section => section.type === 'countdown');
+    sections.splice(countdownIndex < 0 ? sections.length : countdownIndex + 1, 0, missingStory);
+  }
+  const missingDetails = missing.find(section => section.type === 'details');
+  if (missingDetails) {
+    const storyIndex = sections.findIndex(section => section.type === 'story');
+    sections.splice(storyIndex < 0 ? sections.length : storyIndex + 1, 0, missingDetails);
+  }
   const detailsIndex = sections.findIndex(section => section.type === 'details');
   sections.splice(detailsIndex < 0 ? sections.length : detailsIndex + 1, 0, ...missing.filter(section => ['timeline', 'attire', 'gifts'].includes(section.type)));
-  sections.push(...missing.filter(section => !['countdown', 'timeline', 'attire', 'gifts'].includes(section.type)));
+  sections.push(...missing.filter(section => !['countdown', 'story', 'details', 'timeline', 'attire', 'gifts'].includes(section.type)));
   return { ...document, sections };
 }
 
