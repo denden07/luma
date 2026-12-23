@@ -1,8 +1,9 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { getPhotoUrl } from '../../services/dataService';
 import type { WebsiteDocument, WebsiteTemplateId } from '../../services/websiteService';
-import { invitationCoverGeometry, invitationEntranceEffect, invitationEntranceHeading, invitationSealFont } from '../../utils/invitationEntrance';
+import { invitationCoverGeometry, invitationEntranceEffect, invitationEntranceHeading, invitationSealFont, observeInvitationReveal } from '../../utils/invitationEntrance';
+import { observeMediaQuery } from '../../utils/mediaQuery';
 import type { InvitationEntranceEffect } from '../../utils/invitationEntrance';
 import type { InvitationFont } from '../../utils/invitationTypography';
 import { InvitationCoverPreview } from './InvitationDocument';
@@ -73,15 +74,32 @@ export const InvitationEntrance = ({ document, eventName, text, imagePath, asset
 }) => {
   const [opening, setOpening] = useState(false);
   const [hovering, setHovering] = useState(false);
-  const timer = useRef<number | null>(null);
+  const started = useRef(false);
+  const completed = useRef(false);
   const sceneRef = useRef<HTMLDivElement>(null);
   const envelopeRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const warningId = useId();
   const headingId = useId();
   const heading = invitationEntranceHeading(document);
   const effect = invitationEntranceEffect(document);
   const words = heading.split(/\s+/);
-  useEffect(() => () => { if (timer.current !== null) window.clearTimeout(timer.current); }, []);
+  const finishOpening = useCallback(() => {
+    if (completed.current) return;
+    completed.current = true;
+    onOpen();
+  }, [onOpen]);
+  useEffect(() => {
+    if (!opening || !cardRef.current) return;
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (preference.matches) {
+      finishOpening();
+      return;
+    }
+    const stopReveal = observeInvitationReveal(cardRef.current, finishOpening);
+    const stopPreference = observeMediaQuery(preference, () => { if (preference.matches) finishOpening(); });
+    return () => { stopReveal(); stopPreference(); };
+  }, [opening, finishOpening]);
   useLayoutEffect(() => {
     const scene = sceneRef.current;
     const envelope = envelopeRef.current;
@@ -121,13 +139,13 @@ export const InvitationEntrance = ({ document, eventName, text, imagePath, asset
   }, []);
 
   const open = () => {
-    if (opening) return;
+    if (started.current) return;
+    started.current = true;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      onOpen();
+      finishOpening();
       return;
     }
     setOpening(true);
-    timer.current = window.setTimeout(onOpen, 3300);
   };
 
   const Container = preview ? 'div' : 'main';
@@ -145,7 +163,7 @@ export const InvitationEntrance = ({ document, eventName, text, imagePath, asset
         <div className="invitation-envelope">
           <div className="invitation-envelope-open-flap" />
           <div className="invitation-envelope-back" />
-          <div className="invitation-envelope-card"><InvitationCoverPreview document={document} eventName={eventName} /></div>
+          <div className="invitation-envelope-card" ref={cardRef}><InvitationCoverPreview document={document} eventName={eventName} /></div>
           <div className="invitation-envelope-pocket" />
           <div className="invitation-envelope-edge" />
           <div className="invitation-envelope-flap" />

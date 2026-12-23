@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
-import { invitationCoverGeometry, invitationEntranceAssetPaths, invitationEntranceEffect, invitationEntranceFontRequests, invitationEntranceHeading, invitationSeal, invitationSealFont } from '../src/utils/invitationEntrance';
+import { invitationCoverGeometry, invitationEntranceAssetPaths, invitationEntranceEffect, invitationEntranceFontRequests, invitationEntranceHeading, invitationSeal, invitationSealFont, observeInvitationReveal } from '../src/utils/invitationEntrance';
 import { preloadInvitationAssets } from '../src/utils/preloadInvitationAssets';
 import type { WebsiteDocument } from '../src/services/websiteService';
 
@@ -50,6 +50,53 @@ test('envelope celebration defaults to confetti and respects the selected effect
   assert.equal(invitationEntranceEffect(document), 'none');
   document.sections[0].content.entrance_effect = 'invalid';
   assert.equal(invitationEntranceEffect(document), 'confetti');
+});
+
+test('opening waits for the cover animation, with cleanup and a timeout fallback', () => {
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  const originalWarn = console.warn;
+  const timers = new Map<number, () => void>();
+  let nextTimer = 0;
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: {
+    setTimeout: (callback: () => void) => { timers.set(++nextTimer, callback); return nextTimer; },
+    clearTimeout: (id: number) => timers.delete(id),
+  } });
+  console.warn = () => {};
+  const animationEnd = (name: string) => {
+    const event = new Event('animationend');
+    Object.defineProperty(event, 'animationName', { value: name });
+    return event;
+  };
+  try {
+    const card = new EventTarget();
+    let completed = 0;
+    const stop = observeInvitationReveal(card, () => { completed++; });
+    card.dispatchEvent(animationEnd('another-animation'));
+    assert.equal(completed, 0);
+    card.dispatchEvent(animationEnd('invitation-card-reveal'));
+    card.dispatchEvent(animationEnd('invitation-card-reveal'));
+    assert.equal(completed, 1);
+    assert.equal(timers.size, 0);
+    stop();
+
+    observeInvitationReveal(card, () => { completed++; });
+    const fallback = timers.values().next().value;
+    assert.ok(fallback);
+    fallback();
+    card.dispatchEvent(animationEnd('invitation-card-reveal'));
+    assert.equal(completed, 2);
+    assert.equal(timers.size, 0);
+
+    const cancel = observeInvitationReveal(card, () => { completed++; });
+    cancel();
+    card.dispatchEvent(animationEnd('invitation-card-reveal'));
+    assert.equal(completed, 2);
+    assert.equal(timers.size, 0);
+  } finally {
+    console.warn = originalWarn;
+    if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow);
+    else Reflect.deleteProperty(globalThis, 'window');
+  }
 });
 
 test('cover fills the envelope without distortion or showing below it', () => {

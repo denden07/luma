@@ -16,6 +16,29 @@ export const invitationEntranceEffect = (document: WebsiteDocument): InvitationE
   return effect === 'flowers' || effect === 'both' || effect === 'none' ? effect : 'confetti';
 };
 
+export const observeInvitationReveal = (card: EventTarget, onFinish: () => void): (() => void) => {
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    cleanup();
+    onFinish();
+  };
+  const onAnimationEnd = (event: Event) => {
+    if (event.target === card && 'animationName' in event && event.animationName === 'invitation-card-reveal') finish();
+  };
+  const timeout = window.setTimeout(() => {
+    console.warn('Invitation opening animation did not finish; opening the invitation.');
+    finish();
+  }, 10000);
+  const cleanup = () => {
+    finished = true;
+    window.clearTimeout(timeout);
+    card.removeEventListener('animationend', onAnimationEnd);
+  };
+  card.addEventListener('animationend', onAnimationEnd);
+  return cleanup;
+};
+
 export const invitationSealFont = (document: WebsiteDocument): InvitationFont => {
   const font = document.sections.find(section => section.type === 'hero')?.content.seal_font;
   return INVITATION_FONT_OPTIONS.find(option => option.id === font)?.id ?? 'editorial';
