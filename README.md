@@ -118,6 +118,10 @@ cover by default. Its date and time initially follow the event schedule and
 can be adjusted in the editor; visitors see a live countdown in their local
 time zone. The cover remains first, and the countdown can be hidden or moved
 among the other sections.
+The optional **Digital camera** section starts hidden below RSVP. Enable it in
+the editor, customize its title and message, and reorder it like other sections.
+It shows a QR code and link to that event's camera; the QR code is generated in
+the visitor's browser. Publish the draft to make the section visible.
 In **Our Story**, upload or select up to two photos to show a layered collage
 below the story text; they fall into place in selection order as guests scroll.
 Story and gallery uploads

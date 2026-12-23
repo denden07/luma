@@ -14,6 +14,7 @@ const sectionNames: Record<WebsiteSectionType, string> = {
   gallery: 'Photo gallery',
   entourage: 'Our entourage',
   rsvp: 'RSVP',
+  camera: 'Camera',
   closing: 'Closing',
 };
 

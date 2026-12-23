@@ -317,6 +317,7 @@ const WebsiteBuilder = () => {
   const gallery = document?.sections.find(section => section.type === 'gallery');
   const entourage = document?.sections.find(section => section.type === 'entourage');
   const rsvp = document?.sections.find(section => section.type === 'rsvp');
+  const camera = document?.sections.find(section => section.type === 'camera');
   const contentText = (content: Record<string, unknown> | undefined, field: string) => typeof content?.[field] === 'string' ? content[field] as string : '';
   const storyPhotoPaths = Array.isArray(story?.content.photo_paths) ? story.content.photo_paths.filter((path): path is string => typeof path === 'string') : [];
   const galleryPhotoPaths = Array.isArray(gallery?.content.photo_paths) ? gallery.content.photo_paths.filter((path): path is string => typeof path === 'string') : [];
@@ -883,6 +884,15 @@ const WebsiteBuilder = () => {
             <label htmlFor="invitation-rsvp-button">Button label<input id="invitation-rsvp-button" value={contentText(rsvp?.content, 'button_label')} onChange={(input) => updateSection(rsvp?.id, 'button_label', input.target.value)} maxLength={40} /></label>
           </div>
           </EditorGroup>
+          <EditorGroup title="Digital camera">
+          <div className="website-section-fields">
+            <label className="website-typography-toggle"><input type="checkbox" checked={camera?.visible ?? false} onChange={() => { if (camera) toggleSection(camera.id); }} /> Show camera section</label>
+            <p>Guests can scan the QR code or open this event's camera link.</p>
+            <SectionTypographyControls section={camera} theme={document?.theme} label="Camera" onChange={updateTypography} />
+            <label htmlFor="invitation-camera-title">Section title<input id="invitation-camera-title" value={contentText(camera?.content, 'title')} onChange={input => updateSection(camera?.id, 'title', input.target.value)} maxLength={80} /></label>
+            <label htmlFor="invitation-camera-message">Message<textarea id="invitation-camera-message" value={contentText(camera?.content, 'message')} onChange={input => updateSection(camera?.id, 'message', input.target.value)} maxLength={280} rows={3} /></label>
+          </div>
+          </EditorGroup>
           <EditorGroup title="Event details">
           <div className="website-section-fields">
             <SectionTypographyControls section={details} theme={document?.theme} label="Event details" onChange={updateTypography} />
@@ -1030,7 +1040,7 @@ const WebsiteBuilder = () => {
               {document?.sections.map((section, index) => (
                 <div className="website-section-row" key={section.id}>
                   <div className="website-section-row-header">
-                    <span>{section.type === 'hero' ? 'Cover' : section.type === 'countdown' ? 'Countdown' : section.type === 'rsvp' ? 'RSVP' : section.type === 'attire' ? 'Clothing motif & colors' : section.type === 'gifts' ? 'Gift instructions' : section.type === 'timeline' ? 'Timeline' : section.type}</span>
+                    <span>{section.type === 'hero' ? 'Cover' : section.type === 'countdown' ? 'Countdown' : section.type === 'rsvp' ? 'RSVP' : section.type === 'camera' ? 'Digital camera' : section.type === 'attire' ? 'Clothing motif & colors' : section.type === 'gifts' ? 'Gift instructions' : section.type === 'timeline' ? 'Timeline' : section.type}</span>
                     <div className="website-section-row-actions">
                       <button type="button" onClick={() => toggleSection(section.id)} aria-label={`${section.visible ? 'Hide' : 'Show'} ${section.type}`} title={section.visible ? 'Hide section' : 'Show section'}>
                         {section.visible ? <Eye size={16} aria-hidden="true" /> : <EyeOff size={16} aria-hidden="true" />}
@@ -1067,7 +1077,7 @@ const WebsiteBuilder = () => {
           <div ref={setPreviewElement} className={`invitation-preview-device ${previewMode}`} tabIndex={0} aria-label={`${previewMode} invitation preview; scroll to see all sections`}>
             {document && (previewOpened ? <>
               {previewElement && <div className="preview-scroll-celebration"><ScrollCelebration palette={document.theme.palette_id} scrollRoot={previewElement} /></div>}
-              <InvitationDocument document={document} eventName={event.name} preview fromEnvelope />
+              <InvitationDocument document={document} eventName={event.name} eventId={event.id} preview fromEnvelope />
             </> : <InvitationEntrance key={previewReplay} document={document} eventName={event.name} text={seal.text} imagePath={seal.imagePath} assetWarning={false} onOpen={() => setPreviewOpened(true)} preview />)}
           </div>
         </div>

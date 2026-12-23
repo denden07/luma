@@ -9,7 +9,7 @@ import { deleteImage, saveImage } from '../storage.js';
 const router = Router();
 export const publicWebsitesRouter = Router();
 const templateIds = new Set(['garden', 'modern', 'classic']);
-const sectionTypes = new Set<WebsiteSectionType>(['hero', 'countdown', 'story', 'details', 'timeline', 'attire', 'gifts', 'gallery', 'entourage', 'rsvp', 'closing']);
+const sectionTypes = new Set<WebsiteSectionType>(['hero', 'countdown', 'story', 'details', 'timeline', 'attire', 'gifts', 'gallery', 'entourage', 'rsvp', 'camera', 'closing']);
 const paletteIds = new Set(['garden', 'modern', 'classic']);
 const fontPairIds = new Set(['modern', 'editorial', 'classic', 'cursive', 'elegant-script']);
 const websiteAssetUpload = multer({
@@ -21,7 +21,7 @@ const reservedSlugs = new Set(['admin', 'api', 'assets', 'dashboard', 'e', 'host
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-function isWebsiteDocument(value: unknown): value is WebsiteDocument {
+export function isWebsiteDocument(value: unknown): value is WebsiteDocument {
   if (!isRecord(value) || value.schema_version !== 1 || typeof value.template_id !== 'string' || !templateIds.has(value.template_id)) return false;
   if (!isRecord(value.theme) || typeof value.theme.palette_id !== 'string' || !paletteIds.has(value.theme.palette_id) || typeof value.theme.font_pair_id !== 'string' || !fontPairIds.has(value.theme.font_pair_id)) return false;
   if (value.theme.section_font_id !== undefined && (typeof value.theme.section_font_id !== 'string' || (value.theme.section_font_id !== 'inherit' && !fontPairIds.has(value.theme.section_font_id)))) return false;
@@ -31,7 +31,7 @@ function isWebsiteDocument(value: unknown): value is WebsiteDocument {
     const size = value.theme[field];
     if (size !== undefined && (typeof size !== 'number' || !Number.isInteger(size) || size < 70 || size > 160)) return false;
   }
-  if (!Array.isArray(value.sections) || value.sections.length === 0 || value.sections.length > 20) return false;
+  if (!Array.isArray(value.sections) || value.sections.length === 0 || value.sections.length > 21) return false;
 
   return value.sections.every((section): section is WebsiteSection => (
     isRecord(section) &&

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, TouchEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronLeft, ChevronRight, CircleAlert, MapPinned, Pause, Play, X } from 'lucide-react';
+import QRCode from 'qrcode';
 import { getPhotoUrl } from '../../services/dataService';
 import type { WebsiteDocument, WebsiteSection } from '../../services/websiteService';
 import { hasInvitationAttire, invitationAttire, invitationBackgroundPath, invitationSectionId, invitationWaveDivider, withLegacyInvitationSections } from '../../utils/invitationSections';
@@ -84,6 +85,27 @@ export const InvitationCoverPreview = ({ document, eventName }: { document: Webs
 const AttirePalette = ({ colors, label }: { colors: InvitationColor[]; label: string }) => colors.length > 0
   ? <div className="public-attire-palette" aria-label={label}>{colors.map((color, index) => <div key={index}><span style={{ backgroundColor: color.hex }} role="img" aria-label={color.name.trim() || `${label} color ${index + 1}`} />{color.name.trim() && <small>{color.name.trim()}</small>}</div>)}</div>
   : null;
+
+const CameraQrCode = ({ path }: { path: string }) => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    let active = true;
+    void QRCode.toCanvas(canvas, new URL(path, window.location.origin).href, { width: 220, margin: 4, errorCorrectionLevel: 'H' }).catch(error => {
+      if (active) {
+        console.error('Could not generate camera QR code:', error);
+        setFailed(true);
+      }
+    });
+    return () => { active = false; };
+  }, [path]);
+  return failed
+    ? <p role="status">The QR code is unavailable. Please use the camera link below.</p>
+    : <canvas ref={canvasRef} className="public-camera-qr" role="img" aria-label="QR code for the event camera" />;
+};
+
 const safeDirectionsUrl = (value: string): string | null => {
   try {
     const url = new URL(value);
@@ -644,6 +666,18 @@ const InvitationDocument = ({ document, eventName, eventId, dietaryEnabled = tru
           return countdownRemaining(targetAt, 0) ? <InvitationCountdown key={section.id} id={invitationSectionId(section)} targetAt={targetAt} title={contentText(section.content, 'title') || 'Counting down'} waveDivider={invitationWaveDivider(section)} typography={typography} /> : null;
         }
         if (section.type === 'rsvp') return <section ref={rsvpRef} className={`public-invitation-rsvp is-visible${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id} {...typography}><div><p className="public-invitation-rsvp-kicker">Celebrate with us</p><h2>{contentText(section.content, 'title')}</h2><p>Search your name to find your invitation and respond.</p><PublicRsvpLookup eventId={eventId} eventName={names} dietaryEnabled={dietaryEnabled} buttonLabel={contentText(section.content, 'button_label') || 'Respond'} preview={preview} /></div></section>;
+        if (section.type === 'camera') {
+          const path = eventId ? `/e/${encodeURIComponent(eventId)}` : '';
+          return <section className={`public-invitation-section public-invitation-camera${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id} {...typography}>
+            <p className="public-invitation-section-kicker">{contentText(section.content, 'title')}</p>
+            <p>{contentText(section.content, 'message')}</p>
+            {path ? <>
+              <CameraQrCode key={path} path={path} />
+              <p>Scan the QR code or use the link below.</p>
+              <a className="public-camera-link" href={path} onClick={preview ? event => event.preventDefault() : undefined} aria-disabled={preview || undefined}>Open the camera</a>
+            </> : <p role="alert">The camera link is unavailable for this invitation.</p>}
+          </section>;
+        }
         if (section.type === 'story') {
           const photos = Array.isArray(section.content.photo_paths) ? section.content.photo_paths.filter((path): path is string => typeof path === 'string' && Boolean(path.trim())).slice(0, 2) : [];
           return <section className={`public-invitation-section public-invitation-story${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id} {...typography}>

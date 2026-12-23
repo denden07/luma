@@ -3,7 +3,7 @@ import { countdownTarget } from '../utils/invitationCountdown';
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
 
 export type WebsiteTemplateId = 'garden' | 'modern' | 'classic';
-export type WebsiteSectionType = 'hero' | 'countdown' | 'story' | 'details' | 'timeline' | 'attire' | 'gifts' | 'gallery' | 'entourage' | 'rsvp' | 'closing';
+export type WebsiteSectionType = 'hero' | 'countdown' | 'story' | 'details' | 'timeline' | 'attire' | 'gifts' | 'gallery' | 'entourage' | 'rsvp' | 'camera' | 'closing';
 
 export interface WebsiteSection {
   id: string;
@@ -36,6 +36,11 @@ export interface EventWebsite {
   published_version: number | null;
   published_at: string | null;
 }
+
+const cameraSection = (): WebsiteSection => ({
+  id: 'camera', type: 'camera', visible: false,
+  content: { title: 'Capture the moment', message: 'Try our digital disposable camera and capture your favorite moments from the celebration.' },
+});
 
 export function createWebsiteDraft(eventName: string, eventDate: string, templateId: WebsiteTemplateId, coverPhotoPath?: string | null, eventStartTime?: string | null): WebsiteDocument {
   return {
@@ -76,6 +81,7 @@ export function createWebsiteDraft(eventName: string, eventDate: string, templat
         { id: 'flower-girls', title: 'Flower Girls', members: [] },
       ] } },
       { id: 'rsvp', type: 'rsvp', visible: true, content: { title: 'RSVP', button_label: 'Respond' } },
+      cameraSection(),
       { id: 'closing', type: 'closing', visible: true, content: { message: 'We cannot wait to celebrate with you.' } },
     ],
   };
@@ -142,6 +148,7 @@ export function ensureWebsiteSections(document: WebsiteDocument, eventDate?: str
     { id: 'gallery', type: 'gallery', visible: true, content: { title: 'Photo Gallery', photo_paths: [], layout: 'grid' } },
     { id: 'entourage', type: 'entourage', visible: true, content: { title: 'Our Entourage', category: 'Wedding Party', members: '' } },
     { id: 'rsvp', type: 'rsvp', visible: true, content: { title: 'RSVP', button_label: 'Respond' } },
+    cameraSection(),
     { id: 'closing', type: 'closing', visible: true, content: { message: '' } },
   ];
   const usedIds = new Set(document.sections.map(section => section.id));
@@ -169,7 +176,13 @@ export function ensureWebsiteSections(document: WebsiteDocument, eventDate?: str
   }
   const detailsIndex = sections.findIndex(section => section.type === 'details');
   sections.splice(detailsIndex < 0 ? sections.length : detailsIndex + 1, 0, ...missing.filter(section => ['timeline', 'attire', 'gifts'].includes(section.type)));
-  sections.push(...missing.filter(section => !['countdown', 'story', 'details', 'timeline', 'attire', 'gifts'].includes(section.type)));
+  sections.push(...missing.filter(section => !['countdown', 'story', 'details', 'timeline', 'attire', 'gifts', 'camera'].includes(section.type)));
+  const camera = missing.find(section => section.type === 'camera');
+  if (camera) {
+    const rsvpIndex = sections.findIndex(section => section.type === 'rsvp');
+    const closingIndex = sections.findIndex(section => section.type === 'closing');
+    sections.splice(rsvpIndex >= 0 ? rsvpIndex + 1 : closingIndex >= 0 ? closingIndex : sections.length, 0, camera);
+  }
   return { ...document, sections };
 }
 
