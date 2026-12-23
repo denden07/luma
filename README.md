@@ -53,8 +53,8 @@ can appear in the preview. Uploads and deletions show progress and a success or
 error notification; save the draft to keep photo selections and removals.
 In Step 2, expand or collapse each section, style, or section-order group to
 focus on the options you need; save and publish controls remain available.
-Under **Envelope & seal**, preview the opening and use initials, custom letters,
-or an uploaded image for the seal. Guests see a themed loading screen followed
+Under **Envelope & seal**, customize the animated heading, preview the opening,
+and use initials, custom letters, or an uploaded image for the seal. Guests see a themed loading screen followed
 by a textured envelope that opens and brings the invitation cover forward on
 every visit. If assets fail or take too long, guests can
 still open the invitation; embedded maps load separately.

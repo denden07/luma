@@ -13,7 +13,7 @@ import { INVITATION_FONT_OPTIONS, MAX_FONT_SIZE, MIN_FONT_SIZE, invitationFontSi
 import type { SectionTypography } from '../../utils/invitationTypography';
 import type { TimelineEntry } from '../../utils/invitationTimeline';
 import { invitationColors } from '../../utils/invitationColors';
-import { invitationSeal } from '../../utils/invitationEntrance';
+import { DEFAULT_ENTRANCE_HEADING, invitationSeal } from '../../utils/invitationEntrance';
 import { countdownInputValue, countdownTarget } from '../../utils/invitationCountdown';
 import { assetsForInvitationSection } from '../../utils/websiteAssets';
 import type { InvitationColor } from '../../utils/invitationColors';
@@ -316,7 +316,7 @@ const WebsiteBuilder = () => {
   const timeline = invitationTimeline(timelineSection?.content);
   const attireColors = invitationColors(attire?.content);
 
-  const updateHero = (field: 'couple_names' | 'date' | 'message' | 'cover_photo_path' | 'cover_position' | 'seal_mode' | 'seal_text' | 'seal_image_path', value: string) => {
+  const updateHero = (field: 'couple_names' | 'date' | 'message' | 'cover_photo_path' | 'cover_position' | 'entrance_heading' | 'seal_mode' | 'seal_text' | 'seal_image_path', value: string) => {
     if (!document) return;
     setDocument(current => current ? {
       ...current,
@@ -701,6 +701,9 @@ const WebsiteBuilder = () => {
               <InvitationSeal text={seal.text} imagePath={seal.imagePath} />
             </div>
             <button type="button" className="add-entourage-group" onClick={() => setIsEnvelopePreviewOpen(true)}><Eye size={16} aria-hidden="true" /> Preview opening</button>
+            <label htmlFor="invitation-entrance-heading">Envelope heading
+              <input id="invitation-entrance-heading" value={typeof heroContent.entrance_heading === 'string' ? heroContent.entrance_heading : ''} onChange={input => updateHero('entrance_heading', input.target.value)} maxLength={60} placeholder={DEFAULT_ENTRANCE_HEADING} />
+            </label>
             <label htmlFor="invitation-seal-mode">Seal design
               <select id="invitation-seal-mode" value={sealMode} onChange={input => updateHero('seal_mode', input.target.value)}>
                 <option value="text">Letters or monogram</option>

@@ -3,6 +3,10 @@ import { invitationGalleryLayout, invitationGalleryPhotoLimit } from './invitati
 
 const text = (value: unknown) => typeof value === 'string' ? value.trim() : '';
 
+export const DEFAULT_ENTRANCE_HEADING = 'You are invited';
+export const invitationEntranceHeading = (document: WebsiteDocument) =>
+  text(document.sections.find(section => section.type === 'hero')?.content.entrance_heading) || DEFAULT_ENTRANCE_HEADING;
+
 export const invitationCoverGeometry = (
   bounds: Pick<DOMRectReadOnly, 'width' | 'height' | 'left' | 'top'>,
   paper: Pick<DOMRectReadOnly, 'width' | 'height' | 'left' | 'top'>,
@@ -10,7 +14,8 @@ export const invitationCoverGeometry = (
   const scale = paper.width / bounds.width;
   const startY = paper.height * .06;
   const raisedY = -paper.height * .49;
-  const bottomInset = (y: number) => Math.max(0, bounds.height - (paper.height - y) / scale);
+  // Keep the cover inside the pocket to avoid a subpixel seam at its lower edge.
+  const bottomInset = (y: number) => Math.max(0, bounds.height - (paper.height - y - 2) / scale);
   return {
     scale,
     startY,

@@ -8,17 +8,29 @@
 .invitation-loading-spinner { animation: invitation-loading-spin 1s linear infinite; border: 2px solid currentColor; border-radius: 50%; border-right-color: transparent; height: 24px; width: 24px; }
 @keyframes invitation-loading-spin { to { transform: rotate(360deg); } }
 
-.invitation-entrance { --envelope-grain: repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0, rgba(255,255,255,.025) 1px, transparent 1px, transparent 4px), repeating-linear-gradient(90deg, rgba(0,0,0,.025) 0, rgba(0,0,0,.025) 1px, transparent 1px, transparent 5px); background: radial-gradient(ellipse at center, var(--envelope-base), var(--envelope-fold)); min-height: 100dvh; overflow: hidden; position: relative; }
+.invitation-entrance { --envelope-width: min(84vw, 560px, 80vh); --envelope-grain: repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0, rgba(255,255,255,.025) 1px, transparent 1px, transparent 4px), repeating-linear-gradient(90deg, rgba(0,0,0,.025) 0, rgba(0,0,0,.025) 1px, transparent 1px, transparent 5px); background: radial-gradient(ellipse at center, var(--envelope-base), var(--envelope-fold)); min-height: 100dvh; overflow: hidden; position: relative; }
 .invitation-envelope-button { background: transparent; border: 0; color: var(--envelope-ink); cursor: pointer; display: grid; font: inherit; min-height: 100dvh; overflow: hidden; padding: 32px; place-items: center; position: relative; text-align: center; width: 100%; }
 .invitation-envelope-button:focus-visible { outline: 3px solid var(--seal-base); outline-offset: -6px; }
+.invitation-envelope-heading { display: flex; flex-wrap: wrap; font-family: var(--font-editorial); font-size: clamp(32px, 7vw, 72px); font-weight: 600; gap: 0 .24em; justify-content: center; left: 16px; line-height: 1.05; overflow-wrap: anywhere; pointer-events: none; position: absolute; right: 16px; top: clamp(16px, 5vh, 48px); }
+.invitation-envelope-heading.is-medium { font-size: clamp(24px, 5.5vw, 52px); }
+.invitation-envelope-heading.is-long { font-size: clamp(18px, 4vw, 36px); }
+.invitation-envelope-heading > span { animation: invitation-heading-pop 700ms cubic-bezier(.16, 1.4, .4, 1) both; }
+@keyframes invitation-heading-pop { from { opacity: 0; transform: translateY(28px) scale(.5) rotate(-8deg); } to { opacity: 1; transform: translateY(0) scale(1) rotate(0); } }
+.invitation-envelope-hover-area { aspect-ratio: 1.55; left: 50%; position: absolute; top: 50%; transform: translate(-50%, -50%) translateY(15%); width: var(--envelope-width); }
 .invitation-envelope-scene { display: grid; inset: 0; overflow: hidden; place-items: center; pointer-events: none; position: absolute; }
-.invitation-envelope { aspect-ratio: 1.55; filter: drop-shadow(0 20px 24px rgba(0,0,0,.28)); perspective: 1200px; position: relative; transform: translateY(15%); width: min(84vw, 560px, 80vh); }
+.invitation-envelope-frame { aspect-ratio: 1.55; position: relative; transform: translateY(15%); width: var(--envelope-width); }
+.invitation-envelope { animation: invitation-envelope-jiggle 4s ease-in-out infinite; filter: drop-shadow(0 20px 24px rgba(0,0,0,.28)); height: 100%; perspective: 1200px; position: relative; transition: filter 220ms ease; width: 100%; }
+@media (hover: hover) {
+  .invitation-entrance:not(.is-opening) .invitation-envelope-scene.is-hovered .invitation-envelope { animation-duration: 1.8s; filter: drop-shadow(0 28px 30px rgba(0,0,0,.48)); }
+}
+@keyframes invitation-envelope-jiggle { 0%, 16%, 100% { transform: rotate(0); } 4% { transform: rotate(-3deg); } 8% { transform: rotate(3deg); } 12% { transform: rotate(-1.5deg); } }
+.invitation-entrance.is-opening .invitation-envelope { animation: none; }
 .invitation-envelope-back, .invitation-envelope-pocket, .invitation-envelope-flap, .invitation-envelope-open-flap { background-color: var(--envelope-base); background-image: var(--envelope-grain), linear-gradient(135deg, rgba(255,255,255,.12), rgba(0,0,0,.12)); position: absolute; }
 .invitation-envelope-back, .invitation-envelope-pocket, .invitation-envelope-flap { inset: 0; }
 .invitation-envelope-back { z-index: 1; }
 .invitation-envelope-open-flap { background-image: var(--envelope-grain), linear-gradient(135deg, rgba(255,255,255,.3), rgba(255,255,255,.05)); bottom: 100%; clip-path: polygon(0 100%, 50% 0, 100% 100%); height: 60%; opacity: 0; width: 100%; z-index: 0; }
 .invitation-envelope-card { box-shadow: 0 2px 12px rgba(0,0,0,.2); clip-path: inset(0 0 var(--cover-start-inset, 0px) 0); height: var(--cover-height, 0px); left: 0; overflow: hidden; position: absolute; top: 0; transform: translate(0, var(--cover-start-y)) scale(var(--cover-scale)); transform-origin: top left; visibility: hidden; width: var(--cover-width, 0px); z-index: 2; }
-.has-cover-geometry .invitation-envelope-card { visibility: visible; }
+.is-opening [data-cover-geometry] .invitation-envelope-card { visibility: visible; }
 .invitation-envelope-card .public-invitation { height: 100%; min-height: 0; }
 .invitation-envelope-card .public-invitation-hero { height: 100%; min-height: 0; }
 .invitation-envelope-card .public-invitation-hero :is(.public-invitation-date, h1, .public-invitation-message, a, .public-invitation-cover-media) { animation: none !important; }
@@ -30,9 +42,10 @@
 .invitation-envelope-edge::after { right: 0; transform: rotate(-37.8deg); transform-origin: right center; }
 .invitation-envelope-flap { background-color: var(--envelope-fold); clip-path: polygon(0 0, 100% 0, 50% 60%); transform-origin: center top; z-index: 4; }
 .invitation-envelope-seal { left: 50%; position: absolute; top: 58%; transform: translate(-50%, -50%); z-index: 5; }
-.invitation-envelope-seal .invitation-seal { font-size: clamp(18px, 3.5vw, 27px); height: clamp(56px, 14vw, 86px); width: clamp(56px, 14vw, 86px); }
-.invitation-seal { align-items: center; background: var(--seal-base); border: 3px double var(--seal-ink); border-radius: 46% 52% 47% 54%; box-shadow: 0 4px 12px rgba(0,0,0,.3), inset 0 0 0 5px rgba(255,255,255,.15); box-sizing: border-box; color: var(--seal-ink); display: flex; font-family: var(--font-editorial); font-size: clamp(24px, 5vw, 36px); height: 96px; justify-content: center; line-height: 1; overflow: hidden; padding: 8px; width: 96px; }
-.invitation-seal > span { overflow-wrap: anywhere; }
+.invitation-envelope-seal .invitation-seal { font-size: clamp(22px, 5vw, 36px); height: clamp(74px, 18vw, 108px); width: clamp(74px, 18vw, 108px); }
+.invitation-seal { align-items: center; background: var(--seal-base); border: 3px double var(--seal-ink); border-radius: 46% 52% 47% 54%; box-shadow: 0 4px 12px rgba(0,0,0,.3), inset 0 0 0 5px rgba(255,255,255,.15); box-sizing: border-box; color: var(--seal-ink); display: flex; font-family: var(--font-editorial); font-size: clamp(28px, 5vw, 38px); height: 104px; justify-content: center; line-height: 1; overflow: hidden; padding: 8px; width: 104px; }
+.invitation-seal-copy { align-items: center; display: flex; flex-direction: column; max-width: 100%; }
+.invitation-seal-text { display: block; white-space: nowrap; }
 .invitation-seal small { display: block; font-family: var(--font-primary); font-size: 8px; line-height: 1.2; margin-top: 3px; }
 .invitation-seal img { border-radius: 50%; height: 100%; object-fit: cover; width: 100%; }
 .invitation-envelope-prompt, .invitation-envelope-warning { bottom: max(42px, env(safe-area-inset-bottom)); font-size: 13px; font-weight: 700; left: 16px; letter-spacing: .12em; position: absolute; right: 16px; text-transform: uppercase; }
@@ -41,7 +54,7 @@
 .invitation-entrance.is-opening .invitation-envelope-open-flap { animation: invitation-open-flap-show 750ms ease-in-out forwards; }
 .invitation-entrance.is-opening .invitation-envelope-card { animation: invitation-card-reveal 3200ms cubic-bezier(.2, .7, .2, 1) forwards; }
 .invitation-entrance.is-opening .invitation-envelope-seal { opacity: 0; transform: translate(-50%, -50%) scale(.65); transition: opacity 300ms ease, transform 450ms ease; }
-.invitation-entrance.is-opening .invitation-envelope-prompt, .invitation-entrance.is-opening .invitation-envelope-warning { opacity: 0; }
+.invitation-entrance.is-opening .invitation-envelope-heading, .invitation-entrance.is-opening .invitation-envelope-prompt, .invitation-entrance.is-opening .invitation-envelope-warning { opacity: 0; }
 @keyframes invitation-flap-open { to { opacity: 0; transform: rotateX(90deg); } }
 @keyframes invitation-open-flap-show { 0%, 35% { opacity: 0; } 100% { opacity: 1; } }
 @keyframes invitation-card-reveal {
@@ -56,13 +69,20 @@
 .invitation-confetti > span:nth-child(3n + 1) { background: #e9c779; }
 @keyframes invitation-confetti-fall { from { opacity: 1; transform: translate(0, 0) rotate(0); } to { opacity: 0; transform: translate(var(--confetti-x), var(--confetti-y)) rotate(var(--confetti-rotate)); } }
 .website-seal-preview { align-items: center; background: var(--envelope-base); display: flex; justify-content: center; padding: 20px; }
+.invitation-entrance.is-preview { --envelope-width: min(78vw, 360px, 55vh); }
 .invitation-entrance.is-preview, .invitation-entrance.is-preview .invitation-envelope-button { min-height: min(60vh, 500px); }
-.invitation-entrance.is-preview .invitation-envelope { width: min(78vw, 360px, 55vh); }
 .modal-content.website-envelope-preview-modal { max-width: 500px; padding: 0; width: min(90vw, 500px); }
 .website-envelope-preview-close { background: #fffdf7; border: 0; color: #1d211c; font: inherit; padding: 12px; width: 100%; }
 @media (prefers-reduced-motion: reduce) {
   .invitation-loading-spinner { animation: none; }
   .invitation-envelope-flap, .invitation-envelope-open-flap, .invitation-envelope-card { animation: none !important; }
+  .invitation-envelope-heading > span, .invitation-envelope { animation: none; }
+  .invitation-envelope { transition: none; }
   .invitation-envelope-seal { transition: none; }
   .invitation-confetti { display: none; }
+}
+@media (max-height: 480px) {
+  .invitation-envelope-heading { font-size: clamp(22px, 6vh, 36px); top: 8px; }
+  .invitation-envelope-heading.is-medium { font-size: clamp(19px, 5vh, 30px); }
+  .invitation-envelope-heading.is-long { font-size: clamp(15px, 4.5vh, 23px); }
 }

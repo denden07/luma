@@ -2,15 +2,35 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { getPhotoUrl } from '../../services/dataService';
 import type { WebsiteDocument, WebsiteTemplateId } from '../../services/websiteService';
-import { invitationCoverGeometry } from '../../utils/invitationEntrance';
+import { invitationCoverGeometry, invitationEntranceHeading } from '../../utils/invitationEntrance';
 import { InvitationCoverPreview } from './InvitationDocument';
 import './InvitationEntrance.css';
 
 export const InvitationSeal = ({ text, imagePath }: { text: string; imagePath: string }) => {
   const [failedPath, setFailedPath] = useState('');
+  const sealRef = useRef<HTMLSpanElement>(null);
+  const textRef = useRef<HTMLSpanElement>(null);
   const showImage = Boolean(imagePath) && failedPath !== imagePath;
-  return <span className="invitation-seal">
-    {showImage ? <img src={getPhotoUrl(imagePath)} alt="" onError={() => setFailedPath(imagePath)} /> : <span>{text}{imagePath && <small>Image unavailable</small>}</span>}
+  useLayoutEffect(() => {
+    const seal = sealRef.current;
+    const label = textRef.current;
+    if (!seal || !label) return;
+    const fit = () => {
+      label.style.removeProperty('font-size');
+      const style = getComputedStyle(seal);
+      const available = seal.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - 2;
+      const width = label.scrollWidth;
+      if (available > 0 && width > available) label.style.fontSize = `${parseFloat(getComputedStyle(label).fontSize) * available / width}px`;
+    };
+    fit();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
+    observer?.observe(seal);
+    window.addEventListener('resize', fit);
+    document.fonts?.addEventListener('loadingdone', fit);
+    return () => { observer?.disconnect(); window.removeEventListener('resize', fit); document.fonts?.removeEventListener('loadingdone', fit); };
+  }, [text, showImage]);
+  return <span ref={sealRef} className="invitation-seal">
+    {showImage ? <img src={getPhotoUrl(imagePath)} alt="" onError={() => setFailedPath(imagePath)} /> : <span className="invitation-seal-copy"><span ref={textRef} className="invitation-seal-text">{text}</span>{imagePath && <small>Image unavailable</small>}</span>}
   </span>;
 };
 
@@ -34,10 +54,14 @@ export const InvitationEntrance = ({ document, eventName, text, imagePath, asset
   preview?: boolean;
 }) => {
   const [opening, setOpening] = useState(false);
+  const [hovering, setHovering] = useState(false);
   const timer = useRef<number | null>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
   const envelopeRef = useRef<HTMLDivElement>(null);
   const warningId = useId();
+  const headingId = useId();
+  const heading = invitationEntranceHeading(document);
+  const words = heading.split(/\s+/);
   useEffect(() => () => { if (timer.current !== null) window.clearTimeout(timer.current); }, []);
   useLayoutEffect(() => {
     const scene = sceneRef.current;
@@ -67,7 +91,7 @@ export const InvitationEntrance = ({ document, eventName, text, imagePath, asset
       scene.style.setProperty('--cover-raised-inset', `${geometry.raisedInset}px`);
       scene.style.setProperty('--cover-end-x', `${geometry.endX}px`);
       scene.style.setProperty('--cover-end-y', `${geometry.endY}px`);
-      scene.classList.add('has-cover-geometry');
+      scene.dataset.coverGeometry = 'true';
     };
     measure();
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
@@ -89,19 +113,25 @@ export const InvitationEntrance = ({ document, eventName, text, imagePath, asset
 
   const Container = preview ? 'div' : 'main';
   return <Container className={`invitation-entrance invitation-entrance-theme-${document.template_id} ${opening ? 'is-opening' : ''} ${preview ? 'is-preview' : ''}`}>
-    <button className="invitation-envelope-button" type="button" onClick={open} aria-label="Open invitation" aria-describedby={assetWarning ? warningId : undefined} autoFocus>
+    <button className="invitation-envelope-button" type="button" onClick={open} aria-label="Open invitation" aria-describedby={`${headingId}${assetWarning ? ` ${warningId}` : ''}`} autoFocus>
+      <span id={headingId} className={`invitation-envelope-heading ${heading.length > 35 ? 'is-long' : heading.length > 22 ? 'is-medium' : ''}`}>
+        {words.map((word, index) => <span key={index} style={{ animationDelay: `${Math.min(index, 8) * 90}ms` }}>{word}</span>)}
+      </span>
+      <span className="invitation-envelope-hover-area" aria-hidden="true" onPointerEnter={event => { if (event.pointerType === 'mouse') setHovering(true); }} onPointerLeave={() => setHovering(false)} />
       <span className="invitation-envelope-prompt">Tap anywhere to open</span>
       {assetWarning && <span id={warningId} className="invitation-envelope-warning">Some invitation assets could not be loaded. You can still open the invitation.</span>}
     </button>
-    <div className="invitation-envelope-scene" ref={sceneRef} aria-hidden="true" inert>
-      <div className="invitation-envelope" ref={envelopeRef}>
-        <div className="invitation-envelope-open-flap" />
-        <div className="invitation-envelope-back" />
-        <div className="invitation-envelope-card"><InvitationCoverPreview document={document} eventName={eventName} /></div>
-        <div className="invitation-envelope-pocket" />
-        <div className="invitation-envelope-edge" />
-        <div className="invitation-envelope-flap" />
-        <div className="invitation-envelope-seal"><InvitationSeal text={text} imagePath={imagePath} /></div>
+    <div className={`invitation-envelope-scene ${hovering ? 'is-hovered' : ''}`} ref={sceneRef} aria-hidden="true" inert>
+      <div className="invitation-envelope-frame" ref={envelopeRef}>
+        <div className="invitation-envelope">
+          <div className="invitation-envelope-open-flap" />
+          <div className="invitation-envelope-back" />
+          <div className="invitation-envelope-card"><InvitationCoverPreview document={document} eventName={eventName} /></div>
+          <div className="invitation-envelope-pocket" />
+          <div className="invitation-envelope-edge" />
+          <div className="invitation-envelope-flap" />
+          <div className="invitation-envelope-seal"><InvitationSeal text={text} imagePath={imagePath} /></div>
+        </div>
       </div>
     </div>
     {opening && <span className="invitation-confetti" aria-hidden="true">

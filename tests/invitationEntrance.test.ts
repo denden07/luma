@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
-import { invitationCoverGeometry, invitationEntranceAssetPaths, invitationEntranceFontRequests, invitationSeal } from '../src/utils/invitationEntrance';
+import { invitationCoverGeometry, invitationEntranceAssetPaths, invitationEntranceFontRequests, invitationEntranceHeading, invitationSeal } from '../src/utils/invitationEntrance';
 import { preloadInvitationAssets } from '../src/utils/preloadInvitationAssets';
 import type { WebsiteDocument } from '../src/services/websiteService';
 
@@ -30,6 +30,15 @@ test('seal defaults to initials and retains custom letters and selected images',
   assert.equal(invitationSeal(document, 'Alex Smith').text, 'A & S');
 });
 
+test('envelope heading uses its default or the host customization', () => {
+  const document = draft();
+  assert.equal(invitationEntranceHeading(document), 'You are invited');
+  document.sections[0].content.entrance_heading = '  Come celebrate with us  ';
+  assert.equal(invitationEntranceHeading(document), 'Come celebrate with us');
+  document.sections[0].content.entrance_heading = '   ';
+  assert.equal(invitationEntranceHeading(document), 'You are invited');
+});
+
 test('cover fills the envelope without distortion or showing below it', () => {
   for (const [bounds, paper] of [
     [{ width: 375, height: 667, left: 0, top: 0 }, { width: 315, height: 203, left: 30, top: 240 }],
@@ -37,8 +46,8 @@ test('cover fills the envelope without distortion or showing below it', () => {
   ]) {
     const geometry = invitationCoverGeometry(bounds, paper);
     assert.equal(bounds.width * geometry.scale, paper.width);
-    assert.ok(geometry.startY + (bounds.height - geometry.startInset) * geometry.scale <= paper.height + .001);
-    assert.ok(geometry.raisedY + (bounds.height - geometry.raisedInset) * geometry.scale <= paper.height + .001);
+    assert.ok(geometry.startY + (bounds.height - geometry.startInset) * geometry.scale <= paper.height - 2 + .001);
+    assert.ok(geometry.raisedY + (bounds.height - geometry.raisedInset) * geometry.scale <= paper.height - 2 + .001);
     assert.ok(geometry.raisedInset <= geometry.startInset);
     assert.equal(geometry.endX, bounds.left - paper.left);
     assert.equal(geometry.endY, bounds.top - paper.top);
