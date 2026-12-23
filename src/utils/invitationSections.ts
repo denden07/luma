@@ -28,6 +28,24 @@ export const invitationSectionLabel = (section: WebsiteSection): string => {
   return typeof title === 'string' && title.trim() ? title.trim() : sectionNames[section.type];
 };
 
+export const invitationAttire = (content: Record<string, unknown>) => {
+  const text = (field: string) => typeof content[field] === 'string' ? (content[field] as string).trim() : '';
+  const separate = content.attire_mode === 'separate';
+  return {
+    separate,
+    motif: separate ? '' : text('motif'),
+    male: separate ? text('male_attire') : '',
+    female: separate ? text('female_attire') : '',
+    note: text('color_note'),
+    colors: invitationColors(content),
+  };
+};
+
+export const hasInvitationAttire = (content: Record<string, unknown>): boolean => {
+  const attire = invitationAttire(content);
+  return Boolean(attire.motif || attire.male || attire.female || attire.note || attire.colors.length);
+};
+
 export const withLegacyInvitationSections = (document: WebsiteDocument): WebsiteDocument => {
   const details = document.sections.find(section => section.type === 'details');
   if (!details) return document;
@@ -55,11 +73,7 @@ export const visibleInvitationSections = (document: WebsiteDocument): WebsiteSec
     ...document.sections.filter(section => section.visible && section.type !== 'hero' && (
       section.type === 'countdown' ? typeof section.content.target_at === 'string' && countdownRemaining(section.content.target_at, 0) !== null :
       section.type === 'timeline' ? invitationTimeline(section.content).some(entry => entry.time.trim() || entry.title.trim() || entry.details?.trim()) :
-      section.type === 'attire' ? Boolean(
-        (typeof section.content.motif === 'string' && section.content.motif.trim()) ||
-        (typeof section.content.color_note === 'string' && section.content.color_note.trim()) ||
-        invitationColors(section.content).length
-      ) :
+      section.type === 'attire' ? hasInvitationAttire(section.content) :
       section.type === 'gifts' ? Boolean(typeof section.content.instructions === 'string' && section.content.instructions.trim()) :
       true
     )),

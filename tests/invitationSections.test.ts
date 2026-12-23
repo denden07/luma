@@ -52,6 +52,19 @@ test('optional invitation sections only appear in navigation when they contain g
   assert.deepEqual(visibleInvitationSections(detailsOnly).map(section => section.type), ['timeline']);
 });
 
+test('attire navigation follows the selected mode and ignores hidden or blank guidance', () => {
+  const section = { id: 'attire', type: 'attire' as const, visible: true, content: {
+    attire_mode: 'separate', motif: 'Garden formal', male_attire: 'Suit and tie', female_attire: '',
+  } };
+  assert.equal(visibleInvitationSections({ ...document, sections: [section] }).length, 1);
+  const blankSeparate = { ...section, content: { ...section.content, male_attire: '  ' } };
+  assert.equal(visibleInvitationSections({ ...document, sections: [blankSeparate] }).length, 0);
+  const together = { ...blankSeparate, content: { ...blankSeparate.content, attire_mode: 'together' } };
+  assert.equal(visibleInvitationSections({ ...document, sections: [together] }).length, 1);
+  const femaleOnly = { ...blankSeparate, content: { ...blankSeparate.content, female_attire: 'Formal dress' } };
+  assert.equal(visibleInvitationSections({ ...document, sections: [femaleOnly] }).length, 1);
+});
+
 test('previously published detail content renders as separate sections without changing the saved document', () => {
   const legacy: WebsiteDocument = {
     ...document,

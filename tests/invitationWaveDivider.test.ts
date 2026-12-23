@@ -36,3 +36,34 @@ test('published and preview invitations carry wave settings when sections move',
     await server.close();
   }
 });
+
+test('preview and published invitations render selected attire, reception and heading styles', async () => {
+  const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
+  try {
+    const { createWebsiteDraft } = await server.ssrLoadModule('/src/services/websiteService.ts');
+    const { default: InvitationDocument } = await server.ssrLoadModule('/src/screens/websiteBuilder/InvitationDocument.tsx');
+    const draft = createWebsiteDraft('A & B', '2030-01-03T02:03:00.000Z', 'modern');
+    draft.theme = { ...draft.theme, font_pair_id: 'cursive', section_font_id: 'classic' };
+    draft.sections = draft.sections.map((section: WebsiteSection) => section.type === 'attire'
+      ? { ...section, content: { ...section.content, motif: 'Garden formal', attire_mode: 'separate', male_attire: 'Suit and tie', female_attire: 'Formal dress' } }
+      : section.type === 'details' ? { ...section, content: { ...section.content, venue: 'The Hall', venue_time: '6 PM' } } : section);
+    for (const preview of [true, false]) {
+      const render = () => renderToStaticMarkup(createElement(InvitationDocument, { document: draft, eventName: 'A & B', preview }));
+      const html = render();
+      assert.match(html, /font-cursive section-font-classic/);
+      assert.match(html, /Male attire<\/h3><p>Suit and tie/);
+      assert.match(html, /Female attire<\/h3><p>Formal dress/);
+      assert.doesNotMatch(html, /Garden formal|public-attire-illustration/);
+      assert.match(html, /public-location-label">Reception<\/p>/);
+      assert.match(html, /The Hall/);
+      const attire = draft.sections.find((section: WebsiteSection) => section.type === 'attire');
+      attire.content.attire_mode = 'together';
+      const together = render();
+      assert.match(together, /Garden formal/);
+      assert.doesNotMatch(together, /Suit and tie|Formal dress/);
+      attire.content.attire_mode = 'separate';
+    }
+  } finally {
+    await server.close();
+  }
+});

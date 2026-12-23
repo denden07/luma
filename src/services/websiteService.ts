@@ -18,6 +18,7 @@ export interface WebsiteDocument {
   theme: {
     palette_id: string;
     font_pair_id: string;
+    section_font_id?: string;
   };
   sections: WebsiteSection[];
 }

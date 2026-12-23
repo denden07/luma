@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import type { AddressInfo } from 'node:net';
+import { test } from 'node:test';
+import express from 'express';
+import pool from '../db/index.js';
+import websitesRouter from '../routes/websites.js';
+
+test('website API accepts legacy and new heading styles and rejects invalid styles', async () => {
+  const app = express();
+  app.use(express.json(), websitesRouter);
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/event/website`;
+  const document = {
+    schema_version: 1,
+    template_id: 'garden',
+    theme: { palette_id: 'garden', font_pair_id: 'editorial' },
+    sections: [{ id: 'hero', type: 'hero', visible: true, content: {} }],
+  };
+  const save = async (theme: Record<string, unknown>) => {
+    const response = await fetch(url, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ host_code: '', document: { ...document, theme } }),
+    });
+    return response.status;
+  };
+  try {
+    assert.equal(await save(document.theme), 404);
+    assert.equal(await save({ ...document.theme, font_pair_id: 'cursive', section_font_id: 'classic' }), 404);
+    assert.equal(await save({ ...document.theme, section_font_id: 'cursive' }), 404);
+    assert.equal(await save({ ...document.theme, section_font_id: 'inherit' }), 404);
+    assert.equal(await save({ ...document.theme, section_font_id: 'invalid' }), 400);
+    assert.equal(await save({ ...document.theme, font_pair_id: 'invalid' }), 400);
+  } finally {
+    await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+    await pool.end();
+  }
+});

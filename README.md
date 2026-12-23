@@ -56,16 +56,18 @@ The builder offers three invitation looks: **Photo Letter** (botanical and
 photo-forward), **City Vow** (bold editorial), and **Sunday Heirloom** (warm
 and classic). Selection cards show each look; the live preview uses the same
 layout as the published invitation. Cover photos, palette, and heading style
-remain editable after choosing a look. Each template includes entrance and
+remain editable after choosing a look. Section headings can match the heading
+style or use a separate style; both controls offer cursive. Each template includes entrance and
 scroll motion, with ambient details where appropriate; motion is disabled
 when the visitor requests reduced motion.
-In **Event details**, edit the section title and enter the ceremony first, followed by the venue or
+In **Event details**, edit the section title and enter the ceremony first, followed by the
 reception; both locations support a map link. Separate **Timeline**, **Clothing
 motif & colors**, and **Gift instructions** sections let you add and reorder
 timeline events with a time, name, and optional details, pick and display up to six clothing palette colors with optional
 names (unnamed colors display as swatches without hex codes), and share
-gift preferences. A decorative clothing illustration appears automatically
-when the Attire section has content. Empty optional sections stay hidden until filled in, and
+gift preferences. Attire guidance can apply to all guests or specify male and
+female attire separately; switching modes retains the text entered in each.
+Empty optional sections stay hidden until filled in, and
 each section can be reordered or hidden from **Section order**.
 Timeline events and their center-line dots reveal one at a time as visitors
 scroll, with motion disabled when reduced motion is requested.

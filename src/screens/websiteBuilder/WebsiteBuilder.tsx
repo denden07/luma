@@ -259,7 +259,7 @@ const WebsiteBuilder = () => {
     markDirty();
   };
 
-  const updateTheme = (field: 'palette_id' | 'font_pair_id', value: string) => {
+  const updateTheme = (field: 'palette_id' | 'font_pair_id' | 'section_font_id', value: string) => {
     if (!document) return;
     setDocument({ ...document, theme: { ...document.theme, [field]: value } });
     markDirty();
@@ -673,13 +673,13 @@ const WebsiteBuilder = () => {
             <label htmlFor="invitation-ceremony-directions-url">Ceremony Google Maps link
               <input id="invitation-ceremony-directions-url" type="url" inputMode="url" value={contentText(details?.content, 'ceremony_directions_url')} onChange={(input) => updateSection(details?.id, 'ceremony_directions_url', input.target.value)} placeholder="https://maps.google.com/..." maxLength={500} />
             </label>
-            <label htmlFor="invitation-venue">Venue or reception place
+            <label htmlFor="invitation-venue">Reception place
               <input id="invitation-venue" value={contentText(details?.content, 'venue')} onChange={(input) => updateSection(details?.id, 'venue', input.target.value)} maxLength={160} />
             </label>
-            <label htmlFor="invitation-venue-time">Venue time
+            <label htmlFor="invitation-venue-time">Reception time
               <input id="invitation-venue-time" value={contentText(details?.content, 'venue_time')} onChange={(input) => updateSection(details?.id, 'venue_time', input.target.value)} maxLength={80} placeholder="e.g. Reception at 6:00 PM" />
             </label>
-            <label htmlFor="invitation-venue-directions-url">Venue Google Maps link
+            <label htmlFor="invitation-venue-directions-url">Reception Google Maps link
               <input id="invitation-venue-directions-url" type="url" inputMode="url" value={contentText(details?.content, 'venue_directions_url')} onChange={(input) => updateSection(details?.id, 'venue_directions_url', input.target.value)} placeholder="https://maps.google.com/..." maxLength={500} />
             </label>
           </fieldset>
@@ -713,9 +713,22 @@ const WebsiteBuilder = () => {
             <label htmlFor="invitation-attire-title">Section title
               <input id="invitation-attire-title" value={contentText(attire?.content, 'title')} onChange={input => updateSection(attire?.id, 'title', input.target.value)} maxLength={80} />
             </label>
-            <label htmlFor="invitation-attire-motif">Clothing motif or dress code
-              <input id="invitation-attire-motif" value={contentText(attire?.content, 'motif')} onChange={input => updateSection(attire?.id, 'motif', input.target.value)} maxLength={160} placeholder="e.g. Garden formal" />
+            <label htmlFor="invitation-attire-mode">Attire guidance
+              <select id="invitation-attire-mode" value={contentText(attire?.content, 'attire_mode') === 'separate' ? 'separate' : 'together'} onChange={input => updateSection(attire?.id, 'attire_mode', input.target.value)}>
+                <option value="together">All guests together</option>
+                <option value="separate">Separate male and female attire</option>
+              </select>
             </label>
+            {contentText(attire?.content, 'attire_mode') === 'separate' ? <>
+              <label htmlFor="invitation-attire-male">Male attire
+                <input id="invitation-attire-male" value={contentText(attire?.content, 'male_attire')} onChange={input => updateSection(attire?.id, 'male_attire', input.target.value)} maxLength={160} placeholder="e.g. Suit and tie" />
+              </label>
+              <label htmlFor="invitation-attire-female">Female attire
+                <input id="invitation-attire-female" value={contentText(attire?.content, 'female_attire')} onChange={input => updateSection(attire?.id, 'female_attire', input.target.value)} maxLength={160} placeholder="e.g. Formal dress" />
+              </label>
+            </> : <label htmlFor="invitation-attire-motif">Clothing motif or dress code
+              <input id="invitation-attire-motif" value={contentText(attire?.content, 'motif')} onChange={input => updateSection(attire?.id, 'motif', input.target.value)} maxLength={160} placeholder="e.g. Garden formal" />
+            </label>}
             <label htmlFor="invitation-attire-colors">Color guidance (optional)
               <input id="invitation-attire-colors" value={contentText(attire?.content, 'color_note')} onChange={input => updateSection(attire?.id, 'color_note', input.target.value)} maxLength={160} placeholder="e.g. Sage, cream, and blush" />
             </label>
@@ -750,7 +763,7 @@ const WebsiteBuilder = () => {
           </fieldset>
           <fieldset className="website-theme-controls">
             <legend>Style</legend>
-            <p>Choose a restrained color direction and heading style.</p>
+            <p>Choose a color palette and heading styles.</p>
             <span className="website-theme-label">Palette</span>
             <div className="website-palette-options" role="radiogroup" aria-label="Invitation color palette">
               {[
@@ -765,7 +778,18 @@ const WebsiteBuilder = () => {
                 { id: 'modern', name: 'Clean' },
                 { id: 'editorial', name: 'Editorial' },
                 { id: 'classic', name: 'Classic' },
+                { id: 'cursive', name: 'Cursive' },
               ].map(option => <button key={option.id} type="button" className={`font-option font-${option.id} ${document?.theme.font_pair_id === option.id ? 'selected' : ''}`} onClick={() => updateTheme('font_pair_id', option.id)} role="radio" aria-checked={document?.theme.font_pair_id === option.id}>{option.name}</button>)}
+            </div>
+            <span className="website-theme-label">Section heading style</span>
+            <div className="website-font-options" role="radiogroup" aria-label="Section heading style">
+              {[
+                { id: 'inherit', name: 'Match heading' },
+                { id: 'modern', name: 'Clean' },
+                { id: 'editorial', name: 'Editorial' },
+                { id: 'classic', name: 'Classic' },
+                { id: 'cursive', name: 'Cursive' },
+              ].map(option => <button key={option.id} type="button" className={`font-option font-${option.id} ${(document?.theme.section_font_id || 'inherit') === option.id ? 'selected' : ''}`} onClick={() => updateTheme('section_font_id', option.id)} role="radio" aria-checked={(document?.theme.section_font_id || 'inherit') === option.id}>{option.name}</button>)}
             </div>
           </fieldset>
           <fieldset className="website-section-manager">

@@ -29,7 +29,7 @@ test('production build routes bundled and content-versioned public images to R2'
     const scripts = await Promise.all(names.filter(name => name.endsWith('.js')).map(name => readFile(join(assets, name), 'utf8')));
     const js = scripts.join('\n');
     assert.ok(js.includes(defaultImage));
-    for (const name of ['attire-illustration-', 'example-filter-photo-', 'youre_in_camera-']) {
+    for (const name of ['example-filter-photo-', 'youre_in_camera-']) {
       assert.ok(js.includes(`${base}/assets/${name}`), `Missing R2 URL for ${name}`);
     }
   } finally {

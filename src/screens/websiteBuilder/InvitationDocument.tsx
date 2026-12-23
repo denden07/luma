@@ -3,12 +3,10 @@ import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, CircleAlert, MapPinned, X } from 'lucide-react';
 import { getPhotoUrl } from '../../services/dataService';
 import type { WebsiteDocument } from '../../services/websiteService';
-import { invitationSectionId, invitationWaveDivider, withLegacyInvitationSections } from '../../utils/invitationSections';
+import { hasInvitationAttire, invitationAttire, invitationSectionId, invitationWaveDivider, withLegacyInvitationSections } from '../../utils/invitationSections';
 import { invitationTimeline } from '../../utils/invitationTimeline';
 import type { TimelineEntry } from '../../utils/invitationTimeline';
-import { invitationColors } from '../../utils/invitationColors';
 import { countdownRemaining } from '../../utils/invitationCountdown';
-import attireIllustration from '../../assets/images/attire-illustration.svg';
 import { submitPublicGroupRsvp, submitPublicGuestRsvp, submitPublicRsvpLookup } from '../../services/rsvpService';
 import type { CompanionChoice, PublicGuestMatch, ReservedSeatChoice, RsvpStatus } from '../../services/rsvpService';
 import { downloadRsvpReceiptPdf, prepareRsvpReceiptPdf, rsvpAttendingGuests, rsvpNameWithSeating, rsvpStatusLabel } from '../../utils/rsvpReceiptPdf';
@@ -418,7 +416,7 @@ const InvitationDocument = ({ document, eventName, eventId, dietaryEnabled = tru
   const coverPosition = contentText(heroContent, 'cover_position') || 'center';
 
   return (
-    <div key={`${document.template_id}-${document.theme.palette_id}-${document.theme.font_pair_id}`} className={`public-invitation public-invitation-${document.template_id} palette-${document.theme.palette_id} font-${document.theme.font_pair_id} ${preview ? 'invitation-document-preview' : ''}`}>
+    <div key={`${document.template_id}-${document.theme.palette_id}-${document.theme.font_pair_id}`} className={`public-invitation public-invitation-${document.template_id} palette-${document.theme.palette_id} font-${document.theme.font_pair_id} section-font-${document.theme.section_font_id || 'inherit'} ${preview ? 'invitation-document-preview' : ''}`}>
       {hero?.visible && <section id={invitationSectionId(hero)} tabIndex={-1} className={`public-invitation-hero ${coverPhotoUrl ? 'has-cover' : ''}`}>
         {coverPhotoUrl && <img className="public-invitation-cover-media" src={coverPhotoUrl} alt="" style={{ objectPosition: coverPosition }} />}
         <span className="public-invitation-ornament" aria-hidden="true" />
@@ -448,7 +446,7 @@ const InvitationDocument = ({ document, eventName, eventId, dietaryEnabled = tru
           const ceremonyDirections = safeDirectionsUrl(contentText(section.content, 'ceremony_directions_url'));
           const locations = [
             { label: 'Ceremony', place: ceremonyPlace, time: contentText(section.content, 'ceremony_time'), directions: ceremonyDirections },
-            { label: 'Venue', place: venue, time: contentText(section.content, 'venue_time'), directions: venueDirections },
+            { label: 'Reception', place: venue, time: contentText(section.content, 'venue_time'), directions: venueDirections },
           ].filter(location => location.place || location.time);
           return <section className={`public-invitation-section public-invitation-details${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id}>
             <p className="public-invitation-section-kicker">{contentText(section.content, 'title')}</p>
@@ -470,14 +468,15 @@ const InvitationDocument = ({ document, eventName, eventId, dietaryEnabled = tru
           return <InvitationTimeline key={section.id} id={invitationSectionId(section)} title={contentText(section.content, 'title')} entries={entries} waveDivider={invitationWaveDivider(section)} />;
         }
         if (section.type === 'attire') {
-          const motif = contentText(section.content, 'motif');
-          const note = contentText(section.content, 'color_note');
-          const colors = invitationColors(section.content);
-          if (!motif.trim() && !note.trim() && colors.length === 0) return null;
+          const { motif, male, female, note, colors } = invitationAttire(section.content);
+          if (!hasInvitationAttire(section.content)) return null;
           return <section className={`public-invitation-section public-invitation-attire${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id}>
             <p className="public-invitation-section-kicker">{contentText(section.content, 'title')}</p>
-            <span className="public-attire-illustration" aria-hidden="true" style={{ maskImage: `url("${attireIllustration}")` }} />
             {motif && <p className="public-attire-motif">{motif}</p>}
+            {(male || female) && <div className="public-attire-types">
+              {male && <div><h3>Male attire</h3><p>{male}</p></div>}
+              {female && <div><h3>Female attire</h3><p>{female}</p></div>}
+            </div>}
             {note && <p>{note}</p>}
             {colors.length > 0 && <div className="public-attire-palette" aria-label="Clothing color palette">{colors.map((color, index) => <div key={index}><span style={{ backgroundColor: color.hex }} role="img" aria-label={color.name.trim() || `Clothing color ${index + 1}`} />{color.name.trim() && <small>{color.name.trim()}</small>}</div>)}</div>}
           </section>;
