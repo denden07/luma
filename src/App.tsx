@@ -28,7 +28,6 @@ import ErrorBoundary from './components/ErrorBoundary';
 import ErrorPopup from './components/ErrorPopup';
 import CopySuccessPopup from './components/CopySuccessPopup';
 import CopyrightFooter from './components/CopyrightFooter';
-import InAppBrowserGate from './components/InAppBrowserGate';
 import CameraNotes from './components/CameraNotes';
 import logo from './assets/madetogetherlogo-transparent.png';
 import { getParticipant, createParticipant, updatePhotosRemaining, saveParticipant } from './utils/participant';
@@ -399,7 +398,7 @@ function AppRoutes() {
         ) */}
         
         <Routes>
-          <Route path="/e/:eventToken/*" element={<InAppBrowserGate><EventRoute /></InAppBrowserGate>} />
+          <Route path="/e/:eventToken/*" element={<EventRoute />} />
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/admin" element={<ProtectedAdminRoute><AdminDashboard /></ProtectedAdminRoute>} />
           <Route element={<HostPage />}>
@@ -432,9 +431,9 @@ function AppRoutes() {
             <Route path="seating" element={<SeatingPlan />} />
           </Route>
           </Route>
-          <Route path="/rsvp/:token" element={<InAppBrowserGate><PrivateRsvp /></InAppBrowserGate>} />
+          <Route path="/rsvp/:token" element={<PrivateRsvp />} />
           <Route path="/" element={<Navigate to="/host/login" replace />} />
-          <Route path="/:slug" element={<InAppBrowserGate><PublicInvitation /></InAppBrowserGate>} />
+          <Route path="/:slug" element={<PublicInvitation />} />
         </Routes>
     </>
   );

@@ -83,10 +83,7 @@ is closed. Before a scheduled camera opens, the host can use **Edit camera sched
 on its dashboard. The new opening time must be in the future and before any
 existing closing time. Changing it does not change the event date or published
 invitation. Guests waiting for the camera refresh its schedule periodically,
-when the opening time arrives, or when they return to the page. Visitors using
-detected social-media or embedded browsers are prompted to open the camera,
-invitation, or private RSVP link in their regular browser. Detection is
-best-effort; visitors can copy the link or continue in the current app.
+when the opening time arrives, or when they return to the page.
 
 The guest camera requests continuous autofocus when the browser and camera
 support it. This cannot prevent motion blur; good lighting and holding still
