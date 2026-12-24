@@ -7,6 +7,7 @@ import { FILTERS, getFilter, isFilterId, type FilterId } from '../utils/filters'
 import { copyTextToClipboard } from '../utils/clipboard';
 import { getHostCode } from '../utils/hostAuth';
 import Modal from '../components/Modal';
+import HostCode from '../components/HostCode';
 import { showErrorPopup } from '../components/ErrorPopup';
 import filterPreviewImage from '../assets/images/pwa_camera_assets/example-filter-photo.jpg';
 import './HostDashboard.css';
@@ -201,18 +202,6 @@ const HostDashboard: React.FC = () => {
     }
   };
 
-  const copyHostCode = async () => {
-    const hostCode = getHostCode();
-    if (!hostCode) return;
-    try {
-      await copyTextToClipboard(hostCode);
-      setIsCopySuccessOpen(true);
-    } catch (copyError) {
-      console.error('Could not copy host code:', copyError);
-      showErrorPopup('Could not copy the host code. Please try again.');
-    }
-  };
-
   const downloadQrCode = async () => {
     const canvas = qrModalCanvasRef.current ?? qrCanvasRef.current;
     if (!canvas) return;
@@ -384,7 +373,7 @@ const HostDashboard: React.FC = () => {
           </button>
         </div>
         <p className="event-name editorial">{eventName || 'Loading...'}</p>
-        {getHostCode() && <button className="host-code-button" type="button" onClick={copyHostCode} title="Copy host code">Host code: {getHostCode()}</button>}
+        <HostCode />
         
         {error && (
           <div className="error-banner">
@@ -466,10 +455,6 @@ const HostDashboard: React.FC = () => {
                 {eventDetails?.start_time ? 'Edit camera schedule & filter' : 'Set up camera schedule & filter'}
               </button>
             )}
-            {eventDetails?.package_type !== 'camera' && <button className="dashboard-games-link" type="button" onClick={() => navigate(`/host/dashboard/${eventId}/games`)}>
-              <span><strong>Games &amp; name picker</strong><small>Spin a wheel or pick a name at random</small></span>
-              <span aria-hidden="true">→</span>
-            </button>}
           </>
         )}
       </div>

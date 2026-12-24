@@ -67,6 +67,9 @@ events have no invitation tools or games. The bundle includes both. Existing
 events and manually generated host codes keep their previous behavior. Guests
 of purchased camera events need a connection to register their name so the
 purchased guest limit can be checked; they can then use the camera as before.
+My Events shows each event's package and its available actions. Host codes are
+hidden by default on My Events and the photo dashboard; use the eye control to
+show or hide the code, or the copy control to copy it.
 
 Run `npm run db:migrate` before deploying this feature, including on an existing
 database. Package ordering and enforcement require the Express API data provider

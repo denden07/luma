@@ -1,0 +1,6 @@
+.host-code-control { display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .4rem .3rem .7rem; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-soft-black); color: var(--color-off-white); font: 600 .85rem 'Courier New', monospace; letter-spacing: .06em; }
+.host-code-control span { white-space: nowrap; }
+.host-code-control button { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 5px; background: transparent; color: var(--color-warm-gray); }
+.host-code-control button:hover { background: #292824; color: var(--color-off-white); }
+.host-code-control button:focus-visible { outline: 2px solid var(--color-film-yellow); outline-offset: 1px; }
+.host-dashboard .host-code-control { display: flex; width: fit-content; margin: -12px auto 18px; }

@@ -143,7 +143,7 @@ export default function HostGames() {
   return (
     <main className="host-games">
       <div className="host-games-inner">
-        <button type="button" className="games-back" onClick={() => navigate(`/host/dashboard/${eventId}`)}>← Back to dashboard</button>
+        <button type="button" className="games-back" onClick={() => navigate('/host')}>← Back to my events</button>
         <header className="games-heading">
           <p>LET'S PLAY</p>
           <h1>Games &amp; name picker</h1>

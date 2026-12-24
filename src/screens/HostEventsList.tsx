@@ -1,13 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LayoutTemplate } from 'lucide-react';
+import { Dices, Images, LayoutTemplate } from 'lucide-react';
 import { getEventsByHostCode } from '../services/dataService';
 import { getHostCode, clearHostCode } from '../utils/hostAuth';
-import { copyTextToClipboard } from '../utils/clipboard';
 import type { Event } from '../services/dataService';
 import { showErrorPopup } from '../components/ErrorPopup';
-import { showCopySuccessPopup } from '../components/CopySuccessPopup';
-import { getEntitlements, type Entitlements } from '../services/orderService';
+import { getEntitlements, packageLabel, type Entitlements } from '../services/orderService';
+import HostCode from '../components/HostCode';
 import './HostEventsList.css';
 
 const HostEventsList: React.FC = () => {
@@ -56,22 +55,9 @@ const HostEventsList: React.FC = () => {
   };
 
   const handleLogout = () => {
-    const hostCode = getHostCode();
-    if (confirm(`Logout from host code ${hostCode}? Make sure you have saved your code!`)) {
+    if (confirm('Logout? Make sure you have saved your host code!')) {
       clearHostCode();
       navigate('/host/login');
-    }
-  };
-
-  const copyHostCode = async () => {
-    const hostCode = getHostCode();
-    if (!hostCode) return;
-    try {
-      await copyTextToClipboard(hostCode);
-      showCopySuccessPopup('Your host code is ready to paste.');
-    } catch (copyError) {
-      console.error('[HostEventsList] Could not copy host code:', copyError);
-      showErrorPopup('Could not copy host code. Please try again.');
     }
   };
 
@@ -82,9 +68,7 @@ const HostEventsList: React.FC = () => {
       <div className="events-header">
         <div className="header-left">
           <h1 className="handwritten">My Events</h1>
-          <button className="host-code-badge" type="button" onClick={copyHostCode} title="Copy host code">
-            Code: {getHostCode()}
-          </button>
+          <HostCode />
         </div>
         <div className="header-right">
           <button 
@@ -135,6 +119,7 @@ const HostEventsList: React.FC = () => {
                 <div className="event-card-header">
                   <h3 className="event-card-name">{event.name}</h3>
                   <span className="event-date">{formatDate(event.date)}</span>
+                  <span className="event-package-label">{event.package_type ? packageLabel(event.package_type) : 'Standard event'}</span>
                 </div>
                 <div className="event-card-footer">
                   <div className="event-limits-preview">
@@ -143,12 +128,14 @@ const HostEventsList: React.FC = () => {
                   <div className="event-card-actions">
                     {event.package_type !== 'website' && <button
                       className="view-dashboard-button"
+                      type="button"
+                      aria-label={`View photos for ${event.name}`}
                       onClick={(e) => {
                         e.stopPropagation();
                         navigate(`/host/dashboard/${event.id}`);
                       }}
                     >
-                      View Dashboard →
+                      <Images size={17} aria-hidden="true" /> View photos
                     </button>}
                     {event.package_type !== 'camera' && <button
                       className="manage-invitation-button"
@@ -161,7 +148,7 @@ const HostEventsList: React.FC = () => {
                     >
                       <LayoutTemplate size={17} aria-hidden="true" /> Manage invitation
                     </button>}
-                    {event.package_type === 'website' && <button className="view-dashboard-button" type="button" onClick={e => { e.stopPropagation(); navigate(`/host/dashboard/${event.id}/games`); }}>Games &amp; name picker</button>}
+                    {event.package_type !== 'camera' && <button className="view-dashboard-button" type="button" aria-label={`Games and name picker for ${event.name}`} onClick={e => { e.stopPropagation(); navigate(`/host/dashboard/${event.id}/games`); }}><Dices size={17} aria-hidden="true" /> Games &amp; name picker</button>}
                   </div>
                 </div>
               </div>

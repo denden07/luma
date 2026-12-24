@@ -33,22 +33,6 @@
   margin: 0;
 }
 
-.host-code-badge {
-  background: rgba(255, 255, 255, 0.2);
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  color: white;
-  padding: 0.5rem 1rem;
-  border-radius: 8px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  font-family: 'Courier New', monospace;
-  letter-spacing: 0.1em;
-}
-
-.host-code-badge:hover {
-  background: rgba(255, 255, 255, 0.3);
-}
-
 .create-new-button,
 .logout-button {
   padding: 0.875rem 1.5rem;
@@ -255,11 +239,6 @@
     font-size: 2rem;
   }
 
-  .host-code-badge {
-    font-size: 0.8rem;
-    padding: 0.4rem 0.8rem;
-  }
-
   .events-grid {
     grid-template-columns: 1fr;
   }
@@ -277,8 +256,7 @@
 /* Host camera palette */
 .host-events-list { background: var(--color-charcoal); }
 .events-header h1 { color: var(--color-film-yellow); }
-.host-code-badge, .loading-state, .error-state, .empty-state, .event-card { background: var(--color-soft-black); border: 1px solid var(--color-border); color: var(--color-off-white); border-radius: 8px; }
-.host-code-badge { color: var(--color-off-white); }
+.loading-state, .error-state, .empty-state, .event-card { background: var(--color-soft-black); border: 1px solid var(--color-border); color: var(--color-off-white); border-radius: 8px; }
 .create-new-button, .retry-button, .host-events-list .primary-button { background: var(--color-film-yellow); color: var(--color-charcoal); }
 .logout-button { background: transparent; border: 1px solid var(--color-border); color: var(--color-off-white); }
 .logout-button:hover { background: #292824; }
@@ -287,10 +265,13 @@
 .error-state p, .empty-state p, .event-info { color: var(--color-warm-gray); }
 .event-card-header { border-color: var(--color-border); }
 .event-date { color: var(--color-film-yellow); }
+.event-package-label { display: block; width: fit-content; margin-top: .75rem; padding: .3rem .55rem; border: 1px solid var(--color-border); border-radius: 5px; color: var(--color-warm-gray); font-size: .75rem; font-weight: 700; }
+.event-card-footer { flex-direction: column; align-items: stretch; }
+.event-limits-preview { display: flex; flex-wrap: wrap; gap: .35rem 1rem; }
 .view-dashboard-button { background: transparent; color: var(--color-film-yellow); border: 1px solid var(--color-film-yellow); }
 .view-dashboard-button:hover { background: rgba(231, 185, 60, 0.12); }
-.event-card-actions { display: grid; gap: 8px; width: min(100%, 210px); }
-.event-card-actions button { align-items: center; display: inline-flex; justify-content: center; min-height: 42px; width: 100%; }
+.event-card-actions { display: grid; gap: 8px; width: 100%; }
+.event-card-actions button { align-items: center; display: inline-flex; gap: 8px; justify-content: center; min-height: 42px; width: 100%; }
 .manage-invitation-button { background: var(--color-film-yellow); border: 1px solid var(--color-film-yellow); border-radius: 8px; color: var(--color-charcoal); cursor: pointer; font: inherit; font-size: .9rem; font-weight: 700; gap: 8px; padding: .625rem 1rem; }
 .manage-invitation-button:hover { filter: brightness(1.08); }
 @media (max-width: 768px) { .event-card-actions { width: 100%; } }
