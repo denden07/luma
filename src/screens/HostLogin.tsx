@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { loginHost } from '../services/dataService';
 import { saveHostCode } from '../utils/hostAuth';
 import { showErrorPopup } from '../components/ErrorPopup';
+import logo from '../assets/madetogetherlogo-transparent.png';
 import './HostLogin.css';
 
 const HostLogin: React.FC = () => {
@@ -43,48 +44,60 @@ const HostLogin: React.FC = () => {
 
   return (
     <div className="host-login">
-      <div className="login-container">
-        <h1 className="handwritten">Host Login</h1>
-        <p className="login-subtitle">
-          Enter your host code to manage your events
-        </p>
-
-        <form onSubmit={handleLogin} className="login-form">
-          <div className="form-group">
-            <label htmlFor="hostCode">Host Code</label>
-            <input
-              type="text"
-              id="hostCode"
-              value={code}
-              onChange={(e) => setCode(e.target.value.toUpperCase())}
-              placeholder="Enter 6-character code"
-              maxLength={6}
-              required
-              disabled={isLoading}
-              autoComplete="off"
-              className="code-input"
-            />
-            <small>Enter the six-character code provided by your administrator.</small>
-          </div>
-
-          <div className="form-actions">
-            <button 
-              type="submit" 
-              className="primary-button"
-              disabled={isLoading || code.length !== 6}
-            >
-              {isLoading ? 'Logging in...' : 'Login'}
-            </button>
-          </div>
-        </form>
-
-        <div className="help-section">
-          <h3>What's a Host Code?</h3>
-          <p>
-            Your host code is a unique 6-character ID that lets you access and manage
-            your events. Save it securely - you'll need it every time you want to view
-            your event dashboards.
+      <div className="login-layout">
+        <section className="login-intro" aria-label="Made Together">
+          <img className="login-logo" src={logo} alt="made together - Our moments. Our story." />
+          <h1>Make space for the memories that matter.</h1>
+          <p>Everything you need to bring your celebration together, in one place.</p>
+        </section>
+        <div className="login-container">
+          <p className="login-card-eyebrow">WELCOME BACK</p>
+          <h2>Host login</h2>
+          <p className="login-subtitle">
+            Enter your host code to manage your events.
           </p>
+
+          <form onSubmit={handleLogin} className="login-form">
+            <div className="form-group">
+              <label htmlFor="hostCode">Host code</label>
+              <input
+                type="text"
+                id="hostCode"
+                value={code}
+                onChange={(e) => setCode(e.target.value.toUpperCase())}
+                placeholder="Enter 6-character code"
+                maxLength={6}
+                required
+                disabled={isLoading}
+                autoComplete="off"
+                className="code-input"
+              />
+              <small>Enter the six-character code provided by your administrator.</small>
+            </div>
+
+            <div className="form-actions">
+              <button
+                type="submit"
+                className="primary-button"
+                disabled={isLoading || code.length !== 6}
+              >
+                {isLoading ? 'Logging in...' : 'Continue to my events'}
+              </button>
+            </div>
+          </form>
+
+          <div className="login-packages">
+            <p>Planning something special?</p>
+            <Link to="/host/packages">Explore packages</Link>
+          </div>
+
+          <div className="help-section">
+            <h3>What's a host code?</h3>
+            <p>
+              Your host code gives you access to your events. Keep it somewhere safe
+              so you can return to your dashboard whenever you need it.
+            </p>
+          </div>
         </div>
       </div>
     </div>

@@ -13,6 +13,7 @@ import HostGames from './screens/HostGames';
 import EventCreation from './screens/EventCreation';
 import HostEventsList from './screens/HostEventsList';
 import HostLogin from './screens/HostLogin';
+import Packages from './screens/Packages';
 import AdminLogin from './screens/AdminLogin';
 import AdminDashboard from './screens/AdminDashboard';
 import WebsiteBuilder from './screens/websiteBuilder/WebsiteBuilder';
@@ -344,6 +345,7 @@ function AppRoutes() {
           <Route path="/admin" element={<ProtectedAdminRoute><AdminDashboard /></ProtectedAdminRoute>} />
           <Route element={<HostPage />}>
           <Route path="/host/login" element={<HostLogin />} />
+          <Route path="/host/packages" element={<Packages />} />
           <Route path="/host" element={
             <ProtectedHostRoute>
               <HostEventsList />

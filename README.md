@@ -38,6 +38,12 @@ The PWA is available at `https://localhost:5173` and the API at
 Run `npm run db:migrate` before the API for a new database. Use `npm run dev` or
 `npm run dev:server` when only one process is needed.
 
+## Package pricing
+
+The host login links to `/host/packages`, which lists the packages and estimates
+camera-only pricing from guests multiplied by photos per guest. Capacities above
+2,000 require a custom quote. This page does not yet accept orders or payments.
+
 ## Camera settings
 
 Before a scheduled camera opens, the host can use **Edit camera schedule & filter**
