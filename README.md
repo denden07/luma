@@ -86,6 +86,10 @@ invitation. Guests waiting for the camera refresh its schedule periodically,
 when the opening time arrives, or when they return to the page. Messenger visitors are prompted to open
 the camera, invitation, or private RSVP link in their regular browser.
 
+The guest camera requests continuous autofocus when the browser and camera
+support it. This cannot prevent motion blur; good lighting and holding still
+briefly when taking a photo can help.
+
 ## Seating plan
 
 From an event card on **My Events** (`/host`), open **Manage invitation** beneath

@@ -4,6 +4,60 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { createServer } from 'vite';
+import { applyCameraControls, enableContinuousAutofocus } from '../src/utils/cameraControls';
+
+test('continuous autofocus is enabled only when the camera supports it', async () => {
+  const applied: MediaTrackConstraints[] = [];
+  const track = {
+    getCapabilities: () => ({ focusMode: ['manual', 'continuous'] }),
+    getConstraints: () => ({ width: { ideal: 1440 } }),
+    applyConstraints: async (constraints?: MediaTrackConstraints) => { if (constraints) applied.push(constraints); },
+  };
+  await enableContinuousAutofocus(track);
+  assert.deepEqual(applied, [{ width: { ideal: 1440 }, advanced: [{ focusMode: 'continuous' }] }]);
+
+  await enableContinuousAutofocus({ ...track, getCapabilities: () => ({ focusMode: ['manual'] }) });
+  assert.equal(applied.length, 1);
+});
+
+test('camera control changes retain autofocus, zoom and torch without stale values', async () => {
+  let constraints: MediaTrackConstraints = { width: { ideal: 1440 } };
+  const track = {
+    getCapabilities: () => ({ focusMode: ['continuous'] }),
+    getConstraints: () => constraints,
+    applyConstraints: async (next?: MediaTrackConstraints) => {
+      await new Promise(resolve => setTimeout(resolve, 1));
+      constraints = next ?? {};
+    },
+  };
+  await enableContinuousAutofocus(track);
+  await Promise.all([
+    applyCameraControls(track, { zoom: 2 }),
+    applyCameraControls(track, { torch: true }),
+  ]);
+  await applyCameraControls(track, { torch: false });
+  assert.deepEqual(constraints, {
+    width: { ideal: 1440 },
+    advanced: [{ focusMode: 'continuous' }, { zoom: 2 }, { torch: false }],
+  });
+});
+
+test('autofocus failure is logged and does not prevent later camera controls', async (context) => {
+  const warning = context.mock.method(console, 'warn', () => {});
+  let attempts = 0;
+  const track = {
+    getCapabilities: () => ({ focusMode: ['continuous'] }),
+    getConstraints: () => ({}),
+    applyConstraints: async () => {
+      attempts++;
+      if (attempts === 1) throw new Error('Focus unavailable');
+    },
+  };
+  await enableContinuousAutofocus(track);
+  assert.equal(warning.mock.callCount(), 1);
+  await applyCameraControls(track, { zoom: 2 });
+  assert.equal(attempts, 2);
+});
 
 test('camera landing shows branding, event details and a camera action', async () => {
   const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });

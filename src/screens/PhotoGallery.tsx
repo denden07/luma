@@ -360,9 +360,13 @@ const PhotoGallery: React.FC<PhotoGalleryProps> = ({ eventToken, onPhotoDeleted 
         isOpen={!!selectedPhoto} 
         onClose={() => setSelectedPhoto(null)}
         className="polaroid-modal"
+        ariaLabel="Photo preview"
       >
         {selectedPhoto && (
           <div className="guest-photo-viewer" onTouchStart={handleViewerTouchStart} onTouchEnd={handleViewerTouchEnd}>
+            <button type="button" className="guest-photo-close" onClick={() => setSelectedPhoto(null)} aria-label="Close photo preview">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+            </button>
             <button
               className="photo-navigation-button previous"
               onClick={() => showAdjacentPhoto(-1)}

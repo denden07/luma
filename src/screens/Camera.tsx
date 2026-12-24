@@ -4,6 +4,7 @@ import { SwitchCamera } from 'lucide-react';
 import { savePhoto, getEventPhotos, generateUUID } from '../utils/indexedDBStorage';
 import { getParticipant } from '../utils/participant';
 import { createFilteredPhotoBlob, getFilter, type FilterId } from '../utils/filters';
+import { applyCameraControls, enableContinuousAutofocus } from '../utils/cameraControls';
 import { showErrorPopup } from '../components/ErrorPopup';
 import brandLogo from '../assets/madetogetherlogo-transparent.png';
 import './Camera.css';
@@ -425,18 +426,12 @@ const Camera: React.FC<CameraProps> = ({ shotsLeft, onCapture, filterId }) => {
             
             // Only reset if 1x is in range
             if (minZoom <= 1 && maxZoom >= 1) {
-              await track.applyConstraints({
-                // @ts-ignore
-                advanced: [{ zoom: 1 }]
-              });
+              await applyCameraControls(track, { zoom: 1 });
               setZoom(1); // Update state as well
               console.log('[startCamera] ✅ Android zoom reset to 1x (range: ' + minZoom + '-' + maxZoom + ')');
             } else {
               console.log('[startCamera] ⚠️ 1x not in zoom range, using minZoom:', minZoom);
-              await track.applyConstraints({
-                // @ts-ignore
-                advanced: [{ zoom: minZoom }]
-              });
+              await applyCameraControls(track, { zoom: minZoom });
               setZoom(minZoom);
             }
           } catch (e) {
@@ -457,10 +452,7 @@ const Camera: React.FC<CameraProps> = ({ shotsLeft, onCapture, filterId }) => {
             const maxZoom = capabilities.zoom.max || 1;
             const clampedZoom = Math.max(minZoom, Math.min(maxZoom, zoom));
             
-            await track.applyConstraints({
-              // @ts-ignore
-              advanced: [{ zoom: clampedZoom }]
-            });
+            await applyCameraControls(track, { zoom: clampedZoom });
             console.log('[startCamera] ✅ Zoom applied:', clampedZoom);
           } catch (e) {
             console.log('[startCamera] ❌ Zoom not supported on this camera:', e);
@@ -478,10 +470,7 @@ const Camera: React.FC<CameraProps> = ({ shotsLeft, onCapture, filterId }) => {
         
         if (capabilities.torch) {
           try {
-            await track.applyConstraints({
-              // @ts-ignore - torch is not in TypeScript types yet
-              advanced: [{ torch: true }]
-            });
+            await applyCameraControls(track, { torch: true });
             console.log('[startCamera] ✅ Torch applied');
           } catch (e) {
             console.log('[startCamera] ❌ Torch not supported on this camera:', e);
@@ -493,6 +482,8 @@ const Camera: React.FC<CameraProps> = ({ shotsLeft, onCapture, filterId }) => {
         }
       }
       
+      if (track) await enableContinuousAutofocus(track);
+
       // Set permission state to granted (after streamVersion is set)
       // This will trigger the useEffect that attaches the stream to the video element
       console.log('[startCamera] Setting permission state to granted');
@@ -699,12 +690,9 @@ const Camera: React.FC<CameraProps> = ({ shotsLeft, onCapture, filterId }) => {
       
       if (capabilities.torch) {
         try {
-          await track.applyConstraints({
-            // @ts-ignore - torch is not in TypeScript types yet
-            advanced: [{ torch: !flashEnabled }]
-          });
-        } catch (e) {
-          console.log('Could not toggle torch');
+          await applyCameraControls(track, { torch: !flashEnabled });
+        } catch (error) {
+          console.warn('[Camera] Could not toggle torch:', error);
         }
       }
     }
@@ -738,10 +726,7 @@ const Camera: React.FC<CameraProps> = ({ shotsLeft, onCapture, filterId }) => {
           
           // Only apply if within range
           if (clampedZoom >= minZoom && clampedZoom <= maxZoom) {
-            await track.applyConstraints({
-              // @ts-ignore
-              advanced: [{ zoom: clampedZoom }]
-            });
+            await applyCameraControls(track, { zoom: clampedZoom });
             console.log('[changeZoom] ✅ Zoom applied successfully:', clampedZoom);
           } else {
             console.log('[changeZoom] ⚠️ Requested zoom out of range, ignoring');

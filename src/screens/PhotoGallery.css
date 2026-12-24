@@ -4,6 +4,8 @@
 .photo-navigation-button.next { right: 4px; }
 .photo-navigation-button:disabled { cursor: default; opacity: .32; }
 .guest-photo-viewer { position: relative; }
+.guest-photo-close { align-items: center; background: rgba(0, 0, 0, .8); border: 1px solid rgba(255, 255, 255, .5); border-radius: 50%; color: #fff; display: flex; height: 44px; justify-content: center; position: absolute; right: 8px; top: 8px; width: 44px; z-index: 6; }
+.guest-photo-close:focus-visible { outline: 2px solid var(--color-film-yellow); outline-offset: 3px; }
 .swipe-tutorial { align-items: center; background: rgba(18, 17, 14, .94); border: 1px solid var(--color-film-yellow); color: var(--color-off-white); display: grid; gap: 10px; justify-items: center; left: 50%; padding: 18px; position: absolute; top: 42%; transform: translate(-50%, -50%); width: min(280px, calc(100vw - 48px)); z-index: 5; }
 .swipe-tutorial p { font-size: 14px; margin: 0; text-align: center; }
 .swipe-tutorial button { background: var(--color-film-yellow); border: 0; border-radius: 4px; color: var(--color-charcoal); font: inherit; font-weight: 700; padding: 8px 18px; }
