@@ -77,15 +77,31 @@ test('camera landing shows branding, event details and a camera action', async (
   }
 });
 
-test('Messenger detection and browser guidance preserve the current link', async () => {
+test('in-app browser detection distinguishes embedded browsers from regular browsers', async () => {
   const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
   try {
-    const { isMessengerBrowser, androidBrowserIntent } = await server.ssrLoadModule('/src/utils/messengerBrowser.ts');
-    assert.equal(isMessengerBrowser('Mozilla/5.0 (Linux; Android) [FBAN/Orca;FBAV/400]'), true);
-    assert.equal(isMessengerBrowser('Mozilla/5.0 (iPhone) [FBAN/MessengerForiOS;FBAV/400]'), true);
-    assert.equal(isMessengerBrowser('Mozilla/5.0 (iPhone) Version/17.0 Mobile Safari/604.1'), false);
-    assert.equal(isMessengerBrowser('Mozilla/5.0 [FBAN/FBIOS;FBAV/400]'), false);
-    assert.equal(androidBrowserIntent('https://example.com/e/event?guest=one'), 'intent://example.com/e/event?guest=one#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end');
+    const { isInAppBrowser, androidBrowserIntent } = await server.ssrLoadModule('/src/utils/inAppBrowser.ts');
+    const embedded = [
+      'Mozilla/5.0 (Linux; Android) [FBAN/Orca;FBAV/400]',
+      'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile/15E148 [FBAN/MessengerForiOS;FBAV/400]',
+      'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile/15E148 [FBAN/FBIOS;FBAV/400]',
+      'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36 Instagram 300.0',
+      'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile/15E148 TikTok',
+      'Mozilla/5.0 (Linux; Android 13; Pixel 7; wv) AppleWebKit/537.36 Version/4.0 Chrome/120.0 Mobile Safari/537.36',
+      'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Version/4.0 Chrome/120.0 Mobile Safari/537.36',
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148',
+    ];
+    const regular = [
+      'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1',
+      'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 CriOS/120.0 Mobile/15E148 Safari/604.1',
+      'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 FxiOS/120.0 Mobile/15E148 Safari/605.1.15',
+      'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36',
+      'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 SamsungBrowser/23.0 Chrome/115.0 Mobile Safari/537.36',
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36 Edg/120.0',
+    ];
+    for (const userAgent of embedded) assert.equal(isInAppBrowser(userAgent), true, userAgent);
+    for (const userAgent of regular) assert.equal(isInAppBrowser(userAgent), false, userAgent);
+    assert.equal(androidBrowserIntent('https://example.com/e/event?guest=one#photos'), 'intent://example.com/e/event?guest=one#photos#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end');
     assert.throws(() => androidBrowserIntent('javascript:alert(1)'));
   } finally {
     await server.close();
