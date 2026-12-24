@@ -4,9 +4,9 @@ import { ArrowDown, ArrowUp, ArrowUpRight, Check, ChevronDown, ChevronUp, Copy, 
 import { useBlocker, useNavigate, useParams } from 'react-router-dom';
 import { deleteEventCover, getEventsByHostCode, getPhotoUrl, uploadEventCover } from '../../services/dataService';
 import type { Event } from '../../services/dataService';
-import { createWebsiteDraft, deleteWebsiteAsset, ensureWebsiteSections, getEventWebsite, getWebsiteAssets, publishEventWebsite, saveEventWebsite, uploadWebsiteAsset, uploadWebsiteMusic } from '../../services/websiteService';
+import { createWebsiteDraft, deleteWebsiteAsset, ensureWebsiteSections, getEventWebsite, getWebsiteAssets, invitationTexture, invitationTextureStrength, INVITATION_TEXTURE_OPTIONS, publishEventWebsite, saveEventWebsite, uploadWebsiteAsset, uploadWebsiteMusic } from '../../services/websiteService';
 import { invitationSlug, invitationSlugTitle, slugifyInvitationName } from '../../utils/invitationSlug';
-import { invitationWaveDivider } from '../../utils/invitationSections';
+import { invitationSectionLabel, invitationWaveDivider } from '../../utils/invitationSections';
 import { invitationTimeline } from '../../utils/invitationTimeline';
 import { HEART_GALLERY_PHOTO_LIMIT, invitationGalleryLayout, invitationGalleryPhotoLimit } from '../../utils/invitationGallery';
 import { INVITATION_FONT_OPTIONS, MAX_FONT_SIZE, MIN_FONT_SIZE, invitationFontSize, sectionTypography } from '../../utils/invitationTypography';
@@ -352,7 +352,7 @@ const WebsiteBuilder = () => {
     if (field === 'couple_names' && !hasEditedSlug) setSlug(slugifyInvitationName(value));
   };
 
-  const updateSection = (sectionId: string | undefined, field: string, value: string) => {
+  const updateSection = (sectionId: string | undefined, field: string, value: string | number) => {
     if (!document || !sectionId) {
       notifyError('This section is unavailable. Reload the editor and try again.');
       return;
@@ -366,7 +366,7 @@ const WebsiteBuilder = () => {
     markDirty();
   };
 
-  const updateTheme = (field: 'palette_id' | 'font_pair_id' | 'section_font_id' | 'detail_font_id' | 'background_photo_path' | 'music_path', value: string) => {
+  const updateTheme = <K extends 'palette_id' | 'font_pair_id' | 'section_font_id' | 'detail_font_id' | 'texture_id' | 'background_photo_path' | 'music_path'>(field: K, value: NonNullable<WebsiteDocument['theme'][K]>) => {
     if (!document) return;
     setDocument({ ...document, theme: { ...document.theme, [field]: value } });
     markDirty();
@@ -1079,6 +1079,33 @@ const WebsiteBuilder = () => {
             </div>
             <FontSizeControl label="Global detail / subsection size" value={invitationFontSize(document?.theme.detail_size)} onChange={value => updateFontSize('detail_size', value)} />
           </div>
+          </EditorGroup>
+          <EditorGroup title="Texture settings">
+            <div className="website-theme-controls">
+              <p>Choose a default, then adjust the texture and strength for each section. Transparent sections and cover photos are not textured.</p>
+              <span className="website-theme-label">Default texture</span>
+              <div className="website-font-options" role="radiogroup" aria-label="Default invitation texture">
+                {INVITATION_TEXTURE_OPTIONS.map(option => <button key={option.id} type="button" className={`font-option ${(document?.theme.texture_id || 'paper') === option.id ? 'selected' : ''}`} onClick={() => updateTheme('texture_id', option.id)} role="radio" aria-checked={(document?.theme.texture_id || 'paper') === option.id}>{option.name}</button>)}
+              </div>
+              {document?.sections.map((section, index) => {
+                const label = section.type === 'hero' ? 'Cover' : invitationSectionLabel(section);
+                const strength = invitationTextureStrength(section.content.texture_strength);
+                return <details className="website-texture-section" key={section.id}>
+                  <summary>{label}{!section.visible && ' (hidden)'}</summary>
+                  <div className="website-section-fields">
+                    <label htmlFor={`texture-choice-${index}`}>Texture
+                      <select id={`texture-choice-${index}`} aria-label={`${label} texture`} value={invitationTexture(section.content.texture_id) || 'inherit'} onChange={input => updateSection(section.id, 'texture_id', input.target.value)}>
+                        <option value="inherit">Use default</option>
+                        {INVITATION_TEXTURE_OPTIONS.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}
+                      </select>
+                    </label>
+                    <label className="website-font-size" htmlFor={`texture-strength-${index}`}>Texture strength <span>{strength}%</span>
+                      <input id={`texture-strength-${index}`} aria-label={`${label} texture strength`} type="range" min="0" max="100" step="1" value={strength} onChange={input => updateSection(section.id, 'texture_strength', Number(input.target.value))} />
+                    </label>
+                  </div>
+                </details>;
+              })}
+            </div>
           </EditorGroup>
           <EditorGroup title="Section order and settings">
           <div className="website-section-manager">

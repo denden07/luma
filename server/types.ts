@@ -60,6 +60,7 @@ export interface WebsiteDocument {
     font_pair_id: string;
     section_font_id?: string;
     detail_font_id?: string;
+    texture_id?: 'paper' | 'sandy' | 'gritty' | 'cloth' | 'none';
     heading_size?: number;
     detail_size?: number;
     background_photo_path?: string;

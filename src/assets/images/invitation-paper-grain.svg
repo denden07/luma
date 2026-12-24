@@ -3,5 +3,10 @@
     <feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="3" stitchTiles="stitch"/>
     <feColorMatrix type="saturate" values="0"/>
   </filter>
-  <rect width="100%" height="100%" filter="url(#grain)" opacity=".16"/>
+  <pattern id="lines" width="180" height="6" patternUnits="userSpaceOnUse">
+    <path d="M0 .5H180" stroke="#604934" stroke-opacity=".13"/>
+    <path d="M0 2.5H180" stroke="#fff" stroke-opacity=".09"/>
+  </pattern>
+  <rect width="100%" height="100%" filter="url(#grain)" opacity=".22"/>
+  <rect width="100%" height="100%" fill="url(#lines)"/>
 </svg>

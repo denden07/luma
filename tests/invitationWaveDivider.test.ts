@@ -13,6 +13,54 @@ test('wave settings default on and can be disabled independently for each sectio
   assert.equal(invitationWaveDivider({ ...section, content: { ...section.content, wave_divider: true } }), true);
 });
 
+test('texture selection is shared by preview and published invitations, including legacy drafts', async () => {
+  const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
+  try {
+    const { createWebsiteDraft } = await server.ssrLoadModule('/src/services/websiteService.ts');
+    const { default: InvitationDocument } = await server.ssrLoadModule('/src/screens/websiteBuilder/InvitationDocument.tsx');
+    const draft = createWebsiteDraft('A & B', '2035-01-03T02:03:00.000Z', 'classic');
+    for (const texture of [undefined, 'paper', 'sandy', 'gritty', 'cloth', 'none']) {
+      for (const preview of [true, false]) {
+        const document = { ...draft, theme: { ...draft.theme, texture_id: texture } };
+        const html = renderToStaticMarkup(createElement(InvitationDocument, { document, eventName: 'A & B', preview }));
+        assert.match(html, new RegExp(`texture-${texture ?? 'paper'}\\b`));
+      }
+    }
+  } finally {
+    await server.close();
+  }
+});
+
+test('sections independently retain their texture and strength in previews and published invitations', async () => {
+  const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
+  try {
+    const { createWebsiteDraft } = await server.ssrLoadModule('/src/services/websiteService.ts');
+    const { default: InvitationDocument } = await server.ssrLoadModule('/src/screens/websiteBuilder/InvitationDocument.tsx');
+    const draft = createWebsiteDraft('A & B', '2035-01-03T02:03:00.000Z', 'classic');
+    const section = (type: string) => draft.sections.find((item: WebsiteSection) => item.type === type) as WebsiteSection;
+    section('hero').content = { ...section('hero').content, texture_id: 'cloth', texture_strength: 25 };
+    section('story').content = { ...section('story').content, texture_id: 'sandy', texture_strength: 0, typography: { custom: true, heading_size: 120 } };
+    section('details').content = { ...section('details').content, texture_id: 'none', texture_strength: 80 };
+    section('countdown').content.texture_strength = 150;
+    for (const preview of [true, false]) {
+      const html = renderToStaticMarkup(createElement(InvitationDocument, { document: draft, eventName: 'A & B', preview }));
+      const openingTag = (id: string) => html.match(new RegExp(`<section\\b[^>]*id="${id}"[^>]*>`))?.[0] ?? '';
+      assert.match(openingTag('invitation-hero'), /data-texture="cloth"/);
+      assert.match(openingTag('invitation-hero'), /--invitation-texture-opacity:0\.25/);
+      assert.match(openingTag('invitation-story'), /data-texture="sandy"/);
+      assert.match(openingTag('invitation-story'), /--invitation-texture-cover:100%/);
+      assert.match(openingTag('invitation-story'), /--invitation-heading-scale:1\.2/);
+      assert.match(openingTag('invitation-details'), /data-texture="none"/);
+      assert.match(openingTag('invitation-details'), /--invitation-texture-cover:20%/);
+      assert.doesNotMatch(openingTag('invitation-countdown'), /data-texture=/);
+      assert.match(openingTag('invitation-countdown'), /--invitation-texture-cover:0%/);
+      assert.match(openingTag('rsvp'), /--invitation-texture-cover:0%/);
+    }
+  } finally {
+    await server.close();
+  }
+});
+
 test('background transparency is independent for each section in preview and published invitations', async () => {
   const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
   try {

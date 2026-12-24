@@ -3,6 +3,18 @@ import { countdownTarget } from '../utils/invitationCountdown';
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
 
 export type WebsiteTemplateId = 'garden' | 'modern' | 'classic';
+export const INVITATION_TEXTURE_OPTIONS = [
+  { id: 'paper', name: 'Paper lines' },
+  { id: 'sandy', name: 'Sandy' },
+  { id: 'gritty', name: 'Gritty' },
+  { id: 'cloth', name: 'Cloth' },
+  { id: 'none', name: 'None' },
+] as const;
+export type InvitationTexture = typeof INVITATION_TEXTURE_OPTIONS[number]['id'];
+export const invitationTexture = (value: unknown): InvitationTexture | undefined =>
+  INVITATION_TEXTURE_OPTIONS.find(option => option.id === value)?.id;
+export const invitationTextureStrength = (value: unknown): number =>
+  typeof value === 'number' && Number.isFinite(value) ? Math.min(100, Math.max(0, Math.round(value))) : 100;
 export type WebsiteSectionType = 'hero' | 'countdown' | 'story' | 'details' | 'timeline' | 'attire' | 'gifts' | 'gallery' | 'entourage' | 'rsvp' | 'camera' | 'closing';
 
 export interface WebsiteSection {
@@ -20,6 +32,7 @@ export interface WebsiteDocument {
     font_pair_id: string;
     section_font_id?: string;
     detail_font_id?: string;
+    texture_id?: InvitationTexture;
     heading_size?: number;
     detail_size?: number;
     background_photo_path?: string;

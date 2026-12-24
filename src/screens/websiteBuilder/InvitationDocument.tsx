@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { Check, ChevronLeft, ChevronRight, CircleAlert, MapPinned, Pause, Play, X } from 'lucide-react';
 import QRCode from 'qrcode';
 import { getPhotoUrl } from '../../services/dataService';
+import { invitationTexture, invitationTextureStrength } from '../../services/websiteService';
 import type { WebsiteDocument, WebsiteSection } from '../../services/websiteService';
 import { hasInvitationAttire, invitationAttire, invitationBackgroundPath, invitationSectionId, invitationWaveDivider, withLegacyInvitationSections } from '../../utils/invitationSections';
 import { invitationTimeline } from '../../utils/invitationTimeline';
@@ -24,7 +25,7 @@ import './PublicInvitation.css';
 
 type EntourageGroup = { id: string; title: string; members: string[] };
 
-type TypographyStyle = CSSProperties & { '--invitation-heading-scale'?: number; '--invitation-detail-scale'?: number };
+type TypographyStyle = CSSProperties & { '--invitation-heading-scale'?: number; '--invitation-detail-scale'?: number; '--invitation-texture-cover'?: string; '--invitation-texture-opacity'?: number };
 type TypographyAttributes = {
   style?: TypographyStyle;
   'data-typography-custom'?: 'true';
@@ -32,6 +33,7 @@ type TypographyAttributes = {
   'data-detail-font'?: string;
   'data-countdown-large'?: 'true';
   'data-transparent-background'?: 'true';
+  'data-texture'?: string;
 };
 
 const typographyAttributes = (section: WebsiteSection, theme: WebsiteDocument['theme']): TypographyAttributes => {
@@ -39,14 +41,20 @@ const typographyAttributes = (section: WebsiteSection, theme: WebsiteDocument['t
   const detailSize = typography.custom ? typography.detail_size : invitationFontSize(theme.detail_size);
   const countdown: TypographyAttributes = section.type === 'countdown' && detailSize >= 120 ? { 'data-countdown-large': 'true' } : {};
   const background: TypographyAttributes = theme.background_photo_path?.trim() && section.content.transparent_background === true ? { 'data-transparent-background': 'true' } : {};
-  if (!typography.custom) return { ...countdown, ...background };
+  const strength = invitationTextureStrength(section.content.texture_strength);
+  const texture: TypographyAttributes = {
+    'data-texture': invitationTexture(section.content.texture_id),
+    style: { '--invitation-texture-cover': `${100 - strength}%`, '--invitation-texture-opacity': strength / 100 },
+  };
+  if (!typography.custom) return { ...countdown, ...background, ...texture };
   return {
     ...countdown,
     ...background,
+    ...texture,
     'data-typography-custom': 'true',
     'data-heading-font': typography.heading_font,
     'data-detail-font': typography.detail_font,
-    style: { '--invitation-heading-scale': typography.heading_size / 100, '--invitation-detail-scale': typography.detail_size / 100 },
+    style: { ...texture.style, '--invitation-heading-scale': typography.heading_size / 100, '--invitation-detail-scale': typography.detail_size / 100 },
   };
 };
 
@@ -56,7 +64,7 @@ const invitationAppearance = (document: WebsiteDocument, preview: boolean): { st
     '--invitation-heading-scale': invitationFontSize(document.theme.heading_size) / 100,
     '--invitation-detail-scale': invitationFontSize(document.theme.detail_size) / 100,
   },
-  className: `public-invitation public-invitation-${document.template_id} palette-${document.theme.palette_id} font-${document.theme.font_pair_id} section-font-${document.theme.section_font_id || 'inherit'} detail-font-${document.theme.detail_font_id || 'default'} ${invitationBackgroundPath(document) ? 'has-background-photo' : ''} ${preview ? 'invitation-document-preview' : ''}`,
+  className: `public-invitation public-invitation-${document.template_id} palette-${document.theme.palette_id} texture-${document.theme.texture_id || 'paper'} font-${document.theme.font_pair_id} section-font-${document.theme.section_font_id || 'inherit'} detail-font-${document.theme.detail_font_id || 'default'} ${invitationBackgroundPath(document) ? 'has-background-photo' : ''} ${preview ? 'invitation-document-preview' : ''}`,
 });
 
 const InvitationBackground = ({ document }: { document: WebsiteDocument }) => {

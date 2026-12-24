@@ -125,10 +125,16 @@ each section can be reordered or hidden from **Section order and settings**.
 Timeline events, dots, and their connecting line reveal as visitors scroll,
 with motion disabled when reduced motion is requested.
 The invitation alternates light and muted section backgrounds in the visible
-order, while RSVP and Closing retain their accent colors. Each non-cover row
+order, while RSVP and Closing retain their accent colors. In **Texture settings**,
+choose a default texture (paper lines, sandy, gritty, cloth, or none) and
+optionally choose a different texture and strength for each section. Textures
+apply to colored sections and their wave dividers; transparent sections and cover
+photos remain untextured. Existing invitations default to paper lines at full strength.
+Each non-cover row
 in **Section order and settings** has a Wave switch for the divider above it (on by
 default), including the divider below the cover. Waves also work with transparent
-sections; adjacent transparent sections use a subtle wave line. The section-wide scroll
+sections. Adjacent transparent sections share the same background, so their
+divider is not visible. The section-wide scroll
 dimming has been removed; timeline events still reveal as guests scroll.
 The **Countdown** is a separate, reorderable section immediately after the
 cover by default. Its date and time initially follow the event schedule and

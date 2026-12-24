@@ -25,7 +25,8 @@ test('production build routes bundled and content-versioned public images to R2'
     const assets = join(output, 'assets');
     const names = await readdir(assets);
     const css = await readFile(join(assets, names.find(name => name.endsWith('.css'))), 'utf8');
-    assert.ok(css.includes(`${base}/assets/invitation-divider-wave-`));
+    assert.ok(!css.includes(`${base}/assets/invitation-divider-wave`), 'Wave masks must not require cross-origin image access');
+    assert.ok(css.includes('M0%2050C185%2021%20304%2011%20480%2033'), 'The wave mask should be embedded in the stylesheet');
     const scripts = await Promise.all(names.filter(name => name.endsWith('.js')).map(name => readFile(join(assets, name), 'utf8')));
     const js = scripts.join('\n');
     assert.ok(js.includes(defaultImage));

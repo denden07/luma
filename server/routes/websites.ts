@@ -12,6 +12,7 @@ const templateIds = new Set(['garden', 'modern', 'classic']);
 const sectionTypes = new Set<WebsiteSectionType>(['hero', 'countdown', 'story', 'details', 'timeline', 'attire', 'gifts', 'gallery', 'entourage', 'rsvp', 'camera', 'closing']);
 const paletteIds = new Set(['garden', 'modern', 'classic']);
 const fontPairIds = new Set(['modern', 'editorial', 'classic', 'cursive', 'elegant-script']);
+const textureIds = new Set(['paper', 'sandy', 'gritty', 'cloth', 'none']);
 const websiteAssetUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 8 * 1024 * 1024, files: 1 },
@@ -30,6 +31,7 @@ export function isWebsiteDocument(value: unknown): value is WebsiteDocument {
   if (!isRecord(value.theme) || typeof value.theme.palette_id !== 'string' || !paletteIds.has(value.theme.palette_id) || typeof value.theme.font_pair_id !== 'string' || !fontPairIds.has(value.theme.font_pair_id)) return false;
   if (value.theme.section_font_id !== undefined && (typeof value.theme.section_font_id !== 'string' || (value.theme.section_font_id !== 'inherit' && !fontPairIds.has(value.theme.section_font_id)))) return false;
   if (value.theme.detail_font_id !== undefined && (typeof value.theme.detail_font_id !== 'string' || (value.theme.detail_font_id !== 'default' && !fontPairIds.has(value.theme.detail_font_id)))) return false;
+  if (value.theme.texture_id !== undefined && (typeof value.theme.texture_id !== 'string' || !textureIds.has(value.theme.texture_id))) return false;
   if (value.theme.background_photo_path !== undefined && typeof value.theme.background_photo_path !== 'string') return false;
   if (value.theme.music_path !== undefined && typeof value.theme.music_path !== 'string') return false;
   for (const field of ['heading_size', 'detail_size']) {

@@ -28,6 +28,11 @@ test('website API accepts legacy and new heading styles and rejects invalid styl
   };
   try {
     assert.equal(await save(document.theme), 404);
+    for (const texture_id of ['paper', 'sandy', 'gritty', 'cloth', 'none']) {
+      assert.equal(await save({ ...document.theme, texture_id }), 404);
+    }
+    assert.equal(await save({ ...document.theme, texture_id: 'invalid' }), 400);
+    assert.equal(await save({ ...document.theme, texture_id: 123 }), 400);
     assert.equal(await save({ ...document.theme, font_pair_id: 'cursive', section_font_id: 'classic' }), 404);
     assert.equal(await save({ ...document.theme, section_font_id: 'cursive' }), 404);
     assert.equal(await save({ ...document.theme, section_font_id: 'inherit' }), 404);
