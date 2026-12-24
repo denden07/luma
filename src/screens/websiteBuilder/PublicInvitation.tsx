@@ -228,7 +228,7 @@ const PublishedInvitationPage = ({ slug }: { slug: string | undefined }) => {
 
   if (isLoading) return <InvitationLoading />;
   if (!website) return <main className="public-invitation-state"><h1>Invitation not found</h1><p>This invitation is unavailable or has not been published yet.</p></main>;
-  if (!assetsReady) return <InvitationLoading theme={website.published_document.template_id} />;
+  if (!assetsReady) return <InvitationLoading />;
   const seal = invitationSeal(website.published_document, website.event_name);
   const musicPath = website.published_document.theme.music_path;
   return (

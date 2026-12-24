@@ -203,15 +203,16 @@ test('opening celebration renders the selected dense effect or nothing', async (
   }
 });
 
-test('invitation loading screen includes the camera branding and refresh guidance', async () => {
+test('invitation loading screen includes the Made Together logo and refresh guidance', async () => {
   const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
   try {
     const { InvitationLoading } = await server.ssrLoadModule('/src/screens/websiteBuilder/InvitationEntrance.tsx');
-    const loading = renderToStaticMarkup(createElement(InvitationLoading, { theme: 'modern' }));
-    assert.match(loading, /invitation-entrance-theme-modern/);
+    const loading = renderToStaticMarkup(createElement(InvitationLoading));
+    assert.match(loading, /class="invitation-loading"/);
+    assert.doesNotMatch(loading, /invitation-entrance-theme-/);
     assert.match(loading, /role="status"/);
-    assert.match(loading, /ico\.png/);
-    assert.match(loading, /madeTogether/);
+    assert.match(loading, /madetogetherlogo-transparent\.png/);
+    assert.match(loading, /alt="Made Together"/);
     assert.match(loading, /If the invitation doesn&#x27;t load properly, please refresh the page\./);
   } finally {
     await server.close();

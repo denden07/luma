@@ -152,10 +152,6 @@
   stroke: #ffffff;
 }
 
-.switch-camera svg {
-  fill: #ffffff;
-}
-
 .camera-control:active {
   transform: scale(0.95);
 }
@@ -355,16 +351,12 @@
   align-items: center;
 }
 
-.camera-icon {
-  margin-bottom: 24px;
+.camera-loading-logo {
+  width: min(280px, 100%);
+  height: auto;
+  margin-bottom: 16px;
   animation: float 3s ease-in-out infinite;
   filter: drop-shadow(0 4px 20px rgba(255, 193, 7, 0.3));
-}
-
-.camera-icon img {
-  width: 120px;
-  height: 120px;
-  object-fit: contain;
 }
 
 @keyframes float {

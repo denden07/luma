@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-import brandIcon from '../../assets/images/ico.png';
+import brandLogo from '../../assets/madetogetherlogo-transparent.png';
 import { getPhotoUrl } from '../../services/dataService';
-import type { WebsiteDocument, WebsiteTemplateId } from '../../services/websiteService';
+import type { WebsiteDocument } from '../../services/websiteService';
 import { invitationCoverGeometry, invitationEntranceEffect, invitationEntranceHeading, invitationSealFont, lockInvitationScroll, observeInvitationReveal } from '../../utils/invitationEntrance';
 import { observeMediaQuery } from '../../utils/mediaQuery';
 import type { InvitationEntranceEffect } from '../../utils/invitationEntrance';
@@ -38,10 +38,9 @@ export const InvitationSeal = ({ text, imagePath, font }: { text: string; imageP
   </span>;
 };
 
-export const InvitationLoading = ({ theme }: { theme?: WebsiteTemplateId }) => (
-  <main className={`invitation-loading invitation-entrance-theme-${theme || 'garden'}`} role="status" aria-live="polite">
-    <img className="invitation-loading-mark" src={brandIcon} alt="" width="100" height="82" />
-    <span className="invitation-loading-brand">madeTogether</span>
+export const InvitationLoading = () => (
+  <main className="invitation-loading" role="status" aria-live="polite">
+    <img className="invitation-loading-mark" src={brandLogo} alt="Made Together" width="618" height="415" />
     <p className="invitation-loading-title">Preparing your invitation</p>
     <span className="invitation-loading-spinner" aria-hidden="true" />
     <p className="invitation-loading-help">If the invitation doesn't load properly, please refresh the page.</p>

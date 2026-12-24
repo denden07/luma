@@ -1,10 +1,11 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { SwitchCamera } from 'lucide-react';
 import { savePhoto, getEventPhotos, generateUUID } from '../utils/indexedDBStorage';
 import { getParticipant } from '../utils/participant';
 import { createFilteredPhotoBlob, getFilter, type FilterId } from '../utils/filters';
 import { showErrorPopup } from '../components/ErrorPopup';
-import cameraIconSvg from '../assets/images/pwa_camera_assets/youre_in_camera.svg';
+import brandLogo from '../assets/madetogetherlogo-transparent.png';
 import './Camera.css';
 
 interface CameraProps {
@@ -858,11 +859,9 @@ const Camera: React.FC<CameraProps> = ({ shotsLeft, onCapture, filterId }) => {
   // Show loading while checking permission
   if (permissionState === 'checking' || permissionState === 'prompt') {
     return (
-      <div className="camera-loading">
+      <div className="camera-loading" role="status" aria-live="polite">
         <div className="loading-content">
-          <div className="camera-icon">
-            <img src={cameraIconSvg} alt="Camera" width="120" height="120" />
-          </div>
+          <img className="camera-loading-logo" src={brandLogo} alt="Made Together" width="618" height="415" />
           <div className="loading-spinner"></div>
           <h2>Initializing Camera</h2>
           <p className="loading-hint">Preparing your capture experience...</p>
@@ -1041,10 +1040,9 @@ const Camera: React.FC<CameraProps> = ({ shotsLeft, onCapture, filterId }) => {
             className="camera-control switch-camera"
             onClick={switchCamera}
             aria-label="Switch camera"
+            title="Switch camera"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
-              <path d="M20 4h-3.17L15 2H9L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V6h4.05l1.83-2h4.24l1.83 2H20v12zM12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zm0 8c-1.65 0-3-1.35-3-3s1.35-3 3-3 3 1.35 3 3-1.35 3-3 3z"/>
-            </svg>
+            <SwitchCamera size={28} aria-hidden="true" />
           </button>
 
           <button 
