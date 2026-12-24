@@ -2,7 +2,26 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
 import { createServer } from 'vite';
+
+test('camera landing shows branding, event details and a camera action', async () => {
+  const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
+  try {
+    const { default: Landing } = await server.ssrLoadModule('/src/screens/Landing.tsx');
+    const render = (coverPhotoUrl?: string) => renderToStaticMarkup(createElement(
+      MemoryRouter, null, createElement(Landing, { eventName: 'Avery & Jordan', coverPhotoUrl }),
+    ));
+    const landing = render();
+    assert.match(landing, /madetogetherlogo-transparent\.png/);
+    assert.match(landing, /Avery &amp; Jordan/);
+    assert.match(landing, /lucide-camera/);
+    assert.match(landing, /Let&#x27;s take photos/);
+    assert.match(render('/cover.jpg'), /has-cover-photo/);
+  } finally {
+    await server.close();
+  }
+});
 
 test('Messenger detection and browser guidance preserve the current link', async () => {
   const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });

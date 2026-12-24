@@ -944,6 +944,7 @@ const Camera: React.FC<CameraProps> = ({ shotsLeft, onCapture, filterId }) => {
       <div className="flash-effect"></div>
         <div className="polaroid-container"> 
           <div className="polaroid-frame">
+            <div className="camera-preview-viewport">
               <video 
                 ref={videoRef} 
                 autoPlay 
@@ -953,6 +954,7 @@ const Camera: React.FC<CameraProps> = ({ shotsLeft, onCapture, filterId }) => {
                 style={{ filter: activeFilter?.previewFilter }}
               />
             </div>
+          </div>
         </div>
  
       <canvas ref={canvasRef} style={{ display: 'none' }} />

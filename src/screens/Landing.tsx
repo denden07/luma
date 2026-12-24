@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import cameraIconSvg from '../assets/images/pwa_camera_assets/youre_in_camera.svg';
+import { Camera } from 'lucide-react';
+import logo from '../assets/madetogetherlogo-transparent.png';
 import './Landing.css';
 
 interface LandingProps {
@@ -19,25 +20,23 @@ const Landing: React.FC<LandingProps> = ({ eventName = "NINA & ALDRIN'S WEDDING"
     <div className={`landing-screen ${coverPhotoUrl ? 'has-cover-photo' : ''}`} style={coverPhotoUrl ? { backgroundImage: `url(${coverPhotoUrl})` } : undefined}>
       {coverPhotoUrl && <div className="landing-cover-scrim" />}
       <div className="landing-content">
-        <div className="camera-icon">
-          <img src={cameraIconSvg} alt="Camera" width="120" height="120" />
-        </div>
+        <img className="landing-logo" src={logo} alt="Made Together" width="618" height="415" />
 
-        <h1 className="landing-title handwritten">you're in!</h1>
+        <h1 className="landing-title handwritten">You're in!</h1>
 
         <p className="landing-subtitle">
-          you're now part of
+          Get ready to capture the magic of
         </p>
 
         <p className="event-name editorial">{eventName}</p>
 
         <p className="landing-description">
-          take photos and help us<br />
-          capture this day
+          Big smiles, happy tears, and all the moments in between. Let's make memories together!
         </p>
 
-        <button className="primary-button" onClick={handleStart}>
-          LET'S TAKE PHOTOS →
+        <button className="primary-button" type="button" onClick={handleStart}>
+          <Camera size={19} aria-hidden="true" />
+          Let's take photos
         </button>
       </div>
     </div>

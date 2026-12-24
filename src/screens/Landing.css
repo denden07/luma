@@ -1,6 +1,7 @@
 .landing-screen {
   min-height: 100vh;
-  background: var(--color-ivory);
+  min-height: 100dvh;
+  background: radial-gradient(ellipse at 18% 15%, #393122 0, transparent 40%), #171716;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -21,33 +22,23 @@
   width: 100%;
 }
 
-.camera-icon {
-  margin: 0 auto 24px;
-  color: var(--color-ink);
-  animation: gentle-bounce 2s ease-in-out infinite;
-}
-
-.camera-icon img {
-  width: 120px;
-  height: 120px;
-  object-fit: contain;
-}
-
-@keyframes gentle-bounce {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-8px); }
+.landing-logo {
+  display: block;
+  width: min(100%, 300px);
+  height: auto;
+  margin: 0 auto;
 }
 
 .landing-title {
   font-family: var(--font-handwritten);
   font-size: var(--font-size-handwritten);
-  color: var(--color-ink);
+  color: var(--color-off-white);
   margin-bottom: 16px;
 }
 
 .landing-subtitle {
   font-size: var(--font-size-body);
-  color: var(--color-warm-gray);
+  color: #c8c0b1;
   margin-bottom: 8px;
 }
 
@@ -58,16 +49,21 @@
   font-weight: 600;
   margin-bottom: 24px;
   letter-spacing: 0.5px;
+  overflow-wrap: anywhere;
 }
 
 .landing-description {
   font-size: var(--font-size-body);
-  color: var(--color-ink);
+  color: var(--color-off-white);
   line-height: 1.6;
   margin-bottom: 40px;
 }
 
 .landing-screen .primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   background: var(--color-film-yellow);
   color: var(--color-charcoal);
   font-size: var(--font-size-button);
@@ -88,4 +84,9 @@
 
 .landing-screen .primary-button:active {
   transform: translateY(0);
+}
+
+.landing-screen .primary-button:focus-visible {
+  outline: 2px solid var(--color-off-white);
+  outline-offset: 4px;
 }
