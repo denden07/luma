@@ -48,3 +48,28 @@ test('camera section is optional, editable, and targets the event camera', async
     await server.close();
   }
 });
+
+test('invitation paragraphs retain line breaks in preview and public markup', async () => {
+  const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
+  try {
+    const { createWebsiteDraft } = await server.ssrLoadModule('/src/services/websiteService.ts');
+    const { default: InvitationDocument } = await server.ssrLoadModule('/src/screens/websiteBuilder/InvitationDocument.tsx');
+    const draft = createWebsiteDraft('A & B', '2030-01-03T02:03:00.000Z', 'garden');
+    const lines = 'First line\n\nSecond line';
+    for (const section of draft.sections) {
+      if (section.type === 'hero' || section.type === 'camera' || section.type === 'closing') section.content.message = lines;
+      if (section.type === 'story') section.content.body = lines;
+      if (section.type === 'gifts') section.content.instructions = lines;
+      if (section.type === 'timeline') section.content.timeline = [{ id: 'one', time: '', title: '', details: lines }];
+      if (section.type === 'camera') section.visible = true;
+    }
+    const saved = JSON.parse(JSON.stringify(draft));
+    assert.equal(isWebsiteDocument(saved), true);
+    for (const preview of [true, false]) {
+      const html = renderToStaticMarkup(createElement(InvitationDocument, { document: saved, eventName: 'A & B', eventId: 'event-1', preview }));
+      assert.equal((html.match(/class="[^"]*public-invitation-paragraph[^"]*">First line\n\nSecond line<\/p>/g) ?? []).length, 6);
+    }
+  } finally {
+    await server.close();
+  }
+});

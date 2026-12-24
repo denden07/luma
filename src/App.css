@@ -53,3 +53,15 @@
   font-size: var(--font-size-handwritten);
   color: var(--color-film-yellow);
 }
+
+.camera-closed-state {
+  min-height: 100dvh;
+  background: radial-gradient(ellipse at 18% 15%, #393122 0, transparent 40%), #171716;
+}
+.camera-closed-content { width: min(100%, 440px); margin: auto; }
+.camera-closed-logo { display: block; width: min(100%, 300px); height: auto; margin: 0 auto; }
+.camera-closed-schedule { margin-top: 12px; color: #c8c0b1; line-height: 1.6; }
+.camera-closed-notes { margin-top: 28px; padding: 18px 20px; border: 1px solid #494336; border-radius: 12px; color: #c8c0b1; font-size: .9rem; line-height: 1.6; text-align: left; }
+.camera-closed-notes strong { color: #e8bb67; }
+.camera-closed-notes ul { margin: 8px 0 0; padding-left: 1.2rem; }
+.camera-closed-notes li + li { margin-top: 8px; }

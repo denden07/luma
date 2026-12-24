@@ -103,6 +103,8 @@ with unsaved changes shows a warning; leaving without saving discards those
 edits. Photo uploads and cover changes still call the API immediately so images
 can appear in the preview. Uploads and deletions show progress and a success or
 error notification; save the draft to keep photo selections and removals.
+Line breaks entered in invitation messages, story, timeline details, gift
+instructions, and closing text appear in the preview and published invitation.
 New cover, story, gallery, seal, and background images are resized and compressed
 in the host's browser before upload. Previously uploaded images are unchanged.
 Uploaded story, gallery, seal, and background photos can be permanently deleted

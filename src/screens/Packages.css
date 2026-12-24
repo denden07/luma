@@ -17,6 +17,8 @@
 .package-price span { color: #c8c0b1; font-size: .9rem; font-weight: 400; }
 .package-card ul { padding-left: 1.2rem; }
 .package-card li { margin-bottom: .7rem; }
+.package-card .package-quality-note { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid #494336; font-size: .85rem; }
+.package-quality-note strong { color: #e8bb67; }
 .package-card a { color: #e8bb67; }
 .package-featured { border-color: #e8bb67; }
 .packages-next { margin: 3rem auto 0; max-width: 700px; text-align: center; }

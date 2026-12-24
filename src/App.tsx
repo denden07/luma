@@ -29,6 +29,8 @@ import ErrorPopup from './components/ErrorPopup';
 import CopySuccessPopup from './components/CopySuccessPopup';
 import CopyrightFooter from './components/CopyrightFooter';
 import MessengerBrowserGate from './components/MessengerBrowserGate';
+import CameraNotes from './components/CameraNotes';
+import logo from './assets/madetogetherlogo-transparent.png';
 import { getParticipant, createParticipant, updatePhotosRemaining, saveParticipant } from './utils/participant';
 import { createParticipant as createParticipantAPI, getEvent, getPhotoUrl } from './services/dataService';
 import type { Event } from './services/dataService';
@@ -235,7 +237,14 @@ function EventRoute() {
       : event.start_time
         ? `The camera opens ${new Date(event.start_time).toLocaleString()}.`
         : 'The host has not opened the camera yet.';
-    return <div className="event-state"><h1 className="handwritten">Camera is closed</h1><p>{schedule}</p></div>;
+    return <main className="event-state camera-closed-state">
+      <div className="camera-closed-content">
+        <img className="camera-closed-logo" src={logo} alt="Made Together" width="618" height="415" />
+        <h1 className="handwritten">Camera is closed</h1>
+        <p className="camera-closed-schedule">{schedule}</p>
+        <CameraNotes className="camera-closed-notes" />
+      </div>
+    </main>;
   }
 
   return (

@@ -65,6 +65,7 @@
 .public-invitation-date { animation: invitation-rise 700ms ease-out both; font-size: calc(12px * var(--invitation-detail-scale, 1)); font-weight: 700; letter-spacing: .16em; margin: 0; }
 .public-invitation-hero h1 { animation: invitation-rise 850ms 100ms cubic-bezier(.2, .8, .2, 1) both; font-family: var(--font-editorial); font-size: calc(clamp(54px, 13vw, 116px) * var(--invitation-heading-scale, 1)); line-height: .88; margin: 26px 0; max-width: 900px; white-space: pre-line; }
 .public-invitation-message { animation: invitation-rise 750ms 220ms ease-out both; font-size: calc(19px * var(--invitation-detail-scale, 1)); line-height: 1.6; margin: 0; max-width: 500px; }
+.public-invitation-paragraph { white-space: pre-line; }
 .public-invitation-hero .public-invitation-rsvp-link { animation: invitation-rise 700ms 340ms ease-out both; border-bottom: 1px solid currentColor; color: inherit; cursor: pointer; font-size: 13px; font-weight: 700; letter-spacing: .14em; margin-top: 44px; padding-bottom: 5px; text-decoration: none; text-transform: uppercase; transition: letter-spacing 180ms ease, transform 180ms ease; }
 .public-invitation-hero .public-invitation-rsvp-link:hover { letter-spacing: .2em; transform: translateY(-3px); }.public-invitation-hero .public-invitation-rsvp-link:active { transform: translateY(1px) scale(.97); }
 @keyframes invitation-rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }

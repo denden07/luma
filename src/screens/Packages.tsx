@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import logo from '../assets/madetogetherlogo-transparent.png';
+import CameraNotes from '../components/CameraNotes';
 import './Packages.css';
 
 export default function Packages() {
@@ -26,6 +27,7 @@ export default function Packages() {
         <p className="package-price"><span>From </span>₱199</p>
         <p>Based on capacity</p>
         <ul><li>Digital disposable camera</li><li>Guest photo uploads</li><li>Shared event gallery</li><li>Downloadable memories</li></ul>
+        <CameraNotes className="package-quality-note" />
       </article>
       <article className="package-card package-featured">
         <span className="package-badge">Best value</span>

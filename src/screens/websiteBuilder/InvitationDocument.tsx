@@ -82,7 +82,7 @@ const InvitationCover = ({ document, eventName, decorative = false, onRsvp }: { 
   return <section id={decorative ? undefined : invitationSectionId(hero)} tabIndex={decorative ? undefined : -1} className={`public-invitation-hero ${coverPhotoUrl ? 'has-cover' : ''}`} {...typographyAttributes(hero, { ...document.theme, background_photo_path: invitationBackgroundPath(document) })}>
     {coverPhotoUrl && <img className="public-invitation-cover-media" src={coverPhotoUrl} alt="" style={{ objectPosition: coverPosition }} />}
     <span className="public-invitation-ornament" aria-hidden="true" />
-    <p className="public-invitation-date">{contentText(hero.content, 'date')}</p><h1>{contentText(hero.content, 'couple_names') || eventName}</h1><p className="public-invitation-message">{contentText(hero.content, 'message')}</p>
+    <p className="public-invitation-date">{contentText(hero.content, 'date')}</p><h1>{contentText(hero.content, 'couple_names') || eventName}</h1><p className="public-invitation-message public-invitation-paragraph">{contentText(hero.content, 'message')}</p>
     {hasRsvp && (decorative ? <span className="public-invitation-rsvp-link" aria-hidden="true">RSVP</span> : <button type="button" className="public-invitation-rsvp-link" onClick={onRsvp}>RSVP</button>)}
   </section>;
 };
@@ -237,7 +237,7 @@ const InvitationTimeline = ({ entries, title, id, waveDivider, typography }: { e
     <ol className="public-invitation-timeline" ref={listRef}>{entries.map(entry => <li key={entry.id}><div>
       {entry.time.trim() && <span className="public-timeline-time">{entry.time}</span>}
       {entry.title.trim() && <strong>{entry.title}</strong>}
-      {entry.details?.trim() && <p className="public-timeline-details">{entry.details}</p>}
+      {entry.details?.trim() && <p className="public-timeline-details public-invitation-paragraph">{entry.details}</p>}
     </div></li>)}</ol>
   </section>;
 };
@@ -678,7 +678,7 @@ const InvitationDocument = ({ document, eventName, eventId, dietaryEnabled = tru
           const path = eventId ? `/e/${encodeURIComponent(eventId)}` : '';
           return <section className={`public-invitation-section public-invitation-camera${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id} {...typography}>
             <p className="public-invitation-section-kicker">{contentText(section.content, 'title')}</p>
-            <p>{contentText(section.content, 'message')}</p>
+            <p className="public-invitation-paragraph">{contentText(section.content, 'message')}</p>
             {path ? <>
               <CameraQrCode key={path} path={path} />
               <p>Scan the QR code or use the link below.</p>
@@ -690,7 +690,7 @@ const InvitationDocument = ({ document, eventName, eventId, dietaryEnabled = tru
           const photos = Array.isArray(section.content.photo_paths) ? section.content.photo_paths.filter((path): path is string => typeof path === 'string' && Boolean(path.trim())).slice(0, 2) : [];
           return <section className={`public-invitation-section public-invitation-story${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id} {...typography}>
             <p className="public-invitation-section-kicker">{contentText(section.content, 'title')}</p>
-            <p>{contentText(section.content, 'body')}</p>
+            <p className="public-invitation-paragraph">{contentText(section.content, 'body')}</p>
             {photos.length > 0 && <StoryCollage photos={photos} />}
           </section>;
         }
@@ -741,7 +741,7 @@ const InvitationDocument = ({ document, eventName, eventId, dietaryEnabled = tru
           if (!instructions.trim()) return null;
           return <section className={`public-invitation-section public-invitation-gifts${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id} {...typography}>
             <p className="public-invitation-section-kicker">{contentText(section.content, 'title')}</p>
-            <p>{instructions}</p>
+            <p className="public-invitation-paragraph">{instructions}</p>
           </section>;
         }
         if (section.type === 'gallery') {
@@ -765,7 +765,7 @@ const InvitationDocument = ({ document, eventName, eventId, dietaryEnabled = tru
             </div>}
           </section>;
         }
-        if (section.type === 'closing') return <section className={`public-invitation-section public-invitation-closing${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id} {...typography}><p>{contentText(section.content, 'message')}</p></section>;
+        if (section.type === 'closing') return <section className={`public-invitation-section public-invitation-closing${waveClass}`} id={invitationSectionId(section)} tabIndex={-1} key={section.id} {...typography}><p className="public-invitation-paragraph">{contentText(section.content, 'message')}</p></section>;
         return null;
       })}
       <CopyrightFooter className="public-invitation-footer" />
