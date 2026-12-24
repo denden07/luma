@@ -18,6 +18,8 @@ import guestsRouter from './routes/guests.js';
 import rsvpRouter, { publicRsvpRouter } from './routes/rsvp.js';
 import seatingRouter from './routes/seating.js';
 import { imageStream, isR2Storage, publicR2BaseUrl } from './storage.js';
+import { adminPaymentSettingsRouter, publicPaymentSettingsRouter } from './routes/paymentSettings.js';
+import { adminOrdersRouter, ordersRouter } from './routes/orders.js';
 
 dotenv.config();
 
@@ -28,12 +30,11 @@ const reservedInvitationPaths = new Set(['admin', 'api', 'assets', 'dashboard', 
 
 app.set('trust proxy', 1);
 
-app.use(cors({
-  origin(origin, callback) {
-    if (!origin || allowedOrigins.has(origin)) return callback(null, true);
-    return callback(new Error('Origin not allowed by CORS'));
-  },
-  credentials: true,
+app.use(cors((req, callback) => {
+  const origin = req.get('origin');
+  const sameOrigin = origin === `${req.protocol}://${req.get('host')}`;
+  if (!origin || sameOrigin || allowedOrigins.has(origin)) return callback(null, { origin: true, credentials: true });
+  return callback(new Error('Origin not allowed by CORS'));
 }));
 app.use(helmet({
   contentSecurityPolicy: false,
@@ -117,7 +118,28 @@ app.use(async (req, res, next) => {
 });
 
 app.use('/api/hosts', hostsRouter);
+app.use('/api/payment-settings', publicPaymentSettingsRouter);
+app.use('/api/orders', ordersRouter);
+app.use('/api/admin/payment-settings', adminPaymentSettingsRouter);
+app.use('/api/admin/orders', adminOrdersRouter);
 app.use('/api/admin', adminRouter);
+app.use('/api/events/:eventId', async (req, res, next) => {
+  const website = /^\/(?:website|guests|guest-groups|rsvp(?:-settings|-links|-verification-requests)?|seating)(?:\/|$)/i.test(req.path);
+  const camera = /^\/(?:photos(?:-json|-test)?|participants|camera-settings)(?:\/|$)/i.test(req.path);
+  if (!website && !camera) return next();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(req.params.eventId)) {
+    return res.status(400).json({ error: 'Invalid event ID' });
+  }
+  try {
+    const result = await pool.query<{ package_type: string | null }>('SELECT package_type FROM events WHERE id = $1 AND is_active = TRUE', [req.params.eventId]);
+    if (!result.rows[0]) return res.status(404).json({ error: 'Event not found' });
+    const type = result.rows[0].package_type;
+    if ((website && type === 'camera') || (camera && type === 'website')) {
+      return res.status(403).json({ error: 'This feature is not included in the event package' });
+    }
+    return next();
+  } catch (error) { return next(error); }
+});
 app.use('/api/events', eventsRouter);
 app.use('/api/events', websitesRouter);
 app.use('/api/websites', publicWebsitesRouter);

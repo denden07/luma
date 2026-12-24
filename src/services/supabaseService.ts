@@ -42,13 +42,13 @@ export async function createEvent(name: string, date: string, guestLimit: number
   return data as Event;
 }
 
-export async function updateCameraSettings(eventId: string, hostCode: string, startTime: string, filter: FilterId): Promise<Event> {
+export async function updateCameraSettings(eventId: string, hostCode: string, startTime: string, filter: FilterId, endTime?: string | null): Promise<Event> {
   const now = new Date().toISOString();
   if (!Number.isFinite(Date.parse(startTime)) || new Date(startTime).getTime() <= Date.now()) {
     throw new Error('Choose a future opening time.');
   }
   const { data, error } = await getClient().from('events')
-    .update({ start_time: startTime, enabled_filters: [filter] })
+    .update({ start_time: startTime, enabled_filters: [filter], ...(endTime !== undefined ? { end_time: endTime } : {}) })
     .eq('id', eventId).eq('host_code', hostCode).eq('is_active', true)
     .gt('start_time', now).or(`end_time.is.null,end_time.gt.${startTime}`)
     .select().maybeSingle();

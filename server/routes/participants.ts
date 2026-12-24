@@ -65,6 +65,9 @@ router.post('/:eventId/participants', async (req, res) => {
     return res.status(201).json(result.rows[0]);
   } catch (error) {
     console.error('Error creating participant:', error);
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === '23514') {
+      return res.status(409).json({ error: 'The camera is closed or the guest limit has been reached' });
+    }
     return res.status(500).json({ error: 'Failed to create participant' });
   }
 });

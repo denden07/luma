@@ -1,8 +1,10 @@
 import type { Event } from './apiService';
+import type { PackageType } from './orderService';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
 
 export interface AdminEvent extends Event {
+  host_code: string;
   participant_count: number;
   photo_count: number;
 }
@@ -13,6 +15,32 @@ export interface AdminHost {
   is_active: boolean;
   created_at: string;
   event_count: number;
+}
+
+export interface PaymentSettings {
+  proof_email: string;
+  proof_facebook: string;
+  gcash_details: string;
+  maya_details: string;
+  bank_details: string;
+  has_gcash_qr: boolean;
+  has_maya_qr: boolean;
+  updated_at: string;
+}
+export interface AdminOrder {
+  id: string;
+  customer_name: string;
+  address: string;
+  email: string;
+  phone: string;
+  facebook: string;
+  payment_method: 'gcash' | 'maya' | 'bank';
+  payment_status: 'unpaid' | 'paid';
+  status: 'pending' | 'approved';
+  total_php: number;
+  host_code: string | null;
+  created_at: string;
+  items: Array<{ id: string; package_type: PackageType; guest_limit: number; photo_limit: number; price_php: number; event_id: string | null }>;
 }
 
 function getCsrfToken() {
@@ -111,4 +139,44 @@ export async function updateAdminHost(hostId: string, isActive: boolean) {
     body: JSON.stringify({ is_active: isActive }),
   });
   return response.json() as Promise<AdminHost>;
+}
+
+export async function getPaymentSettings() {
+  const response = await adminFetch('/payment-settings');
+  return response.json() as Promise<PaymentSettings>;
+}
+
+export async function savePaymentSettings(settings: Pick<PaymentSettings, 'proof_email' | 'proof_facebook' | 'gcash_details' | 'maya_details' | 'bank_details'>) {
+  const response = await adminFetch('/payment-settings', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(settings),
+  });
+  return response.json() as Promise<PaymentSettings>;
+}
+
+export async function changePaymentQr(type: 'gcash' | 'maya', file?: File) {
+  const body = file ? new FormData() : undefined;
+  if (file) body?.append('qr', file);
+  const response = await adminFetch(`/payment-settings/qr/${type}`, {
+    method: file ? 'POST' : 'DELETE',
+    body,
+  });
+  return response.json() as Promise<PaymentSettings>;
+}
+
+export type OrderSort = 'date' | 'customer' | 'total' | 'payment' | 'status';
+export type SortDirection = 'asc' | 'desc';
+
+export async function getAdminOrders(page: number, sort: OrderSort, direction: SortDirection) {
+  const search = new URLSearchParams({ page: String(page), sort, direction });
+  const response = await adminFetch(`/orders?${search}`);
+  return response.json() as Promise<{ orders: AdminOrder[]; total: number; page: number; pageSize: number }>;
+}
+
+export async function updateAdminOrder(id: string, changes: { payment_status?: 'unpaid' | 'paid'; approve?: true }) {
+  const response = await adminFetch(`/orders/${encodeURIComponent(id)}`, {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(changes),
+  });
+  return response.json() as Promise<{ host_code: string | null }>;
 }

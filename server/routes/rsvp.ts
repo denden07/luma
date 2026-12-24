@@ -71,7 +71,7 @@ async function responseTargetByToken(token: string): Promise<RsvpTarget | null> 
      FROM rsvp_links link
      LEFT JOIN guests guest ON guest.id = link.guest_id AND guest.rsvp_response_id IS NULL
      LEFT JOIN guest_groups group_record ON group_record.id = link.group_id
-     JOIN events event ON event.id = link.event_id AND event.is_active = TRUE
+     JOIN events event ON event.id = link.event_id AND event.is_active = TRUE AND event.package_type IS DISTINCT FROM 'camera'
      WHERE link.token = $1 AND (link.guest_id IS NULL OR (guest.id IS NOT NULL AND guest.rsvp_owner_id IS NULL))`,
     [token],
   );
@@ -81,8 +81,8 @@ async function responseTargetByToken(token: string): Promise<RsvpTarget | null> 
 async function responseTargetByHost(eventId: string, guestId?: string, groupId?: string): Promise<RsvpTarget | null> {
   if ((guestId && groupId) || (!guestId && !groupId)) return null;
   const result = guestId
-    ? await pool.query<RsvpTarget>(`SELECT guest.event_id, guest.id AS guest_id, NULL::uuid AS group_id, 1 AS invited_party_size, COALESCE(guest.rsvp_plus_limit, 0) AS plus_limit, event.rsvp_dietary_notes_enabled AS dietary_enabled, guest.full_name AS display_name FROM guests guest JOIN events event ON event.id = guest.event_id WHERE guest.id = $1 AND guest.event_id = $2 AND guest.rsvp_response_id IS NULL AND guest.rsvp_owner_id IS NULL`, [guestId, eventId])
-    : await pool.query<RsvpTarget>(`SELECT group_record.event_id, NULL::uuid AS guest_id, group_record.id AS group_id, group_record.invited_party_size, group_record.rsvp_plus_limit AS plus_limit, event.rsvp_dietary_notes_enabled AS dietary_enabled, group_record.name AS display_name FROM guest_groups group_record JOIN events event ON event.id = group_record.event_id WHERE group_record.id = $1 AND group_record.event_id = $2`, [groupId, eventId]);
+    ? await pool.query<RsvpTarget>(`SELECT guest.event_id, guest.id AS guest_id, NULL::uuid AS group_id, 1 AS invited_party_size, COALESCE(guest.rsvp_plus_limit, 0) AS plus_limit, event.rsvp_dietary_notes_enabled AS dietary_enabled, guest.full_name AS display_name FROM guests guest JOIN events event ON event.id = guest.event_id AND event.package_type IS DISTINCT FROM 'camera' WHERE guest.id = $1 AND guest.event_id = $2 AND guest.rsvp_response_id IS NULL AND guest.rsvp_owner_id IS NULL`, [guestId, eventId])
+    : await pool.query<RsvpTarget>(`SELECT group_record.event_id, NULL::uuid AS guest_id, group_record.id AS group_id, group_record.invited_party_size, group_record.rsvp_plus_limit AS plus_limit, event.rsvp_dietary_notes_enabled AS dietary_enabled, group_record.name AS display_name FROM guest_groups group_record JOIN events event ON event.id = group_record.event_id AND event.package_type IS DISTINCT FROM 'camera' WHERE group_record.id = $1 AND group_record.event_id = $2`, [groupId, eventId]);
   return result.rows[0] ?? null;
 }
 
@@ -313,7 +313,7 @@ publicRsvpRouter.post('/search', async (req, res) => {
   const { event_id: eventId, name } = req.body as { event_id?: string; name?: string };
   if (!eventId || typeof name !== 'string' || name.trim().length < 2) return res.json({ matches: [] });
   try {
-    const event = await pool.query('SELECT 1 FROM events WHERE id = $1 AND is_active = TRUE', [eventId]);
+    const event = await pool.query("SELECT 1 FROM events WHERE id = $1 AND is_active = TRUE AND package_type IS DISTINCT FROM 'camera'", [eventId]);
     if (event.rowCount === 0) return res.status(404).json({ error: 'Invitation not found' });
     return res.json({ matches: await findPublicMatches(eventId, name) });
   } catch (error) { console.error('Error searching RSVP guests:', error); return res.status(500).json({ error: 'Could not search invitations' }); }
@@ -324,7 +324,7 @@ publicRsvpRouter.post('/lookup', async (req, res) => {
   if (!eventId || typeof name !== 'string' || !name.trim() || name.trim().length > 255) return res.status(400).json({ error: 'Enter a name of 255 characters or fewer' });
   try {
     const event = await pool.query<{ rsvp_unlisted_requests_enabled: boolean; rsvp_dietary_notes_enabled: boolean }>(
-      'SELECT rsvp_unlisted_requests_enabled, rsvp_dietary_notes_enabled FROM events WHERE id = $1 AND is_active = TRUE', [eventId]);
+      "SELECT rsvp_unlisted_requests_enabled, rsvp_dietary_notes_enabled FROM events WHERE id = $1 AND is_active = TRUE AND package_type IS DISTINCT FROM 'camera'", [eventId]);
     if (event.rowCount === 0) return res.status(404).json({ error: 'Invitation not found' });
     const matches = await findPublicMatches(eventId, name);
     if (matches.length > 0) return res.json({ matches });
@@ -370,7 +370,7 @@ publicRsvpRouter.post('/group/:groupId', async (req, res) => {
     await client.query('BEGIN');
     const group = await client.query<{ event_id: string; invited_party_size: number; rsvp_dietary_notes_enabled: boolean }>(
       `SELECT group_record.event_id, group_record.invited_party_size, events.rsvp_dietary_notes_enabled
-       FROM guest_groups group_record JOIN events ON events.id = group_record.event_id AND events.is_active = TRUE
+       FROM guest_groups group_record JOIN events ON events.id = group_record.event_id AND events.is_active = TRUE AND events.package_type IS DISTINCT FROM 'camera'
        WHERE group_record.id = $1 AND group_record.event_id = $2 FOR UPDATE OF group_record`, [groupId, eventId]);
     if (!group.rows[0]) { await client.query('ROLLBACK'); return res.status(404).json({ error: 'Group invitation not found' }); }
     if (!group.rows[0].rsvp_dietary_notes_enabled && typeof dietaryNotes === 'string' && dietaryNotes.trim()) {

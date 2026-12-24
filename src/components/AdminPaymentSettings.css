@@ -1,0 +1,13 @@
+.admin-payment-settings { max-width: 760px; padding: 2rem; background: #fcfcf8; border: 1px solid #cbd1c5; }
+.admin-payment-settings > p { margin: .8rem 0 1.4rem; line-height: 1.5; }
+.admin-payment-settings fieldset, .admin-payment-settings label { display: grid; gap: .5rem; }
+.admin-payment-settings fieldset { gap: 1rem; padding: 0; border: 0; }
+.admin-payment-settings label { font-size: .9rem; font-weight: 700; }
+.admin-payment-settings input:not([type=file]), .admin-payment-settings textarea { width: 100%; padding: .7rem; border: 1px solid #aeb8a8; background: white; }
+.admin-payment-settings textarea { min-height: 80px; resize: vertical; }
+.admin-payment-qrs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 2rem; }
+.admin-payment-qrs > div { display: grid; align-content: start; gap: .8rem; padding: 1rem; border: 1px solid #cbd1c5; }
+.admin-payment-qrs img { width: min(100%, 220px); height: auto; }
+.admin-payment-qrs button { text-align: left; text-decoration: underline; }
+.admin-payment-qrs input { max-width: 100%; }
+@media (max-width: 600px) { .admin-payment-qrs { grid-template-columns: 1fr; } }

@@ -32,6 +32,7 @@ const HostDashboard: React.FC = () => {
   const [isFilteredView, setIsFilteredView] = useState(true);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [settingsStart, setSettingsStart] = useState('');
+  const [settingsEnd, setSettingsEnd] = useState('');
   const [settingsFilter, setSettingsFilter] = useState<FilterId | ''>('');
   const [isSavingSettings, setIsSavingSettings] = useState(false);
   const [clock, setClock] = useState(() => Date.now());
@@ -107,7 +108,9 @@ const HostDashboard: React.FC = () => {
   const canShowFilteredView = eventFilterId !== undefined && eventFilterId !== 'original';
   const displayFilter = isFilteredView && canShowFilteredView ? selectedFilter?.previewFilter : 'none';
   const selectedPhotoIndex = selectedPhoto ? displayedPhotos.findIndex(photo => photo.id === selectedPhoto.id) : -1;
-  const canEditCamera = !!eventDetails?.start_time && new Date(eventDetails.start_time).getTime() > clock;
+  const canEditCamera = Boolean(eventDetails && (eventDetails.start_time
+    ? new Date(eventDetails.start_time).getTime() > clock
+    : eventDetails.package_type === 'camera' || eventDetails.package_type === 'bundle'));
 
   useEffect(() => {
     if (!eventDetails?.start_time) return;
@@ -133,9 +136,14 @@ const HostDashboard: React.FC = () => {
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
 
   const openCameraSettings = () => {
-    if (!eventDetails?.start_time) return;
-    const date = new Date(eventDetails.start_time);
-    setSettingsStart(new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16));
+    if (!eventDetails) return;
+    const localDate = (value: string | null) => {
+      if (!value) return '';
+      const date = new Date(value);
+      return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    };
+    setSettingsStart(localDate(eventDetails.start_time));
+    setSettingsEnd(localDate(eventDetails.end_time));
     const filter = eventDetails.enabled_filters[0];
     setSettingsFilter(filter && isFilterId(filter) ? filter : '');
     setIsSettingsOpen(true);
@@ -153,9 +161,14 @@ const HostDashboard: React.FC = () => {
       showErrorPopup('Choose a filter and a future opening time.');
       return;
     }
+    const end = settingsEnd ? new Date(settingsEnd) : null;
+    if (end && (!Number.isFinite(end.getTime()) || end.getTime() <= start.getTime())) {
+      showErrorPopup('Choose a closing time after the camera opens.');
+      return;
+    }
     setIsSavingSettings(true);
     try {
-      const updated = await updateCameraSettings(eventId, hostCode, start.toISOString(), settingsFilter);
+      const updated = await updateCameraSettings(eventId, hostCode, start.toISOString(), settingsFilter, end?.toISOString() ?? null);
       setEventDetails(updated);
       setClock(Date.now());
       setIsSettingsOpen(false);
@@ -447,16 +460,16 @@ const HostDashboard: React.FC = () => {
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
               </button>
             </div>
-            {eventDetails && <div className="event-health"><span>{participants.length} / {eventDetails.guest_limit} guests</span><span>{photos.length} photos</span><span>{canEditCamera ? 'Scheduled' : 'Open'}</span></div>}
+            {eventDetails && <div className="event-health"><span>{participants.length} / {eventDetails.guest_limit} guests</span><span>{photos.length} photos</span><span>{!eventDetails.start_time && eventDetails.package_type ? 'Needs setup' : canEditCamera ? 'Scheduled' : 'Open'}</span></div>}
             {canEditCamera && (
               <button className="camera-settings-trigger" type="button" onClick={openCameraSettings}>
-                Edit camera schedule &amp; filter
+                {eventDetails?.start_time ? 'Edit camera schedule & filter' : 'Set up camera schedule & filter'}
               </button>
             )}
-            <button className="dashboard-games-link" type="button" onClick={() => navigate(`/host/dashboard/${eventId}/games`)}>
+            {eventDetails?.package_type !== 'camera' && <button className="dashboard-games-link" type="button" onClick={() => navigate(`/host/dashboard/${eventId}/games`)}>
               <span><strong>Games &amp; name picker</strong><small>Spin a wheel or pick a name at random</small></span>
               <span aria-hidden="true">→</span>
-            </button>
+            </button>}
           </>
         )}
       </div>
@@ -467,6 +480,8 @@ const HostDashboard: React.FC = () => {
           <p>Changes are available until the camera opens. The event date and invitation stay unchanged.</p>
           <label htmlFor="camera-settings-start">Camera opens</label>
           <input id="camera-settings-start" type="datetime-local" value={settingsStart} onChange={event => setSettingsStart(event.target.value)} required disabled={isSavingSettings} />
+          <label htmlFor="camera-settings-end">Camera closes (optional)</label>
+          <input id="camera-settings-end" type="datetime-local" value={settingsEnd} onChange={event => setSettingsEnd(event.target.value)} disabled={isSavingSettings} />
           <fieldset disabled={isSavingSettings}>
             <legend>Choose a filter</legend>
             <div className="camera-settings-filters">

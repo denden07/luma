@@ -935,7 +935,7 @@ const WebsiteBuilder = () => {
             <label htmlFor="invitation-rsvp-button">Button label<input id="invitation-rsvp-button" value={contentText(rsvp?.content, 'button_label')} onChange={(input) => updateSection(rsvp?.id, 'button_label', input.target.value)} maxLength={40} /></label>
           </div>
           </EditorGroup>
-          <EditorGroup title="Digital camera">
+          {event?.package_type !== 'website' && <EditorGroup title="Digital camera">
           <div className="website-section-fields">
             <label className="website-typography-toggle"><input type="checkbox" checked={camera?.visible ?? false} onChange={() => { if (camera) toggleSection(camera.id); }} /> Show camera section</label>
             <p>Guests can scan the QR code or open this event's camera link.</p>
@@ -943,7 +943,7 @@ const WebsiteBuilder = () => {
             <label htmlFor="invitation-camera-title">Section title<input id="invitation-camera-title" value={contentText(camera?.content, 'title')} onChange={input => updateSection(camera?.id, 'title', input.target.value)} maxLength={80} /></label>
             <label htmlFor="invitation-camera-message">Message<textarea id="invitation-camera-message" value={contentText(camera?.content, 'message')} onChange={input => updateSection(camera?.id, 'message', input.target.value)} maxLength={280} rows={3} /></label>
           </div>
-          </EditorGroup>
+          </EditorGroup>}
           <EditorGroup title="Event details">
           <div className="website-section-fields">
             <SectionTypographyControls section={details} theme={document?.theme} label="Event details" onChange={updateTypography} />
@@ -1120,7 +1120,7 @@ const WebsiteBuilder = () => {
                   <div className="website-section-row-header">
                     <span>{section.type === 'hero' ? 'Cover' : section.type === 'countdown' ? 'Countdown' : section.type === 'rsvp' ? 'RSVP' : section.type === 'camera' ? 'Digital camera' : section.type === 'attire' ? 'Clothing motif & colors' : section.type === 'gifts' ? 'Gift instructions' : section.type === 'timeline' ? 'Timeline' : section.type}</span>
                     <div className="website-section-row-actions">
-                      <button type="button" onClick={() => toggleSection(section.id)} aria-label={`${section.visible ? 'Hide' : 'Show'} ${section.type}`} title={section.visible ? 'Hide section' : 'Show section'}>
+                      <button type="button" onClick={() => toggleSection(section.id)} disabled={event?.package_type === 'website' && section.type === 'camera'} aria-label={`${section.visible ? 'Hide' : 'Show'} ${section.type}`} title={event?.package_type === 'website' && section.type === 'camera' ? 'Camera is not included in this package' : section.visible ? 'Hide section' : 'Show section'}>
                         {section.visible ? <Eye size={16} aria-hidden="true" /> : <EyeOff size={16} aria-hidden="true" />}
                       </button>
                       <button type="button" onClick={() => moveSection(section.id, -1)} disabled={index === 0 || section.type === 'hero' || document.sections[index - 1]?.type === 'hero'} aria-label={`Move ${section.type} up`} title="Move up"><ArrowUp size={16} aria-hidden="true" /></button>

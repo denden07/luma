@@ -11,9 +11,11 @@ import Message from './screens/Message';
 import HostDashboard from './screens/HostDashboard';
 import HostGames from './screens/HostGames';
 import EventCreation from './screens/EventCreation';
+import PurchasedEventCreation from './screens/PurchasedEventCreation';
 import HostEventsList from './screens/HostEventsList';
 import HostLogin from './screens/HostLogin';
 import Packages from './screens/Packages';
+import Payment from './screens/Payment';
 import AdminLogin from './screens/AdminLogin';
 import AdminDashboard from './screens/AdminDashboard';
 import WebsiteBuilder from './screens/websiteBuilder/WebsiteBuilder';
@@ -33,10 +35,13 @@ import type { Event } from './services/dataService';
 import { cacheEvent, getCachedEvent, migrateInvalidPhotoUUIDs } from './utils/indexedDBStorage';
 import { isHostLoggedIn } from './utils/hostAuth';
 import { getAdminSession } from './services/adminService';
+import { getEntitlements, type Entitlements } from './services/orderService';
+import { getHostCode } from './utils/hostAuth';
 import './App.css';
 
 function EventRoute() {
   const { eventToken } = useParams<{ eventToken: string }>();
+  const [now, setNow] = useState(() => Date.now());
   const [event, setEvent] = useState<Event | null>(null);
   const [eventError, setEventError] = useState<string | null>(null);
   const [isLoadingEvent, setIsLoadingEvent] = useState(true);
@@ -123,6 +128,18 @@ function EventRoute() {
     };
   }, [eventToken, event?.start_time]);
 
+  useEffect(() => {
+    const boundaries = [event?.start_time, event?.end_time]
+      .filter((value): value is string => Boolean(value))
+      .map(value => new Date(value).getTime())
+      .filter(value => value >= now)
+      .sort((a, b) => a - b);
+    if (!boundaries.length) return;
+    const delay = Math.max(0, Math.min(boundaries[0] - Date.now() + 1, 2147483647));
+    const timer = window.setTimeout(() => setNow(Date.now()), delay);
+    return () => window.clearTimeout(timer);
+  }, [event?.start_time, event?.end_time, now]);
+
   const handleNameSubmit = async (name: string) => {
     if (eventToken && event) {
       try {
@@ -139,6 +156,7 @@ function EventRoute() {
         setShotsLeft(participant.photosRemaining);
       } catch (error) {
         console.error('Failed to create participant in database:', error);
+        if (event.package_type) throw error;
         // Fallback: create locally only
         const participant = createParticipant(eventToken, name, event.photo_limit);
         setShotsLeft(participant.photosRemaining);
@@ -193,9 +211,10 @@ function EventRoute() {
     return eventToken ? getParticipant(eventToken) !== null : false;
   };
 
-  const isEventOpen = event && (!event.start_time || (
-    Date.now() >= new Date(event.start_time).getTime() &&
-    (!event.end_time || Date.now() <= new Date(event.end_time).getTime())
+  const isEventOpen = event && ((!event.start_time && !event.package_type) || (
+    event.start_time &&
+    now >= new Date(event.start_time).getTime() &&
+    (!event.end_time || now <= new Date(event.end_time).getTime())
   ));
 
   if (isLoadingEvent) {
@@ -204,6 +223,10 @@ function EventRoute() {
 
   if (eventError || !event) {
     return <div className="event-state"><h1 className="handwritten">Event unavailable</h1><p>{eventError}</p></div>;
+  }
+
+  if (event.package_type === 'website') {
+    return <div className="event-state"><h1>Camera unavailable</h1><p>This event does not include a camera.</p></div>;
   }
 
   if (!isEventOpen) {
@@ -272,6 +295,33 @@ function ProtectedAdminRoute({ children }: { children: React.ReactNode }) {
 
   if (isChecking) return <div className="event-state"><p>Checking administrator session...</p></div>;
   return isAuthenticated ? <>{children}</> : <Navigate to="/admin/login" replace state={{ from: location }} />;
+}
+
+function EventCreationRoute() {
+  const [access, setAccess] = useState<Entitlements | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const code = getHostCode();
+    if (!code) return;
+    getEntitlements(code).then(setAccess).catch(requestError => setError(requestError instanceof Error ? requestError.message : 'Could not load packages'));
+  }, []);
+  if (error) return <div className="event-state"><p>{error}</p></div>;
+  if (!access) return <div className="event-state"><p>Loading packages...</p></div>;
+  return access.order_managed ? <PurchasedEventCreation items={access.items} /> : <EventCreation />;
+}
+
+function GamesRoute() {
+  const { eventId } = useParams<{ eventId: string }>();
+  const [event, setEvent] = useState<Event | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (!eventId) return;
+    getEvent(eventId).then(setEvent).catch(() => setError('Could not load event.'));
+  }, [eventId]);
+  if (!eventId || error) return <div className="event-state"><p>{error || 'Event unavailable.'}</p></div>;
+  if (!event) return <div className="event-state"><p>Loading event...</p></div>;
+  if (event.package_type === 'camera') return <div className="event-state"><p>Games are not included in this package.</p></div>;
+  return <HostGames />;
 }
 
 function HostPage() {
@@ -346,6 +396,7 @@ function AppRoutes() {
           <Route element={<HostPage />}>
           <Route path="/host/login" element={<HostLogin />} />
           <Route path="/host/packages" element={<Packages />} />
+          <Route path="/host/payment" element={<Payment />} />
           <Route path="/host" element={
             <ProtectedHostRoute>
               <HostEventsList />
@@ -353,7 +404,7 @@ function AppRoutes() {
           } />
           <Route path="/host/create" element={
             <ProtectedHostRoute>
-              <EventCreation />
+              <EventCreationRoute />
             </ProtectedHostRoute>
           } />
           <Route path="/host/dashboard/:eventId" element={
@@ -364,7 +415,7 @@ function AppRoutes() {
             </ProtectedHostRoute>
           } />
           <Route path="/host/dashboard/:eventId/games" element={
-            <ProtectedHostRoute><HostGames /></ProtectedHostRoute>
+            <ProtectedHostRoute><GamesRoute /></ProtectedHostRoute>
           } />
           <Route path="/host/events/:eventId" element={<ProtectedHostRoute><InvitationWorkspace /></ProtectedHostRoute>}>
             <Route path="website" element={<WebsiteBuilder />} />

@@ -94,6 +94,10 @@ router.put('/:eventId/website', async (req, res) => {
 
   try {
     if (!await hostOwnsEvent(eventId, hostCode)) return res.status(404).json({ error: 'Event not found' });
+    const policy = await pool.query<{ package_type: string | null }>('SELECT package_type FROM events WHERE id = $1', [eventId]);
+    if (policy.rows[0]?.package_type === 'website' && document.sections.some(section => section.type === 'camera' && section.visible)) {
+      return res.status(403).json({ error: 'The camera section is not included in this package' });
+    }
     const result = await pool.query<EventWebsite>(
       `INSERT INTO event_websites (event_id, draft_document)
        VALUES ($1, $2::jsonb)
@@ -223,10 +227,13 @@ router.post('/:eventId/website/publish', async (req, res) => {
            published_version = draft_version,
            published_at = CURRENT_TIMESTAMP
        WHERE event_id = $2
+         AND ((SELECT package_type FROM events WHERE id = $2) IS DISTINCT FROM 'website'
+           OR NOT EXISTS (SELECT 1 FROM jsonb_array_elements(draft_document->'sections') section
+             WHERE section->>'type' = 'camera' AND section->'visible' = 'true'::jsonb))
        RETURNING *`,
       [publicSlug, eventId],
     );
-    if (result.rowCount === 0) return res.status(409).json({ error: 'Save a website draft before publishing' });
+    if (result.rowCount === 0) return res.status(409).json({ error: 'Save a valid website draft before publishing; the camera section requires a camera package' });
     return res.json(result.rows[0]);
   } catch (error) {
     if ((error as { code?: string }).code === '23505') return res.status(409).json({ error: 'That invitation URL is already in use' });

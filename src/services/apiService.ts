@@ -18,7 +18,8 @@ export interface Event {
   end_time: string | null;
   cover_photo_path: string | null;
   enabled_filters: FilterId[];
-  host_code: string;
+  host_code?: string;
+  package_type: 'website' | 'camera' | 'bundle' | null;
   is_active: boolean;
   price_php: number;
   payment_status: 'unpaid' | 'partial' | 'paid';
@@ -95,11 +96,11 @@ export async function createEvent(
   return response.json();
 }
 
-export async function updateCameraSettings(eventId: string, hostCode: string, startTime: string, filter: FilterId): Promise<Event> {
+export async function updateCameraSettings(eventId: string, hostCode: string, startTime: string, filter: FilterId, endTime?: string | null): Promise<Event> {
   const response = await fetch(`${API_BASE_URL}/api/events/${eventId}/camera-settings`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ host_code: hostCode, start_time: startTime, enabled_filters: [filter] }),
+    body: JSON.stringify({ host_code: hostCode, start_time: startTime, end_time: endTime, enabled_filters: [filter] }),
   });
   if (!response.ok) {
     const error = await response.json().catch(() => ({ error: 'Failed to update camera settings' }));
@@ -178,7 +179,8 @@ export async function createParticipant(
   });
 
   if (!response.ok) {
-    throw new Error('Failed to create participant');
+    const body = await response.json().catch(() => ({ error: 'Could not save your name. Please try again.' }));
+    throw new Error(body.error || 'Could not save your name. Please try again.');
   }
 
   return response.json();

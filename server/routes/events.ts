@@ -20,7 +20,7 @@ router.get('/', async (req, res) => {
   try {
     const { host_code } = req.query;
     
-    let query = 'SELECT * FROM events WHERE is_active = TRUE';
+    let query = "SELECT to_jsonb(events) - 'host_code' AS event FROM events WHERE is_active = TRUE";
     const params: any[] = [];
     
     if (host_code) {
@@ -30,8 +30,8 @@ router.get('/', async (req, res) => {
     
     query += ' ORDER BY created_at DESC';
     
-    const result = await pool.query<Event>(query, params);
-    return res.json(result.rows);
+    const result = await pool.query<{ event: Omit<Event, 'host_code'> }>(query, params);
+    return res.json(result.rows.map(row => row.event));
   } catch (error) {
     console.error('Error fetching events:', error);
     return res.status(500).json({ error: 'Failed to fetch events' });
@@ -42,8 +42,8 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const result = await pool.query<Event>(
-      'SELECT * FROM events WHERE id = $1 AND is_active = TRUE',
+    const result = await pool.query<{ event: Omit<Event, 'host_code'> }>(
+      "SELECT to_jsonb(events) - 'host_code' AS event FROM events WHERE id = $1 AND is_active = TRUE",
       [id]
     );
     
@@ -51,7 +51,7 @@ router.get('/:id', async (req, res) => {
       return res.status(404).json({ error: 'Event not found' });
     }
     
-    return res.json(result.rows[0]);
+    return res.json(result.rows[0].event);
   } catch (error) {
     console.error('Error fetching event:', error);
     return res.status(500).json({ error: 'Failed to fetch event' });
@@ -78,6 +78,12 @@ router.post('/', async (req, res) => {
     
     if (!host_code) {
       return res.status(400).json({ error: 'Host code is required' });
+    }
+    const host = await pool.query<{ order_managed: boolean; is_active: boolean }>(
+      'SELECT order_managed, is_active FROM hosts WHERE code = $1', [host_code],
+    );
+    if (host.rows[0]?.order_managed || host.rows[0]?.is_active === false) {
+      return res.status(403).json({ error: 'Use an available purchased package to create an event' });
     }
 
     if (guest_limit < 1 || guest_limit > 30 || photo_limit < 1 || photo_limit > 20) {
@@ -118,7 +124,7 @@ router.post('/', async (req, res) => {
 
 // Update camera settings only while the existing and new opening times are in the future.
 router.patch('/:id/camera-settings', async (req, res) => {
-  const { host_code: hostCode, start_time: startTime, enabled_filters: filters } = req.body;
+  const { host_code: hostCode, start_time: startTime, end_time: endTime, enabled_filters: filters } = req.body;
   if (typeof hostCode !== 'string' || !hostCode) return res.status(401).json({ error: 'Host code is required' });
   if (typeof startTime !== 'string' || !Number.isFinite(Date.parse(startTime))) {
     return res.status(400).json({ error: 'Choose a valid opening time' });
@@ -126,15 +132,22 @@ router.patch('/:id/camera-settings', async (req, res) => {
   if (!Array.isArray(filters) || filters.length !== 1 || !allowedFilters.has(filters[0])) {
     return res.status(400).json({ error: 'Select exactly one valid filter' });
   }
+  if (endTime !== undefined && endTime !== null &&
+      (typeof endTime !== 'string' || !Number.isFinite(Date.parse(endTime)) || new Date(endTime) <= new Date(startTime))) {
+    return res.status(400).json({ error: 'The camera closing time must be after its opening time' });
+  }
 
   try {
     const result = await pool.query<Event>(
-      `UPDATE events SET start_time = $1, enabled_filters = $2
+      `UPDATE events SET start_time = $1, enabled_filters = $2,
+       end_time = CASE WHEN $5::boolean THEN $6::timestamptz ELSE end_time END
        WHERE id = $3 AND host_code = $4 AND is_active = TRUE
-         AND start_time > NOW() AND $1::timestamptz > NOW()
-         AND (end_time IS NULL OR end_time > $1::timestamptz)
+         AND (start_time > NOW() OR (start_time IS NULL AND package_type IN ('camera', 'bundle')))
+         AND $1::timestamptz > NOW()
+         AND (CASE WHEN $5::boolean THEN $6::timestamptz ELSE end_time END IS NULL
+           OR CASE WHEN $5::boolean THEN $6::timestamptz ELSE end_time END > $1::timestamptz)
        RETURNING *`,
-      [startTime, JSON.stringify(filters), req.params.id, hostCode],
+      [startTime, JSON.stringify(filters), req.params.id, hostCode, endTime !== undefined, endTime ?? null],
     );
     if (!result.rows.length) {
       return res.status(409).json({ error: 'Camera settings could not be updated. Check the opening time, end time, and host code; the camera may already be open.' });

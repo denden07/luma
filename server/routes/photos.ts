@@ -16,18 +16,20 @@ interface EventUploadPolicy {
   photo_limit: number;
   start_time: Date | null;
   end_time: Date | null;
+  package_type: string | null;
 }
 
 async function getPhotoUploadError(eventId: string, participantId: string, photoId: string): Promise<string | null> {
   const eventResult = await pool.query<EventUploadPolicy>(
-    'SELECT photo_limit, start_time, end_time FROM events WHERE id = $1 AND is_active = TRUE',
+    'SELECT photo_limit, start_time, end_time, package_type FROM events WHERE id = $1 AND is_active = TRUE',
     [eventId]
   );
   const event = eventResult.rows[0];
   if (!event) return 'Event not found';
 
   const now = Date.now();
-  if ((event.start_time && now < new Date(event.start_time).getTime()) ||
+  if ((event.package_type && !event.start_time) ||
+      (event.start_time && now < new Date(event.start_time).getTime()) ||
       (event.end_time && now > new Date(event.end_time).getTime())) {
     return 'Photo uploads are not available outside the event schedule';
   }
@@ -246,8 +248,14 @@ router.post('/:eventId/photos-json', async (req, res) => {
   } catch (error) {
     console.error('[Photo Upload JSON] Error saving photo:', error);
     if (!savedToDatabase) {
-      try { await deleteImage(`/events/${eventId}/photos/${filename}`); }
+      try {
+        const existing = await pool.query('SELECT 1 FROM photos WHERE id = $1', [photoId]);
+        if (!existing.rowCount) await deleteImage(`/events/${eventId}/photos/${filename}`);
+      }
       catch (cleanupError) { console.error('[Photo Upload JSON] Cleanup failed:', cleanupError); }
+    }
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === '23514') {
+      return res.status(409).json({ error: 'The camera is closed or the photo limit has been reached' });
     }
     return res.status(500).json({ error: 'Failed to upload photo' });
   }
@@ -425,6 +433,9 @@ router.post('/:eventId/photos', async (req, res) => {
     bb.on('close', async () => {
       console.log('[Busboy] ✅ Upload complete');
       console.log('[Busboy] Parsed data:', { eventId, photoId, participantId, fileSize, uploadedFilePath });
+      let originalStoragePath: string | undefined;
+      let derivativeStoragePath: string | undefined;
+      let savedToDatabase = false;
       
       try {
         // Validate required fields
@@ -465,6 +476,7 @@ router.post('/:eventId/photos', async (req, res) => {
         }
         
         const storagePath = `/events/${eventId}/photos/${newFilename}`;
+        originalStoragePath = storagePath;
         const originalBuffer = readFileSync(newFilePath);
         if (isR2Storage) {
           await saveImage(storagePath, originalBuffer, fileMimetype ?? 'image/jpeg');
@@ -479,6 +491,7 @@ router.post('/:eventId/photos', async (req, res) => {
           if (existsSync(filteredDestinationPath)) unlinkSync(filteredDestinationPath);
           renameSync(filteredFilePath, filteredDestinationPath);
           filteredStoragePath = `/events/${eventId}/photos/${filteredFilename}`;
+          derivativeStoragePath = filteredStoragePath;
           if (isR2Storage) {
             await saveImage(filteredStoragePath, readFileSync(filteredDestinationPath), filteredFileMimetype ?? 'image/jpeg');
             unlinkSync(filteredDestinationPath);
@@ -506,6 +519,7 @@ router.post('/:eventId/photos', async (req, res) => {
            RETURNING *`,
           [photoId, eventId, participantId, storagePath]
         );
+        savedToDatabase = true;
 
         if (filteredStoragePath) {
           await pool.query('UPDATE photos SET filtered_storage_path = $1 WHERE id = $2 AND event_id = $3', [filteredStoragePath, photoId, eventId]);
@@ -527,6 +541,17 @@ router.post('/:eventId/photos', async (req, res) => {
             unlinkSync(uploadedFilePath);
           } catch (cleanupError) {
             console.error('[Photo Upload] Failed to clean up file:', cleanupError);
+          }
+          if (!savedToDatabase && photoId && originalStoragePath &&
+              typeof error === 'object' && error !== null && 'code' in error && error.code === '23514') {
+            try {
+              const existing = await pool.query('SELECT 1 FROM photos WHERE id = $1', [photoId]);
+              if (!existing.rowCount) {
+                await deleteImage(originalStoragePath);
+                if (derivativeStoragePath) await deleteImage(derivativeStoragePath);
+              }
+            } catch (cleanupError) { console.error('[Photo Upload] Failed to clean up rejected photo:', cleanupError); }
+            if (!res.headersSent) return res.status(409).json({ error: 'The camera is closed or the photo limit has been reached' });
           }
         }
         

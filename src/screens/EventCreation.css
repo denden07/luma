@@ -329,7 +329,8 @@
 .event-creation h1 { color: var(--color-film-yellow); }
 .event-creation .subtitle, .event-creation .form-group small, .event-creation .event-limits small, .qr-instructions { color: var(--color-warm-gray); }
 .event-creation .form-group label { color: var(--color-off-white); }
-.event-creation .form-group input, .event-limits input { background: var(--color-charcoal); color: var(--color-off-white); border: 1px solid var(--color-border); border-radius: 6px; }
+.event-creation .form-group input, .event-creation .form-group select, .event-limits input { background: var(--color-charcoal); color: var(--color-off-white); border: 1px solid var(--color-border); border-radius: 6px; }
+.event-creation .form-group select { width: 100%; padding: .875rem; font-size: 1rem; }
 .date-time-picker { align-items: center; background: var(--color-charcoal); border: 1px solid var(--color-border); border-radius: 6px; box-sizing: border-box; color: var(--color-off-white); display: flex; height: 48px; max-width: 100%; min-width: 0; padding: 0 12px; position: relative; width: 100%; }
 .date-time-value, .date-time-placeholder { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .date-time-placeholder { color: var(--color-warm-gray); }

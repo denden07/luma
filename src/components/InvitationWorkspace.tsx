@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Armchair, Check, CircleAlert, Globe2, Menu, UsersRound, X } from 'lucide-react';
 import { NavLink, Outlet, useLocation, useParams } from 'react-router-dom';
 import type { InvitationNoticeActions } from './useInvitationNotice';
+import { getEvent } from '../services/dataService';
 import './InvitationWorkspace.css';
 
 type InvitationNotice = { id: number; kind: 'success' | 'error'; message: string };
@@ -14,8 +15,13 @@ const InvitationWorkspace = () => {
   const navigation = useRef<HTMLElement>(null);
   const base = `/host/events/${eventId}`;
   const [notice, setNotice] = useState<InvitationNotice | null>(null);
+  const [websiteOnly, setWebsiteOnly] = useState(false);
   const success = useCallback((message: string) => setNotice(current => ({ id: (current?.id ?? 0) + 1, kind: 'success', message })), []);
   const error = useCallback((message: string) => setNotice(current => ({ id: (current?.id ?? 0) + 1, kind: 'error', message })), []);
+  useEffect(() => {
+    if (!eventId) return;
+    getEvent(eventId).then(event => setWebsiteOnly(event.package_type === 'website')).catch(() => error('Could not load event details.'));
+  }, [eventId, error]);
 
   useEffect(() => {
     if (!notice) return;
@@ -81,7 +87,7 @@ const InvitationWorkspace = () => {
         <NavLink to={`${base}/guests`} onClick={closeMenu} className={({ isActive }) => isActive ? 'active' : ''} end><UsersRound size={20} aria-hidden="true" /> Guest list</NavLink>
         <NavLink to={`${base}/seating`} onClick={closeMenu} className={({ isActive }) => isActive ? 'active' : ''} end><Armchair size={20} aria-hidden="true" /> Seating plan</NavLink>
       </nav>
-      <NavLink className="invitation-dashboard-link" to={`/host/dashboard/${eventId}`} onClick={closeMenu}><ArrowLeft size={18} aria-hidden="true" /> Event dashboard</NavLink>
+      <NavLink className="invitation-dashboard-link" to={websiteOnly ? '/host' : `/host/dashboard/${eventId}`} onClick={closeMenu}><ArrowLeft size={18} aria-hidden="true" /> {websiteOnly ? 'My events' : 'Event dashboard'}</NavLink>
     </aside>
     <div className="invitation-workspace-content"><Outlet context={{ success, error } satisfies InvitationNoticeActions} /></div>
     {notice && <div key={notice.id} className={`invitation-notice ${notice.kind}`} role={notice.kind === 'error' ? 'alert' : 'status'}>

@@ -225,6 +225,66 @@ CREATE TABLE IF NOT EXISTS hosts (
 );
 
 ALTER TABLE hosts ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE hosts ADD COLUMN IF NOT EXISTS order_managed BOOLEAN NOT NULL DEFAULT FALSE;
+
+ALTER TABLE events ADD COLUMN IF NOT EXISTS package_type VARCHAR(16);
+ALTER TABLE events DROP CONSTRAINT IF EXISTS events_guest_limit_check;
+ALTER TABLE events ADD CONSTRAINT events_guest_limit_check CHECK (guest_limit BETWEEN 1 AND 2000);
+ALTER TABLE events DROP CONSTRAINT IF EXISTS events_photo_limit_check;
+ALTER TABLE events ADD CONSTRAINT events_photo_limit_check CHECK (photo_limit BETWEEN 1 AND 2000);
+
+CREATE TABLE IF NOT EXISTS orders (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  customer_name VARCHAR(255) NOT NULL,
+  address TEXT NOT NULL,
+  email VARCHAR(255) NOT NULL,
+  phone VARCHAR(50) NOT NULL,
+  facebook VARCHAR(2048) NOT NULL DEFAULT '',
+  payment_method VARCHAR(10) NOT NULL CHECK (payment_method IN ('gcash', 'maya', 'bank')),
+  payment_status VARCHAR(10) NOT NULL DEFAULT 'unpaid' CHECK (payment_status IN ('unpaid', 'paid')),
+  status VARCHAR(10) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved')),
+  total_php INTEGER NOT NULL CHECK (total_php > 0),
+  host_code VARCHAR(6) REFERENCES hosts(code),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  approved_at TIMESTAMPTZ
+);
+CREATE TABLE IF NOT EXISTS order_items (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  order_id UUID NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  package_type VARCHAR(16) NOT NULL CHECK (package_type IN ('website', 'camera', 'bundle')),
+  guest_limit INTEGER NOT NULL CHECK (guest_limit BETWEEN 1 AND 2000),
+  photo_limit INTEGER NOT NULL CHECK (photo_limit BETWEEN 1 AND 2000),
+  price_php INTEGER NOT NULL CHECK (price_php > 0),
+  event_id UUID UNIQUE REFERENCES events(id)
+);
+CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
+CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at DESC);
+
+-- Public manual-payment instructions. QR images are stored with the settings
+-- so they are available with both local and R2-backed deployments.
+CREATE TABLE IF NOT EXISTS payment_settings (
+  id BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (id),
+  proof_email VARCHAR(255) NOT NULL DEFAULT '',
+  proof_facebook VARCHAR(2048) NOT NULL DEFAULT '',
+  gcash_details TEXT NOT NULL DEFAULT '',
+  maya_details TEXT NOT NULL DEFAULT '',
+  bank_details TEXT NOT NULL DEFAULT '',
+  gcash_qr BYTEA,
+  maya_qr BYTEA,
+  updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+);
+INSERT INTO payment_settings (id) VALUES (TRUE) ON CONFLICT (id) DO NOTHING;
+REVOKE ALL ON orders, order_items, payment_settings FROM PUBLIC;
+DO $$
+DECLARE role_name TEXT;
+BEGIN
+  FOREACH role_name IN ARRAY ARRAY['anon', 'authenticated'] LOOP
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = role_name) THEN
+      EXECUTE format('REVOKE ALL ON orders, order_items, payment_settings FROM %I', role_name);
+    END IF;
+  END LOOP;
+END;
+$$;
 
 -- Privileged administrator accounts and revocable sessions.
 CREATE TABLE IF NOT EXISTS admin_accounts (
@@ -274,6 +334,56 @@ CREATE TABLE IF NOT EXISTS photos (
 );
 
 ALTER TABLE photos ADD COLUMN IF NOT EXISTS filtered_storage_path VARCHAR(500);
+
+-- Purchased camera capacities must also hold when clients supply their own IDs
+-- or multiple requests arrive at the same time.
+CREATE OR REPLACE FUNCTION enforce_purchased_camera_guest_limit()
+RETURNS TRIGGER AS $$
+DECLARE policy RECORD;
+BEGIN
+  SELECT package_type, guest_limit, start_time, end_time INTO policy
+    FROM events WHERE id = NEW.event_id AND is_active = TRUE FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Event unavailable' USING ERRCODE = '23514'; END IF;
+  IF policy.package_type IS NULL THEN RETURN NEW; END IF;
+  IF policy.package_type = 'website' OR policy.start_time IS NULL OR policy.start_time > NOW()
+     OR (policy.end_time IS NOT NULL AND policy.end_time < NOW()) THEN
+    RAISE EXCEPTION 'Camera is not open' USING ERRCODE = '23514';
+  END IF;
+  IF EXISTS (SELECT 1 FROM participants WHERE id = NEW.id AND event_id = NEW.event_id) THEN RETURN NEW; END IF;
+  IF (SELECT COUNT(*) FROM participants WHERE event_id = NEW.event_id) >= policy.guest_limit THEN
+    RAISE EXCEPTION 'Guest limit reached' USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+DROP TRIGGER IF EXISTS enforce_purchased_camera_guest_limit ON participants;
+CREATE TRIGGER enforce_purchased_camera_guest_limit BEFORE INSERT ON participants
+FOR EACH ROW EXECUTE FUNCTION enforce_purchased_camera_guest_limit();
+
+CREATE OR REPLACE FUNCTION enforce_purchased_camera_photo_limit()
+RETURNS TRIGGER AS $$
+DECLARE policy RECORD;
+BEGIN
+  SELECT package_type, photo_limit, start_time, end_time INTO policy
+    FROM events WHERE id = NEW.event_id AND is_active = TRUE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Event unavailable' USING ERRCODE = '23514'; END IF;
+  IF policy.package_type IS NULL THEN RETURN NEW; END IF;
+  IF policy.package_type = 'website' OR policy.start_time IS NULL OR policy.start_time > NOW()
+     OR (policy.end_time IS NOT NULL AND policy.end_time < NOW()) THEN
+    RAISE EXCEPTION 'Camera is not open' USING ERRCODE = '23514';
+  END IF;
+  PERFORM 1 FROM participants WHERE id = NEW.participant_id AND event_id = NEW.event_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Participant unavailable' USING ERRCODE = '23514'; END IF;
+  IF EXISTS (SELECT 1 FROM photos WHERE id = NEW.id AND event_id = NEW.event_id AND participant_id = NEW.participant_id) THEN RETURN NEW; END IF;
+  IF (SELECT COUNT(*) FROM photos WHERE event_id = NEW.event_id AND participant_id = NEW.participant_id) >= policy.photo_limit THEN
+    RAISE EXCEPTION 'Photo limit reached' USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+DROP TRIGGER IF EXISTS enforce_purchased_camera_photo_limit ON photos;
+CREATE TRIGGER enforce_purchased_camera_photo_limit BEFORE INSERT ON photos
+FOR EACH ROW EXECUTE FUNCTION enforce_purchased_camera_photo_limit();
 
 -- Messages table (if needed)
 CREATE TABLE IF NOT EXISTS messages (

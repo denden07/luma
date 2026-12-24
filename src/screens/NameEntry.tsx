@@ -22,7 +22,8 @@ const NameEntry: React.FC<NameEntryProps> = ({ onNameSubmit }) => {
       navigate('../camera');
     } catch (submitError) {
       console.error('Could not start participant session:', submitError);
-      showErrorPopup('We could not save your name. Please try again.');
+      showErrorPopup(submitError instanceof Error && submitError.message !== 'Failed to fetch'
+        ? submitError.message : 'We could not save your name. Check your connection and try again.');
     } finally {
       setIsSubmitting(false);
     }

@@ -38,15 +38,45 @@ The PWA is available at `https://localhost:5173` and the API at
 Run `npm run db:migrate` before the API for a new database. Use `npm run dev` or
 `npm run dev:server` when only one process is needed.
 
-## Package pricing
+## Packages and orders
 
-The host login links to `/host/packages`, which lists the packages and estimates
+The host login links to `/host/packages`, which lists the packages. Customers
+proceed to `/host/payment` to select quantities and estimate
 camera-only pricing from guests multiplied by photos per guest. Capacities above
-2,000 require a custom quote. This page does not yet accept orders or payments.
+2,000 require a custom quote. Customers can add up to 20 packages per order,
+enter contact details, and select a configured payment method. Submitting an
+order records it as unpaid; it does not transfer money or verify payment. The
+customer should send proof through the displayed email or Facebook contact,
+including the order reference.
+
+Administrators can configure public proof-of-payment contact details, GCash and
+Maya account details and QR images, and bank transfer details under **Payment
+settings** in `/admin`. QR changes save immediately; text changes require
+**Save payment details**. At least one payment method and one proof-of-payment
+contact must be configured before checkout can accept orders. In **Orders**,
+administrators can mark payment paid or unpaid and approve an order independently
+of payment status. Approval generates one code for every package in the order;
+the administrator sends the code manually after confirming payment. A later
+order gets a different code. The orders table can be sorted by date, customer,
+total, payment status, or approval status across all pages.
+
+Each approved package can create one event. The host chooses the package while
+creating the event; its camera guest and photo limits come from the order.
+Website-only events have invitation tools and games but no camera; camera-only
+events have no invitation tools or games. The bundle includes both. Existing
+events and manually generated host codes keep their previous behavior. Guests
+of purchased camera events need a connection to register their name so the
+purchased guest limit can be checked; they can then use the camera as before.
+
+Run `npm run db:migrate` before deploying this feature, including on an existing
+database. Package ordering and enforcement require the Express API data provider
+(`VITE_DATA_PROVIDER=local`); direct Supabase mode does not support purchasing.
 
 ## Camera settings
 
-Before a scheduled camera opens, the host can use **Edit camera schedule & filter**
+For purchased camera packages, hosts set the opening time, optional closing time,
+and filter from the event dashboard after creating an event. Until then the camera
+is closed. Before a scheduled camera opens, the host can use **Edit camera schedule & filter**
 on its dashboard. The new opening time must be in the future and before any
 existing closing time. Changing it does not change the event date or published
 invitation. Guests waiting for the camera refresh its schedule periodically,

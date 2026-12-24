@@ -7,10 +7,12 @@ import { copyTextToClipboard } from '../utils/clipboard';
 import type { Event } from '../services/dataService';
 import { showErrorPopup } from '../components/ErrorPopup';
 import { showCopySuccessPopup } from '../components/CopySuccessPopup';
+import { getEntitlements, type Entitlements } from '../services/orderService';
 import './HostEventsList.css';
 
 const HostEventsList: React.FC = () => {
   const [events, setEvents] = useState<Event[]>([]);
+  const [access, setAccess] = useState<Entitlements | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
 
@@ -28,7 +30,8 @@ const HostEventsList: React.FC = () => {
         return;
       }
 
-      const allEvents = await getEventsByHostCode(hostCode);
+      const [allEvents, entitlements] = await Promise.all([getEventsByHostCode(hostCode), getEntitlements(hostCode)]);
+      setAccess(entitlements);
       // Sort by date, newest first
       const sortedEvents = allEvents.sort((a, b) => 
         new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
@@ -72,7 +75,7 @@ const HostEventsList: React.FC = () => {
     }
   };
 
-  const hasReachedEventLimit = events.length >= 2;
+  const hasReachedEventLimit = !access || (access.order_managed ? !access.items.some(item => !item.event_id) : events.length >= 2);
 
   return (
     <div className="host-events-list">
@@ -88,7 +91,7 @@ const HostEventsList: React.FC = () => {
             className="create-new-button"
             onClick={() => navigate('/host/create')}
             disabled={hasReachedEventLimit || isLoading}
-            title={hasReachedEventLimit ? 'You can create up to two events' : 'Create a new event'}
+            title={hasReachedEventLimit ? 'No event slots available' : 'Create a new event'}
           >
             {hasReachedEventLimit ? 'Event limit reached' : '+ Create New Event'}
           </button>
@@ -127,7 +130,7 @@ const HostEventsList: React.FC = () => {
               <div 
                 key={event.id} 
                 className="event-card"
-                onClick={() => navigate(`/host/dashboard/${event.id}`)}
+                onClick={() => navigate(event.package_type === 'website' ? `/host/events/${event.id}/website` : `/host/dashboard/${event.id}`)}
               >
                 <div className="event-card-header">
                   <h3 className="event-card-name">{event.name}</h3>
@@ -135,11 +138,10 @@ const HostEventsList: React.FC = () => {
                 </div>
                 <div className="event-card-footer">
                   <div className="event-limits-preview">
-                    <span>Guests: {event.guest_limit}</span>
-                    <span>Photos: {event.photo_limit} / guest</span>
+                    {event.package_type !== 'website' && <><span>Guests: {event.guest_limit}</span><span>Photos: {event.photo_limit} / guest</span></>}
                   </div>
                   <div className="event-card-actions">
-                    <button
+                    {event.package_type !== 'website' && <button
                       className="view-dashboard-button"
                       onClick={(e) => {
                         e.stopPropagation();
@@ -147,8 +149,8 @@ const HostEventsList: React.FC = () => {
                       }}
                     >
                       View Dashboard →
-                    </button>
-                    <button
+                    </button>}
+                    {event.package_type !== 'camera' && <button
                       className="manage-invitation-button"
                       type="button"
                       aria-label={`Manage invitation for ${event.name}`}
@@ -158,7 +160,8 @@ const HostEventsList: React.FC = () => {
                       }}
                     >
                       <LayoutTemplate size={17} aria-hidden="true" /> Manage invitation
-                    </button>
+                    </button>}
+                    {event.package_type === 'website' && <button className="view-dashboard-button" type="button" onClick={e => { e.stopPropagation(); navigate(`/host/dashboard/${event.id}/games`); }}>Games &amp; name picker</button>}
                   </div>
                 </div>
               </div>
