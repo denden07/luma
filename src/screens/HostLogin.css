@@ -25,7 +25,7 @@
 .host-login .login-subtitle { margin: 0 0 2rem; color: #c8c0b1; line-height: 1.5; }
 .host-login .login-form, .host-login .form-group { display: flex; flex-direction: column; }
 .host-login .form-group { gap: .65rem; }
-.host-login .form-group label { font-size: .9rem; font-weight: 700; }
+.host-login .form-group label { color: #f7f3e9; font-size: .9rem; font-weight: 700; }
 .host-login .code-input { width: 100%; padding: 1rem; border: 1px solid #625a4c; border-radius: 9px; background: #171716; color: #fff; font-size: 1rem; letter-spacing: .1em; text-transform: uppercase; }
 .host-login .code-input::placeholder { color: #989084; letter-spacing: normal; text-transform: none; }
 .host-login .code-input:focus-visible { outline: 2px solid #e8bb67; outline-offset: 2px; }

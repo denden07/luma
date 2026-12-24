@@ -47,8 +47,8 @@ const HostLogin: React.FC = () => {
       <div className="login-layout">
         <section className="login-intro" aria-label="Made Together">
           <img className="login-logo" src={logo} alt="made together - Our moments. Our story." />
-          <h1>Make space for the memories that matter.</h1>
-          <p>Everything you need to bring your celebration together, in one place.</p>
+          <h1>Invitations, guests, games &amp; photos, all together.</h1>
+          <p>Create digital invitations, manage guest lists and seating, play games and raffles, and capture memories with a digital disposable camera.</p>
         </section>
         <div className="login-container">
           <p className="login-card-eyebrow">WELCOME BACK</p>

@@ -31,6 +31,7 @@ export function invitationHtml(template: string, document: WebsiteDocument, even
   return template
     .replace(/<meta\s+name="description"[^>]*>/i, '')
     .replace(/<meta\s+property="og:(?:title|description|image|type)"[^>]*>/gi, '')
+    .replace(/<meta\s+name="twitter:(?:card|title|description|image)"[^>]*>/gi, '')
     .replace(/<title>[^<]*<\/title>/i, `<title>${escapeHtml(title)} | madeTogether</title>`)
     .replace('</head>', `    ${tags}\n  </head>`);
 }

@@ -22,6 +22,7 @@ test('production build routes bundled and content-versioned public images to R2'
     const defaultImage = `${base}/public/${await hash('invitation-share-default.jpg')}/invitation-share-default.jpg`;
     assert.ok(html.includes(favicon));
     assert.ok(html.includes(defaultImage));
+    assert.ok(html.includes(`name="twitter:image" content="${defaultImage}"`));
     const assets = join(output, 'assets');
     const names = await readdir(assets);
     const css = await readFile(join(assets, names.find(name => name.endsWith('.css'))), 'utf8');

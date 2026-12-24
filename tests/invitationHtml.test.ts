@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import { invitationHtml } from '../server/invitationHtml';
 import { invitationSlug, invitationSlugTitle } from '../src/utils/invitationSlug';
 import type { WebsiteDocument } from '../server/types';
@@ -70,6 +71,17 @@ test('default share image uses the built public image URL', () => {
   const builtTemplate = template.replace('/invitation-share-default.jpg', 'https://images.example.com/codebase/release/invitation-share-default.jpg');
   const html = invitationHtml(builtTemplate, draft(), 'Alex & Sam', eventId, 'https://example.com/invite');
   assert.match(html, /og:image" content="https:\/\/images\.example\.com\/codebase\/release\/invitation-share-default\.jpg"/);
+});
+
+test('published invitations replace default search and social metadata without duplicates', () => {
+  const defaultTemplate = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const html = invitationHtml(defaultTemplate, draft(), 'Alex & Sam', eventId, 'https://example.com/invite');
+  for (const name of ['card', 'title', 'description', 'image']) {
+    assert.equal((html.match(new RegExp(`name="twitter:${name}"`, 'g')) ?? []).length, 1, name);
+  }
+  assert.match(html, /name="twitter:title" content="Alex &amp; Sam"/);
+  assert.match(html, /name="description" content="Together with their families, invite you to celebrate\."/);
+  assert.doesNotMatch(html, /Create digital invitations, manage guest lists/);
 });
 
 function draft(): WebsiteDocument {
