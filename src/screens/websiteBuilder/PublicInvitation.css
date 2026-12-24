@@ -156,7 +156,7 @@
 }
 
 /* Palette tokens keep every section readable, rather than changing only the page root. */
-.public-invitation { --invitation-page: #e5eee2; --invitation-surface: #fffdf7; --invitation-muted-surface: #e7dfd1; --invitation-ink: #264333; --invitation-accent: #49604b; --invitation-strong: #1d211c; background: var(--invitation-page); color: var(--invitation-ink); container-type: inline-size; min-width: 0; }
+.public-invitation { --invitation-paper-grain: url('../../assets/images/invitation-paper-grain.svg'); --invitation-page: #e5eee2; --invitation-surface: #fffdf7; --invitation-muted-surface: #e7dfd1; --invitation-ink: #264333; --invitation-accent: #49604b; --invitation-strong: #1d211c; background: var(--invitation-page); color: var(--invitation-ink); container-type: inline-size; min-width: 0; }
 .public-invitation.palette-modern { --invitation-page: #1d211c; --invitation-surface: #292e27; --invitation-muted-surface: #373c34; --invitation-ink: #fffdf7; --invitation-accent: #e1c86b; --invitation-strong: #0e110e; }
 .public-invitation.palette-classic { --invitation-page: #f1dfc7; --invitation-surface: #fffaf1; --invitation-muted-surface: #e7cfae; --invitation-ink: #3b2a20; --invitation-accent: #8d5b48; --invitation-strong: #3b2a20; }
 .public-invitation.palette-garden { --invitation-page: #e5eee2; --invitation-surface: #fffdf7; --invitation-muted-surface: #d4e0ce; --invitation-ink: #264333; --invitation-accent: #49604b; --invitation-strong: #1d211c; }
@@ -166,6 +166,7 @@
 .public-invitation-footer { background: var(--invitation-strong); border-top: 0; box-shadow: 0 -2px 0 var(--invitation-strong), 0 2px 0 var(--invitation-strong); position: relative; }
 .public-invitation .public-invitation-rsvp { --invitation-divider-bg: var(--invitation-accent); background: var(--invitation-accent); color: #fffdf7; }
 .public-invitation.palette-modern .public-invitation-rsvp { color: #1d211c; }
+.public-invitation > :is(.public-invitation-section, .public-invitation-rsvp):not([data-transparent-background]) { background-image: var(--invitation-paper-grain); }
 .public-invitation.has-background-photo { isolation: isolate; position: relative; }
 .public-invitation-background { height: 100vh; height: 100dvh; margin-bottom: -100vh; margin-bottom: -100dvh; overflow: hidden; pointer-events: none; position: sticky; top: 0; z-index: -1; }
 .public-invitation-background img { display: block; height: 100%; object-fit: cover; width: 100%; }
@@ -181,6 +182,10 @@
   right: 0;
   top: calc(12px - clamp(48px, 7cqw, 86px));
   z-index: 1;
+}
+.public-invitation > section + section.has-wave-divider:not([data-transparent-background])::before {
+  background-image: var(--invitation-paper-grain);
+  background-position: left bottom 12px;
 }
 .public-countdown-units { display: grid; gap: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 30px auto 0; max-width: 600px; }
 .public-countdown-units > div { display: grid; gap: 8px; min-width: 0; padding: 8px; }
@@ -383,7 +388,7 @@
 .public-invitation-rsvp button:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
 .public-invitation-section-kicker { text-wrap: balance; }
 .public-invitation-garden .public-invitation-hero {
-  background: radial-gradient(circle at 50% 38%, #f4f5e8 0, #dfebdf 50%, #b8d0bb 100%);
+  background: var(--invitation-paper-grain), radial-gradient(circle at 50% 38%, #f4f5e8 0, #dfebdf 50%, #b8d0bb 100%);
 }
 .public-invitation-garden .public-invitation-hero:not(.has-cover)::before {
   border: 1px solid rgba(38, 67, 51, .55);
@@ -415,12 +420,12 @@
 .public-invitation-garden .public-invitation-date { letter-spacing: .34em; }
 .public-invitation-garden .public-invitation-hero .public-invitation-rsvp-link { border-bottom: 0; border-top: 1px solid currentColor; padding: 10px 16px 0; }
 .public-invitation-garden .public-invitation-section-kicker { font-style: italic; font-weight: 500; }
-.public-invitation-garden .public-invitation-story { background-image: radial-gradient(circle at 0 0, rgba(93, 127, 89, .14), transparent 52%); }
+.public-invitation-garden .public-invitation-story:not([data-transparent-background]) { background-image: var(--invitation-paper-grain), radial-gradient(circle at 0 0, rgba(93, 127, 89, .14), transparent 52%); }
 .public-invitation-garden .public-invitation-hero:not(.has-cover) .public-invitation-ornament { animation: garden-breathe 8s ease-in-out infinite alternate; }
 
 .public-invitation-modern .public-invitation-hero {
   align-content: end;
-  background: radial-gradient(circle at 80% 20%, #374746, #101918 65%);
+  background: var(--invitation-paper-grain), radial-gradient(circle at 80% 20%, #374746, #101918 65%);
   justify-items: start;
   padding: clamp(28px, 6cqw, 100px);
   text-align: left;
@@ -474,7 +479,7 @@
 .public-invitation-modern .public-invitation-ornament { animation: modern-orbit 18s linear infinite; }
 
 .public-invitation-classic .public-invitation-hero {
-  background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(111, 73, 42, .025) 3px 4px), radial-gradient(circle at 50% 40%, #fff6e7, #e4c7a5);
+  background: var(--invitation-paper-grain), repeating-linear-gradient(0deg, transparent 0 3px, rgba(111, 73, 42, .025) 3px 4px), radial-gradient(circle at 50% 40%, #fff6e7, #e4c7a5);
 }
 .public-invitation-classic .public-invitation-hero:not(.has-cover)::before {
   border: 1px solid rgba(107, 72, 48, .75);
@@ -507,8 +512,15 @@
 .public-invitation-classic .public-invitation-message { font-family: var(--font-editorial); font-size: calc(clamp(20px, 3cqw, 27px) * var(--invitation-detail-scale, 1)); }
 .public-invitation-classic .public-invitation-hero .public-invitation-rsvp-link { border: 1px solid currentColor; letter-spacing: .23em; padding: 12px 28px; }
 .public-invitation-classic .public-invitation-section-kicker { font-family: Georgia, serif; font-size: calc(clamp(30px, 6cqw, 48px) * var(--invitation-heading-scale, 1)); font-weight: 400; }
-.public-invitation-classic .public-invitation-story,
-.public-invitation-classic .public-invitation-gallery { background-image: repeating-linear-gradient(0deg, transparent 0 3px, rgba(111, 73, 42, .025) 3px 4px); }
+.public-invitation-classic .public-invitation-story:not([data-transparent-background]),
+.public-invitation-classic .public-invitation-gallery:not([data-transparent-background]) {
+  background-image: var(--invitation-paper-grain), repeating-linear-gradient(180deg, transparent 0 3px, rgba(111, 73, 42, .025) 3px 4px);
+  background-size: auto, auto 4px;
+}
+.public-invitation-classic > section + :is(.public-invitation-story, .public-invitation-gallery).has-wave-divider:not([data-transparent-background])::before {
+  background-image: inherit;
+  background-size: auto, auto 4px;
+}
 .public-invitation-classic .public-invitation-ornament { animation: classic-seal 4s ease-in-out infinite alternate; }
 
 .public-invitation-section { padding-inline: max(24px, calc((100cqw - 680px) / 2)); }
